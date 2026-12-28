@@ -357,14 +357,14 @@ function spawnShockRing(hue) {
 
 // ---------- 3D Floating Countdown to 2027 ----------
 const countdownCanvas = document.createElement('canvas');
-countdownCanvas.width = 768;
-countdownCanvas.height = 220;
+countdownCanvas.width = 820;
+countdownCanvas.height = 280;
 const cdCtx = countdownCanvas.getContext('2d');
 const countdownTex = new THREE.CanvasTexture(countdownCanvas);
 countdownTex.encoding = THREE.sRGBEncoding;
 
 const countdownMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(7.2, 2.06),
+  new THREE.PlaneGeometry(7.8, 2.66),
   new THREE.MeshBasicMaterial({
     map: countdownTex,
     transparent: true,
@@ -372,7 +372,7 @@ const countdownMesh = new THREE.Mesh(
     side: THREE.DoubleSide,
   })
 );
-countdownMesh.position.set(0.2, 4.75, -1.2);
+countdownMesh.position.set(0.2, 4.9, -1.2);
 scene.add(countdownMesh);
 
 const TARGET_2027_MS = new Date('2027-01-01T00:00:00').getTime();
@@ -388,25 +388,51 @@ function update3DCountdown() {
   const h = countdownCanvas.height;
   cdCtx.clearRect(0, 0, w, h);
 
-  // Subtle translucent pill backdrop
-  cdCtx.fillStyle = 'rgba(12, 16, 42, 0.55)';
+  // Subtle translucent sky pill
+  cdCtx.fillStyle = 'rgba(10, 14, 40, 0.52)';
   cdCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
   cdCtx.lineWidth = 3;
   cdCtx.beginPath();
-  cdCtx.roundRect(18, 16, w - 36, h - 32, 34);
+  cdCtx.roundRect(20, 14, w - 40, h - 28, 36);
   cdCtx.fill();
   cdCtx.stroke();
 
   cdCtx.textAlign = 'center';
   cdCtx.textBaseline = 'middle';
 
-  // Top label
-  cdCtx.font = '700 28px Outfit, system-ui, sans-serif';
+  // 2026 tachado -> 2027 naciendo en el cielo
+  const yTop = 82;
+  cdCtx.font = '800 54px Outfit, system-ui, sans-serif';
+  cdCtx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+  cdCtx.fillText('2026', w * 0.31, yTop);
+
+  // Línea neón tachando el 2026
+  cdCtx.strokeStyle = '#ff3e7f';
+  cdCtx.lineWidth = 6;
+  cdCtx.beginPath();
+  cdCtx.moveTo(w * 0.21, yTop + 4);
+  cdCtx.lineTo(w * 0.41, yTop - 6);
+  cdCtx.stroke();
+
+  // Flecha brillante
   cdCtx.fillStyle = '#a8ecff';
-  cdCtx.fillText('✨ CUENTA REGRESIVA AÑO NUEVO 2027 ✨', w / 2, 62);
+  cdCtx.font = '700 44px Outfit, system-ui, sans-serif';
+  cdCtx.fillText('→', w * 0.49, yTop);
+
+  // 2027 naciendo con aura dorada/arcoíris
+  const grad27 = cdCtx.createLinearGradient(w * 0.55, yTop - 30, w * 0.82, yTop + 30);
+  grad27.addColorStop(0, '#ffe66d');
+  grad27.addColorStop(0.5, '#00f5d4');
+  grad27.addColorStop(1, '#ff5ec4');
+  cdCtx.shadowColor = 'rgba(0, 245, 212, 0.9)';
+  cdCtx.shadowBlur = 24;
+  cdCtx.font = '900 72px Outfit, system-ui, sans-serif';
+  cdCtx.fillStyle = grad27;
+  cdCtx.fillText('2027', w * 0.68, yTop - 4);
+  cdCtx.shadowBlur = 0;
 
   // Main 3D countdown digits with rainbow gradient
-  const grad = cdCtx.createLinearGradient(80, 0, w - 80, 0);
+  const grad = cdCtx.createLinearGradient(90, 0, w - 90, 0);
   grad.addColorStop(0, '#ff5ec4');
   grad.addColorStop(0.35, '#ffe66d');
   grad.addColorStop(0.7, '#00f5d4');
@@ -426,7 +452,7 @@ function update3DCountdown() {
   cdCtx.shadowColor = 'rgba(255, 94, 196, 0.75)';
   cdCtx.shadowBlur = 18;
   cdCtx.fillStyle = grad;
-  cdCtx.fillText(label, w / 2, 144);
+  cdCtx.fillText(label, w / 2, 190);
   cdCtx.shadowBlur = 0;
 
   countdownTex.needsUpdate = true;
