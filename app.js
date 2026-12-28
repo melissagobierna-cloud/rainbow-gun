@@ -100,7 +100,7 @@ function createRandomRocketData(customMsg = '', forcedSeed = null, customGiftNam
     giftName: cleanName || v.name,
     hue: v.hue,
     aura: v.aura,
-    msg: (customMsg || '').trim() || '¡Feliz 2027! Te regalo este Mini Meowl con cuetes 🎆',
+    msg: (customMsg || '').trim() || '¡Feliz Año Nuevo 2027! Te dejo este regalo de fin de año 🎆',
   };
 }
 
@@ -2090,7 +2090,7 @@ authSubmitBtn.addEventListener('click', async () => {
     pendingUrlMsg = '';
     showSkyToast(`🎁✨ "${rData.label}" en tu isla: "${rData.msg}" 💖`);
   } else {
-    showSkyToast(`🐱🌸 ¡Bienvenido ${user}! Conseguí más regalitos para elevar tu Aura y tu Cielo Meowl ✨`);
+    showSkyToast(`🐱🎆 ¡Bienvenido ${user}! Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027 ✨`);
   }
 
   shareUrlPreview.textContent = getMyShareUrl();
@@ -2116,11 +2116,11 @@ document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
 copyViralBtn.addEventListener('click', async () => {
   if (!activeAccount) return;
   const url = getMyShareUrl();
-  const viralText = `🌸 ¡Dejame un regalito cute con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user})! 🐱💖 -> ${url}`;
+  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) 🎫✨ -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = '💖 ¡Link copiado para compartir! ✨';
-    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link para recibir Regalitos 🎁'), 2200);
+    copyViralBtn.textContent = '💖 ¡Link copiado para Año Nuevo 2027!';
+    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link para recibir Regalos 2027 🎁'), 2200);
   } catch {
     showSkyToast('📋 Copiá el link de arriba para compartir ✨');
   }
@@ -2128,15 +2128,15 @@ copyViralBtn.addEventListener('click', async () => {
 
 // Si entró con ?ofrenda=... sin iniciar sesión, avisar que necesita su contraseña secreta para recibirlo
 if (pendingUrlGift) {
-  showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu regalito 🎁');
+  showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu regalo de fin de año 🎁');
 }
 
-// Cualquier persona (sin tener Meowl) puede dejar un cohete aleatorio con su mensaje
+// Cualquier persona (sin tener Meowl) puede dejar un regalo de fin de año con su mensaje
 if (visitedCode) {
-  visitorTitleEl.textContent = `Isla de Meowl de ${visitedCode}`;
+  visitorTitleEl.textContent = `🎫 Regalo 2027 para ${visitedCode}`;
   visitorBar.style.display = 'flex';
 } else {
-  visitorTitleEl.textContent = '¿Querés dejar un cohete de regalo?';
+  visitorTitleEl.textContent = '🎫 Regalo de Fin de Año 2027';
   visitorBar.style.display = 'flex';
 }
 
@@ -2152,25 +2152,28 @@ frameOverlayImg.src = './frame-gold.png';
 function drawFramedPhotoWithImg() {
   renderer.render(scene, camera);
 
-  const outW = 1099;
-  const outH = 1500;
+  const srcW = canvas.width || window.innerWidth;
+  const srcH = canvas.height || window.innerHeight;
+  const isLandscape = srcW >= srcH;
+
+  // Horizontal (1500x1099) o vertical (1099x1500) según la orientación de la escena
+  const outW = isLandscape ? 1500 : 1099;
+  const outH = isLandscape ? 1099 : 1500;
   const out = document.createElement('canvas');
   out.width = outW;
   out.height = outH;
   const ctx = out.getContext('2d');
 
-  // Fondo blanco limpio detrás de la apertura del marco
-  ctx.fillStyle = '#ffffff';
+  // Fondo blanco marfil limpio detrás de la apertura del marco dorado
+  ctx.fillStyle = '#fffdf7';
   ctx.fillRect(0, 0, outW, outH);
 
   // Recorte centrado dentro de la apertura transparente del marco dorado
-  const innerX = Math.round(outW * 0.12);
-  const innerY = Math.round(outH * 0.105);
-  const innerW = Math.round(outW * 0.76);
-  const innerH = Math.round(outH * 0.79);
+  const innerX = Math.round(outW * (isLandscape ? 0.105 : 0.12));
+  const innerY = Math.round(outH * (isLandscape ? 0.12 : 0.105));
+  const innerW = Math.round(outW * (isLandscape ? 0.79 : 0.76));
+  const innerH = Math.round(outH * (isLandscape ? 0.76 : 0.79));
 
-  const srcW = canvas.width || window.innerWidth;
-  const srcH = canvas.height || window.innerHeight;
   const scale = Math.max(innerW / srcW, innerH / srcH);
   const drawW = srcW * scale;
   const drawH = srcH * scale;
@@ -2184,34 +2187,45 @@ function drawFramedPhotoWithImg() {
   ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  // Dibujar el marco dorado por encima
+  // Dibujar el marco dorado por encima (rotado 90° en modo horizontal)
   if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
-    ctx.drawImage(frameOverlayImg, 0, 0, outW, outH);
+    if (isLandscape) {
+      ctx.save();
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(frameOverlayImg, -outH / 2, -outW / 2, outH, outW);
+      ctx.restore();
+    } else {
+      ctx.drawImage(frameOverlayImg, 0, 0, outW, outH);
+    }
   }
 
-  // Etiqueta minimalista blanca en la base interior del marco
+  // Etiqueta estilo ticket blanco-dorado en la base interior del marco
   const auraLv = getAuraLevel(activeAccount.aura);
-  const pillW = 620;
+  const pillW = Math.min(720, innerW - 60);
   const pillH = 54;
   const pillX = (outW - pillW) / 2;
   const pillY = innerY + innerH - pillH - 22;
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.fillStyle = '#fff9e6';
+  ctx.strokeStyle = '#d4a843';
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 27);
   ctx.fill();
+  ctx.stroke();
 
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = '#4a3300';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '700 22px Outfit, sans-serif';
   ctx.fillText(
-    `MEOWLAURA · ${activeAccount.user} · Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
+    `MEOWLAURA 2027 · ${activeAccount.user} · Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
     outW / 2,
     pillY + pillH / 2
   );
 
   const link = document.createElement('a');
-  link.download = `meowl-aura-${activeAccount.user.toLowerCase()}.png`;
+  link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
   link.click();
   showSkyToast('📷✨ ¡Foto con marco dorado descargada! 💖');
