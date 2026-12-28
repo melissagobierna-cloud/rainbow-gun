@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=19" />
+  <link rel="stylesheet" href="style.css?v=28" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -82,7 +82,27 @@
       <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
     </div>
     <div id="visitor-body" class="visitor-body">
-      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Mensaje... (ej. ¡Feliz 2027!)" />
+      <div class="gift-custom-row">
+        <label class="color-picker-pill" title="Pintar Meowl">
+          <span>🎨</span>
+          <input id="gift-color-input" type="color" value="#ff5ec4" />
+        </label>
+        <select id="gift-sparkle-select" class="gift-select" title="Brillos">
+          <option value="neon">✨ Brillo Neón</option>
+          <option value="gold">🥇 Brillo Oro</option>
+          <option value="ultra">💎 Ultra Brillo</option>
+          <option value="none">Sin brillo</option>
+        </select>
+        <select id="gift-graffiti-select" class="gift-select" title="Graffiti">
+          <option value="67">🎨 Graffiti 67</option>
+          <option value="hearts">💖 Corazones</option>
+          <option value="bolts">⚡ Rayos</option>
+          <option value="stars">⭐ Estrellas</option>
+          <option value="2027">🎆 2027</option>
+          <option value="none">Sin graffiti</option>
+        </select>
+      </div>
+      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="70" placeholder="Dedicatoria secreta (solo la ve el dueño)..." />
       <div class="visitor-actions">
         <button id="send-offering-btn" class="offering-btn">🐱 Regalar Mini Meowl</button>
         <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
@@ -140,6 +160,10 @@
           </div>
           <div class="social-greet" id="card-greet">🎆 ¡Dejame un cuete con superpoderes para mi Meowl!</div>
         </div>
+        <div class="dedications-box" id="dedications-box" style="display: none;">
+          <span class="dedications-title">💌 Dedicatorias secretas para vos:</span>
+          <div id="dedications-list" class="dedications-list"></div>
+        </div>
         <div id="share-url-preview" class="share-url-preview"></div>
         <button id="copy-viral-btn" class="modal-primary-btn">📋 Copiar Link para recibir Cohetes</button>
         <button id="logout-btn" class="logout-btn">🚪 Cerrar sesión (limpiar memoria)</button>
@@ -147,7 +171,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=26"></script>
+  <script type="module" src="app.js?v=28"></script>
 </body>
 
 </html>
