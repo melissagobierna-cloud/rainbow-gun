@@ -38,7 +38,6 @@ const visitorTitleEl = document.getElementById('visitor-title');
 const giftNameInput = document.getElementById('gift-name-input');
 const giftMsgInput = document.getElementById('gift-msg-input');
 const photoBtn = document.getElementById('photo-btn');
-const gifBtn = document.getElementById('gif-btn');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
@@ -124,10 +123,10 @@ async function hashSecret(user, pass) {
 }
 
 function getMagicTier(count) {
-  if (count >= 15) return { level: 4, name: '👑 Leyenda · Paraíso 2027' };
-  if (count >= 7) return { level: 3, name: '🌟 Ídolo · Mundo Mágico' };
-  if (count >= 3) return { level: 2, name: '🔥 Popular · Cielo Encantado' };
-  return { level: 1, name: '⭐ Nuevo · Cielo Base' };
+  if (count >= 15) return { level: 4, name: 'Leyenda · Paraíso 2027' };
+  if (count >= 7) return { level: 3, name: 'Ídolo · Mundo Mágico' };
+  if (count >= 3) return { level: 2, name: 'Popular · Cielo Encantado' };
+  return { level: 1, name: 'Nuevo · Cielo Base' };
 }
 
 function getAuraLevel(aura) {
@@ -150,7 +149,6 @@ function updateMeowlHUD() {
     hudTierChip.style.display = 'none';
     if (ownerAccBar) ownerAccBar.style.display = 'none';
     if (photoBtn) photoBtn.style.display = 'none';
-    if (gifBtn) gifBtn.style.display = 'none';
     authView.style.display = 'flex';
     accountView.style.display = 'none';
     return;
@@ -163,18 +161,17 @@ function updateMeowlHUD() {
   hudTierChip.style.display = 'flex';
   if (ownerAccBar) ownerAccBar.style.display = 'flex';
   if (photoBtn) photoBtn.style.display = 'inline-flex';
-  if (gifBtn) gifBtn.style.display = 'inline-flex';
 
   const tier = getMagicTier(activeAccount.offeringsTotal);
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `🚀 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
+  hudOfferingsEl.textContent = `${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
   hudTierEl.textContent = tier.name;
 
   cardCodeEl.textContent = activeAccount.user;
   cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
-  cardOfferingsEl.textContent = `🚀 ${activeAccount.offeringsTotal}`;
+  cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
   cardTierEl.textContent = tier.name;
 }
 
@@ -1561,7 +1558,7 @@ function applySkyMode() {
     cloudGroup.visible = false;
     hemiLight.intensity = 1.25;
     sunLight.intensity = 1.7;
-    themeIcon.textContent = '🌙';
+    themeIcon.textContent = 'Noche';
   } else {
     baseSkyTop.copy(dayBaseTop);
     baseSkyMid.copy(dayBaseMid);
@@ -1573,7 +1570,7 @@ function applySkyMode() {
     cloudGroup.visible = true;
     hemiLight.intensity = 1.6;
     sunLight.intensity = 2.0;
-    themeIcon.textContent = '☀️';
+    themeIcon.textContent = 'Día';
   }
   targetSkyTop.copy(baseSkyTop);
   targetSkyMid.copy(baseSkyMid);
@@ -2038,7 +2035,7 @@ burstBtn.addEventListener('click', () => {
 soundBtn.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
   if (soundEnabled) ensureAudio();
-  soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+  soundIcon.textContent = soundEnabled ? 'Audio' : 'Mute';
 });
 
 themeBtn.addEventListener('click', () => {
@@ -2071,7 +2068,7 @@ authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
   if (!user || pass.length < 3) {
-    showSkyToast('🔐 Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres)');
+    showSkyToast('Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres)');
     return;
   }
   const passHash = await hashSecret(user, pass);
@@ -2091,9 +2088,9 @@ authSubmitBtn.addEventListener('click', async () => {
     activeAccount.islandRockets.push(rData);
     pendingUrlGift = null;
     pendingUrlMsg = '';
-    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START para explotarlo`);
+    showSkyToast(`Regalo "${rData.label}" en tu isla: "${rData.msg}"`);
   } else {
-    showSkyToast(`🐱 ¡Bienvenido ${user}! Ya podés recibir cohetes con mensaje en tu isla`);
+    showSkyToast(`Bienvenido ${user}. Consigue más regalos para elevar tu Aura y tu Cielo de Meowl.`);
   }
 
   shareUrlPreview.textContent = getMyShareUrl();
@@ -2106,7 +2103,7 @@ logoutBtn.addEventListener('click', () => {
   setActiveAccessory('gun');
   syncOrbitingOfferings();
   updateMeowlHUD();
-  showSkyToast('🚪 Sesión cerrada. Ningún dato quedó guardado en el navegador');
+  showSkyToast('Sesión cerrada. Ningún dato quedó guardado en el navegador.');
 });
 
 document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
@@ -2119,19 +2116,19 @@ document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
 copyViralBtn.addEventListener('click', async () => {
   if (!activeAccount) return;
   const url = getMyShareUrl();
-  const viralText = `🎆 ¡Feliz 2027! Dejame un cohete aleatorio con un mensaje en mi isla de Meowl (${activeAccount.user}) 🚀✨\nNo necesitás cuenta 👉 ${url}`;
+  const viralText = `Dejame un regalo con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = '✅ ¡Link copiado para compartir!';
-    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link para recibir Cohetes'), 2200);
+    copyViralBtn.textContent = 'Link copiado para compartir';
+    setTimeout(() => (copyViralBtn.textContent = 'Copiar Link para recibir Regalos'), 2200);
   } catch {
-    showSkyToast('📋 Copiá el link de arriba para compartir');
+    showSkyToast('Copiá el link de arriba para compartir');
   }
 });
 
 // Si entró con ?ofrenda=... sin iniciar sesión, avisar que necesita su contraseña secreta para recibirlo
 if (pendingUrlGift) {
-  showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu cohete');
+  showSkyToast('Entrá con tu usuario y contraseña secreta para recibir tu regalo');
 }
 
 // Cualquier persona (sin tener Meowl) puede dejar un cohete aleatorio con su mensaje
@@ -2148,241 +2145,99 @@ toggleGiftPanelBtn.addEventListener('click', () => {
   toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
 });
 
-// ---------- Foto con Recuadro & GIF 5s de la Isla (Solo Usuario Logueado) ----------
-function takeFramedPhoto() {
-  if (!activeAccount) return;
+// ---------- Foto con Marco Dorado (Solo Usuario Logueado) ----------
+const frameOverlayImg = new Image();
+frameOverlayImg.src = './frame-gold.png';
+
+function drawFramedPhotoWithImg() {
   renderer.render(scene, camera);
 
-  const w = canvas.width || window.innerWidth;
-  const h = canvas.height || window.innerHeight;
-  const pad = Math.max(36, Math.round(Math.min(w, h) * 0.045));
-  const footerH = Math.max(120, Math.round(h * 0.14));
-
+  const outW = 1099;
+  const outH = 1500;
   const out = document.createElement('canvas');
-  out.width = w + pad * 2;
-  out.height = h + pad + footerH;
+  out.width = outW;
+  out.height = outH;
   const ctx = out.getContext('2d');
 
-  // Fondo blanco tipo Polaroid / recuadro limpio
+  // Fondo blanco limpio detrás de la apertura del marco
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.fillRect(0, 0, outW, outH);
 
-  // Sombra sutil y borde del recuadro
-  ctx.strokeStyle = 'rgba(24, 32, 56, 0.14)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(pad - 2, pad - 2, w + 4, h + 4);
-  ctx.drawImage(canvas, pad, pad, w, h);
+  // Recorte centrado dentro de la apertura transparente del marco dorado
+  const innerX = Math.round(outW * 0.12);
+  const innerY = Math.round(outH * 0.105);
+  const innerW = Math.round(outW * 0.76);
+  const innerH = Math.round(outH * 0.79);
 
-  // Texto inferior del recuadro
+  const srcW = canvas.width || window.innerWidth;
+  const srcH = canvas.height || window.innerHeight;
+  const scale = Math.max(innerW / srcW, innerH / srcH);
+  const drawW = srcW * scale;
+  const drawH = srcH * scale;
+  const drawX = innerX + (innerW - drawW) / 2;
+  const drawY = innerY + (innerH - drawH) / 2;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(innerX, innerY, innerW, innerH);
+  ctx.clip();
+  ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
+  ctx.restore();
+
+  // Dibujar el marco dorado por encima
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    ctx.drawImage(frameOverlayImg, 0, 0, outW, outH);
+  }
+
+  // Etiqueta minimalista blanca en la base interior del marco
   const auraLv = getAuraLevel(activeAccount.aura);
-  ctx.fillStyle = '#182038';
-  ctx.textAlign = 'center';
-  ctx.font = `800 ${Math.max(26, Math.round(footerH * 0.3))}px Outfit, sans-serif`;
-  ctx.fillText(`MEOWL DE ${activeAccount.user}`, out.width / 2, pad + h + Math.round(footerH * 0.45));
+  const pillW = 620;
+  const pillH = 54;
+  const pillX = (outW - pillW) / 2;
+  const pillY = innerY + innerH - pillH - 22;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, 27);
+  ctx.fill();
 
-  ctx.fillStyle = 'rgba(24, 32, 56, 0.72)';
-  ctx.font = `600 ${Math.max(18, Math.round(footerH * 0.2))}px Outfit, sans-serif`;
+  ctx.fillStyle = '#111827';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 22px Outfit, sans-serif';
   ctx.fillText(
-    `✨ Aura Nv.${auraLv}  •  🚀 ${activeAccount.offeringsTotal} regalos  •  2026 → 2027`,
-    out.width / 2,
-    pad + h + Math.round(footerH * 0.78)
+    `MEOWLAURA · ${activeAccount.user} · Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
+    outW / 2,
+    pillY + pillH / 2
   );
 
   const link = document.createElement('a');
-  link.download = `meowl-isla-${activeAccount.user.toLowerCase()}.png`;
+  link.download = `meowl-aura-${activeAccount.user.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
   link.click();
-  showSkyToast('📷 ¡Foto con recuadro descargada!');
+  showSkyToast('Foto con marco descargada.');
 }
 
-function encodeGif89a(frames, width, height, delayCs) {
-  const bytes = [];
-  const pushStr = (s) => { for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); };
-  const push16 = (v) => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
-
-  // Paleta fija 6x6x6 (216 colores) + 40 grises/extra = 256 colores (8-bit)
-  const palette = new Uint8Array(256 * 3);
-  let pIdx = 0;
-  for (let r = 0; r < 6; r++) {
-    for (let g = 0; g < 6; g++) {
-      for (let b = 0; b < 6; b++) {
-        palette[pIdx++] = r * 51;
-        palette[pIdx++] = g * 51;
-        palette[pIdx++] = b * 51;
-      }
-    }
+function takeFramedPhoto() {
+  if (!activeAccount) return;
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    drawFramedPhotoWithImg();
+  } else {
+    frameOverlayImg.onload = () => drawFramedPhotoWithImg();
   }
-  while (pIdx < 256 * 3) {
-    const v = Math.min(255, Math.round(((pIdx / 3 - 216) / 39) * 255));
-    palette[pIdx++] = v;
-    palette[pIdx++] = v;
-    palette[pIdx++] = v;
-  }
-
-  pushStr('GIF89a');
-  push16(width);
-  push16(height);
-  bytes.push(0xf7, 0x00, 0x00); // Global Color Table, 256 colors
-  for (let i = 0; i < palette.length; i++) bytes.push(palette[i]);
-
-  // Netscape 2.0 loop forever
-  bytes.push(0x21, 0xff, 0x0b);
-  pushStr('NETSCAPE2.0');
-  bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
-
-  const lzwEncode = (indices) => {
-    const minCodeSize = 8;
-    const clearCode = 256;
-    const eoiCode = 257;
-    const out = [minCodeSize];
-    let sub = [];
-    let bitBuf = 0;
-    let bitCount = 0;
-    const writeBits = (code, size) => {
-      bitBuf |= code << bitCount;
-      bitCount += size;
-      while (bitCount >= 8) {
-        sub.push(bitBuf & 0xff);
-        bitBuf >>= 8;
-        bitCount -= 8;
-        if (sub.length === 255) {
-          out.push(255, ...sub);
-          sub = [];
-        }
-      }
-    };
-
-    let codeSize = 9;
-    let nextCode = 258;
-    let dict = new Map();
-    const resetDict = () => {
-      dict.clear();
-      codeSize = 9;
-      nextCode = 258;
-    };
-
-    writeBits(clearCode, codeSize);
-    let prefix = indices[0];
-    for (let i = 1; i < indices.length; i++) {
-      const k = indices[i];
-      const key = (prefix << 8) | k;
-      const found = dict.get(key);
-      if (found !== undefined) {
-        prefix = found;
-      } else {
-        writeBits(prefix, codeSize);
-        if (nextCode < 4096) {
-          dict.set(key, nextCode++);
-          if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
-        } else {
-          writeBits(clearCode, codeSize);
-          resetDict();
-        }
-        prefix = k;
-      }
-    }
-    writeBits(prefix, codeSize);
-    writeBits(eoiCode, codeSize);
-    if (bitCount > 0) sub.push(bitBuf & 0xff);
-    if (sub.length > 0) out.push(sub.length, ...sub);
-    out.push(0x00);
-    return out;
-  };
-
-  for (let f = 0; f < frames.length; f++) {
-    // Graphic Control Extension
-    bytes.push(0x21, 0xf9, 0x04, 0x00);
-    push16(delayCs);
-    bytes.push(0x00, 0x00);
-
-    // Image Descriptor
-    bytes.push(0x2c);
-    push16(0);
-    push16(0);
-    push16(width);
-    push16(height);
-    bytes.push(0x00);
-
-    const rgba = frames[f];
-    const indices = new Uint8Array(width * height);
-    for (let i = 0, j = 0; i < indices.length; i++, j += 4) {
-      const r = Math.round(rgba[j] / 51);
-      const g = Math.round(rgba[j + 1] / 51);
-      const b = Math.round(rgba[j + 2] / 51);
-      indices[i] = r * 36 + g * 6 + b;
-    }
-    const encoded = lzwEncode(indices);
-    for (let i = 0; i < encoded.length; i++) bytes.push(encoded[i]);
-  }
-
-  bytes.push(0x3b);
-  return new Blob([new Uint8Array(bytes)], { type: 'image/gif' });
-}
-
-let isRecordingGif = false;
-function recordIslandGif5s() {
-  if (!activeAccount || isRecordingGif) return;
-  isRecordingGif = true;
-  if (gifBtn) {
-    gifBtn.classList.add('recording');
-    gifBtn.innerHTML = '<span>5s</span>';
-  }
-  showSkyToast('🎞️ Grabando GIF de 5 segundos de tu isla...');
-
-  const gw = 400;
-  const gh = Math.max(200, Math.round((gw * (canvas.height || 9)) / (canvas.width || 16)));
-  const off = document.createElement('canvas');
-  off.width = gw;
-  off.height = gh;
-  const octx = off.getContext('2d', { willReadFrequently: true });
-
-  const totalFrames = 40; // 8 FPS x 5s
-  const intervalMs = 125;
-  const frames = [];
-
-  const timer = setInterval(() => {
-    renderer.render(scene, camera);
-    octx.drawImage(canvas, 0, 0, gw, gh);
-    frames.push(octx.getImageData(0, 0, gw, gh).data);
-
-    const secsLeft = Math.max(1, Math.ceil(((totalFrames - frames.length) * intervalMs) / 1000));
-    if (gifBtn) gifBtn.innerHTML = `<span>${secsLeft}s</span>`;
-
-    if (frames.length >= totalFrames) {
-      clearInterval(timer);
-      if (gifBtn) gifBtn.innerHTML = '<span>⏳</span>';
-      setTimeout(() => {
-        const blob = encodeGif89a(frames, gw, gh, 12);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `meowl-isla-${activeAccount.user.toLowerCase()}.gif`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        isRecordingGif = false;
-        if (gifBtn) {
-          gifBtn.classList.remove('recording');
-          gifBtn.innerHTML = '<span>🎞️</span>';
-        }
-        showSkyToast('🎞️ ¡GIF de 5 segundos descargado!');
-      }, 30);
-    }
-  }, intervalMs);
 }
 
 if (photoBtn) photoBtn.addEventListener('click', takeFramedPhoto);
-if (gifBtn) gifBtn.addEventListener('click', recordIslandGif5s);
 
 sendOfferingBtn.addEventListener('click', async () => {
   const giftName = giftNameInput ? giftNameInput.value.trim() : '';
   const userMsg = giftMsgInput ? giftMsgInput.value.trim() : '';
   if (!giftName) {
-    showSkyToast('⚠️ ¡Escribí el nombre del Meowl regalo para poder enviarlo!');
+    showSkyToast('Escribí el nombre del Meowl regalo para poder enviarlo.');
     if (giftNameInput) giftNameInput.focus();
     return;
   }
   if (!userMsg) {
-    showSkyToast('⚠️ ¡Escribí una dedicatoria para dejar tu regalo!');
+    showSkyToast('Escribí una dedicatoria para dejar tu regalo.');
     if (giftMsgInput) giftMsgInput.focus();
     return;
   }
@@ -2396,7 +2251,6 @@ sendOfferingBtn.addEventListener('click', async () => {
   spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
   spawnShockRing(rData.hue);
 
-  // Siempre dejar el cohete + mensaje visible en la isla!
   if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
     activeAccount.offeringsTotal += 1;
     activeAccount.islandRockets.push(rData);
@@ -2404,7 +2258,7 @@ sendOfferingBtn.addEventListener('click', async () => {
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`🎁 ¡${rData.giftName} en tu isla! "${rData.msg}" — Dale a START`);
+    showSkyToast(`"${rData.giftName}" sumado a tu cielo: "${rData.msg}"`);
     return;
   }
 
@@ -2414,10 +2268,10 @@ sendOfferingBtn.addEventListener('click', async () => {
   syncOrbitingOfferings();
 
   try {
-    await navigator.clipboard.writeText(`🚀 ¡Te dejé a "${rData.giftName}" en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
-    showSkyToast(`🎁 ¡"${rData.giftName}" visible en la isla! Link copiado para ${targetUser}`);
+    await navigator.clipboard.writeText(`Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser}): "${rData.msg}" -> ${giftLink}`);
+    showSkyToast(`"${rData.giftName}" visible en el cielo. Link copiado para ${targetUser}.`);
   } catch {
-    showSkyToast(`🎁 ¡"${rData.giftName}" agregado a la isla!`);
+    showSkyToast(`"${rData.giftName}" agregado al cielo.`);
   }
 });
 
