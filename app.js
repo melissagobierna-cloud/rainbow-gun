@@ -42,10 +42,14 @@ const dedicationsBox = document.getElementById('dedications-box');
 const dedicationsList = document.getElementById('dedications-list');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const openPreview360Btn = document.getElementById('open-preview-360-btn');
-const preview360Modal = document.getElementById('preview-360-modal');
-const closePreview360 = document.getElementById('close-preview-360');
-const preview360Canvas = document.getElementById('preview-360-canvas');
+const studio360Bar = document.getElementById('studio-360-bar');
+const studioModeBtn = document.getElementById('studio-mode-btn');
+const studioRotateBtn = document.getElementById('studio-rotate-btn');
+const studioClearBtn = document.getElementById('studio-clear-btn');
+const studioCloseBtn = document.getElementById('studio-close-btn');
+const hudControlsEl = document.querySelector('.hud-controls');
 const p360Color = document.getElementById('p360-color');
+const p360GlitterColor = document.getElementById('p360-glitter-color');
 const p360Sparkle = document.getElementById('p360-sparkle');
 const p360Graffiti = document.getElementById('p360-graffiti');
 const p360Msg = document.getElementById('p360-msg');
@@ -113,8 +117,10 @@ function createRandomRocketData(customMsg = '', forcedSeed = null, customStyle =
     hue: v.hue,
     aura: v.aura,
     paintColor: customStyle?.paintColor || null,
+    glitterColor: customStyle?.glitterColor || '#00f5d4',
     sparkleMode: customStyle?.sparkleMode || 'none',
     graffitiStyle: customStyle?.graffitiStyle || 'none',
+    drawnDataUrl: customStyle?.drawnDataUrl || null,
     msg: (customMsg || '').trim(),
   };
 }
@@ -676,19 +682,15 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Pool de 50 Mini Meowls con Cohete Accesorio + 35 Cuetes Infinitos Volando ----------
+// ---------- Pool de 50 Mini Meowls Visibles (sin cohetes, solo efecto firework en el cielo!) ----------
+const MAX_STORED_GIFTS = 1000;
 const MAX_MINI_MEOWLS = 50;
-const MAX_FLYING_ROCKETS = 35;
 
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
-const flyingRocketsGroup = new THREE.Group();
-scene.add(flyingRocketsGroup);
 
-const rocketTemplates = { red: null, meowl: null };
+const rocketTemplates = { meowl: null };
 const miniMeowlPool = [];
-const flyingRocketPool = [];
-let nextFlyingIdx = 0;
 
 // Pre-crear 20 pares de materiales compartidos para rendir a 60 FPS incluso con 50 Meowls
 const variationMats = MEOWL_VARIATIONS.map((v) => ({
@@ -739,7 +741,6 @@ function buildMiniMeowlSlot(idx) {
     fireTimer: 0.4 + Math.random() * 1.6,
     auraTick: Math.random() * 0.6,
     meowlNode: null,
-    rocketNode: null,
   };
 }
 
@@ -761,24 +762,15 @@ function hydrateMiniMeowlPool() {
       slot.wrap.add(m);
       slot.meowlNode = m;
     }
-    if (rocketTemplates.red && !slot.rocketNode) {
-      const r = rocketTemplates.red.clone();
-      // 60% más abajo, bien pegado al cuerpo del mini Meowl!
-      r.scale.multiplyScalar(0.62);
-      r.position.set(0.32, -0.58, 0.14);
-      r.rotation.set(0.08, 0, -0.22);
-      slot.wrap.add(r);
-      slot.rocketNode = r;
-    }
     applyVariationMaterial(slot);
   }
 }
 
-// Cache de materiales pintados + graffiti para mantener 60 FPS
+// Cache de materiales pintados + 67 + dibujo libre para mantener 60 FPS
 const customPaintMatCache = new Map();
 
-function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle) {
-  const key = `${paintColor || 'none'}|${sparkleMode}|${graffitiStyle}`;
+function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle, drawnDataUrl = null) {
+  const key = drawnDataUrl ? `draw_${drawnDataUrl.slice(-32)}_${sparkleMode}` : `${paintColor || 'none'}|${sparkleMode}|${graffitiStyle}`;
   if (customPaintMatCache.has(key)) return customPaintMatCache.get(key);
 
   const c = document.createElement('canvas');
@@ -786,11 +778,9 @@ function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle) {
   c.height = 256;
   const ctx = c.getContext('2d');
 
-  // Fondo de pintura base
   ctx.fillStyle = paintColor || '#ffffff';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Salpicaduras de graffiti / pintura urbana
   if (graffitiStyle && graffitiStyle !== 'none') {
     for (let s = 0; s < 14; s++) {
       ctx.fillStyle = `hsla(${(s * 55) % 360}, 95%, 62%, 0.55)`;
@@ -819,17 +809,25 @@ function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle) {
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding;
 
-  const isGold = sparkleMode === 'gold';
-  const emColor = isGold ? '#ffd700' : (paintColor || '#ff5ec4');
-  const emInt = sparkleMode === 'ultra' ? 1.05 : sparkleMode === 'gold' ? 0.75 : sparkleMode === 'neon' ? 0.55 : 0.15;
+  if (drawnDataUrl) {
+    const img = new Image();
+    img.onload = () => {
+      ctx.drawImage(img, 0, 0, 256, 256);
+      tex.needsUpdate = true;
+    };
+    img.src = drawnDataUrl;
+  }
+
+  const emColor = paintColor || '#ff5ec4';
+  const emInt = sparkleMode === 'ultra' ? 0.95 : sparkleMode === 'glitter' ? 0.55 : 0.15;
 
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
     color: '#ffffff',
     emissive: emColor,
     emissiveIntensity: emInt,
-    metalness: isGold ? 0.88 : 0.35,
-    roughness: isGold ? 0.2 : 0.35,
+    metalness: 0.3,
+    roughness: 0.35,
   });
   customPaintMatCache.set(key, mat);
   return mat;
@@ -840,11 +838,12 @@ function applyVariationMaterial(slot) {
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
       if (c.isMesh) {
-        if (slot.customStyle && (slot.customStyle.paintColor || slot.customStyle.graffitiStyle !== 'none')) {
+        if (slot.customStyle && (slot.customStyle.paintColor || slot.customStyle.drawnDataUrl || slot.customStyle.graffitiStyle !== 'none')) {
           c.material = getPaintedMeowlMaterial(
             slot.customStyle.paintColor,
             slot.customStyle.sparkleMode,
-            slot.customStyle.graffitiStyle
+            slot.customStyle.graffitiStyle,
+            slot.customStyle.drawnDataUrl
           );
         } else if (slot.isOriginalTex && c.userData.origMat) {
           c.material = c.userData.origMat;
@@ -854,63 +853,6 @@ function applyVariationMaterial(slot) {
       }
     });
   }
-  if (slot.rocketNode) {
-    slot.rocketNode.traverse((c) => {
-      if (c.isMesh) c.material = mats.rocket;
-    });
-  }
-}
-
-function buildFlyingRocketPool() {
-  if (flyingRocketPool.length > 0) {
-    while (flyingRocketsGroup.children.length > 0) {
-      flyingRocketsGroup.remove(flyingRocketsGroup.children[0]);
-    }
-    flyingRocketPool.length = 0;
-  }
-  const fallbackGeo = new THREE.ConeGeometry(0.14, 0.65, 7);
-  for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
-    const mesh = rocketTemplates.red
-      ? rocketTemplates.red.clone()
-      : new THREE.Mesh(fallbackGeo, variationMats[i % 20].rocket);
-    if (rocketTemplates.red) mesh.scale.multiplyScalar(0.65);
-    mesh.visible = false;
-    flyingRocketsGroup.add(mesh);
-    flyingRocketPool.push({
-      mesh,
-      active: false,
-      life: 0,
-      maxLife: 0.9,
-      vy: 12,
-      vx: 0,
-      vz: 0,
-      varIdx: 0,
-    });
-  }
-}
-buildFlyingRocketPool();
-
-function launchInfiniteRocketFrom(slot) {
-  const fr = flyingRocketPool[nextFlyingIdx];
-  nextFlyingIdx = (nextFlyingIdx + 1) % MAX_FLYING_ROCKETS;
-
-  const worldPos = new THREE.Vector3();
-  slot.wrap.getWorldPosition(worldPos);
-
-  fr.active = true;
-  fr.life = 0;
-  fr.maxLife = 0.65 + Math.random() * 0.45;
-  fr.vy = 11.5 + Math.random() * 6.5;
-  fr.vx = (Math.random() - 0.5) * 3.0;
-  fr.vz = (Math.random() - 0.5) * 3.0;
-  fr.varIdx = slot.varIdx;
-
-  const mats = variationMats[fr.varIdx % 20];
-  fr.mesh.traverse((c) => {
-    if (c.isMesh) c.material = mats.rocket;
-  });
-  fr.mesh.position.copy(worldPos);
-  fr.mesh.visible = true;
 }
 
 function triggerSurpriseExplosion(pos, variation) {
@@ -987,9 +929,21 @@ function syncOrbitingOfferings() {
       slot.active = true;
       const seed = item.seed || i;
       slot.varIdx = item.varIdx % 20;
-      slot.customStyle = item.paintColor || (item.graffitiStyle && item.graffitiStyle !== 'none')
-        ? { paintColor: item.paintColor, sparkleMode: item.sparkleMode, graffitiStyle: item.graffitiStyle }
+      slot.customStyle = item.paintColor || item.drawnDataUrl || (item.graffitiStyle && item.graffitiStyle !== 'none')
+        ? {
+            paintColor: item.paintColor,
+            glitterColor: item.glitterColor || '#00f5d4',
+            sparkleMode: item.sparkleMode,
+            graffitiStyle: item.graffitiStyle,
+            drawnDataUrl: item.drawnDataUrl || null,
+          }
         : null;
+      slot.glitterHue = (() => {
+        const tc = new THREE.Color(item.glitterColor || '#00f5d4');
+        const hsl = { h: 0, s: 0, l: 0 };
+        tc.getHSL(hsl);
+        return hsl.h;
+      })();
       slot.isOriginalTex = !slot.customStyle && (seed % 4 === 0);
       slot.hasColorAura = (!slot.isOriginalTex && (seed % 3 === 1)) || (item.sparkleMode && item.sparkleMode !== 'none');
       slot.wrap.visible = true;
@@ -1476,6 +1430,9 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
+    model.traverse((c) => {
+      if (c.isMesh && c.material) c.userData.origMat = c.material;
+    });
     hydrateMiniMeowlPool();
     syncOrbitingOfferings();
 
@@ -1568,30 +1525,7 @@ loader.load(
   }
 );
 
-// Load 3D Rocket Accessory Model (firework_red_rocket.glb)
-loader.load(
-  './firework_red_rocket.glb',
-  (gltf) => {
-    const m = gltf.scene;
-    const box = new THREE.Box3().setFromObject(m);
-    const sz = new THREE.Vector3();
-    const ctr = new THREE.Vector3();
-    box.getSize(sz);
-    box.getCenter(ctr);
-    const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
-    const sc = 1.65 / maxDim;
-    m.scale.setScalar(sc);
-    m.position.copy(ctr).multiplyScalar(-sc);
-    const wrap = new THREE.Group();
-    wrap.add(m);
-    rocketTemplates.red = wrap;
-    hydrateMiniMeowlPool();
-    buildFlyingRocketPool();
-    syncOrbitingOfferings();
-  },
-  undefined,
-  (err) => console.warn('No se pudo cargar firework_red_rocket.glb:', err)
-);
+// Cohetes eliminados: ahora todos los regalos generan efecto firework en el cielo!
 
 // ---------- Web Audio Sparkle & Beat Synth ----------
 function ensureAudio() {
@@ -1914,125 +1848,199 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
-// ---------- Previsualización 360° Interactiva para Personalizar Regalo ----------
-let previewRenderer = null;
-let previewScene = null;
-let previewCamera = null;
-let previewGroup = null;
-let previewMeowlNode = null;
-let previewRocketNode = null;
-let previewOpen = false;
-let previewDragging = false;
-let previewLastX = 0;
-let previewRotY = 0;
+// ---------- Estudio 360° en el Espacio Original (Dibujo real sobre el Totem + Glitter Fireworks) ----------
+let isStudioOpen = false;
+let studioDrawMode = true;
+let isDrawingOnTotem = false;
+const studioRaycaster = new THREE.Raycaster();
+const studioPointer = new THREE.Vector2();
 
-function ensurePreview360() {
-  if (previewRenderer) return;
-  previewRenderer = new THREE.WebGLRenderer({ canvas: preview360Canvas, antialias: true, alpha: true });
-  previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-  previewRenderer.setSize(390, 220, false);
-  previewRenderer.outputEncoding = THREE.sRGBEncoding;
+const studioPaintCanvas = document.createElement('canvas');
+studioPaintCanvas.width = 512;
+studioPaintCanvas.height = 512;
+const spCtx = studioPaintCanvas.getContext('2d');
+const studioPaintTex = new THREE.CanvasTexture(studioPaintCanvas);
+studioPaintTex.encoding = THREE.sRGBEncoding;
+let studioCustomMat = null;
 
-  previewScene = new THREE.Scene();
-  previewCamera = new THREE.PerspectiveCamera(42, 390 / 220, 0.1, 50);
-  previewCamera.position.set(0, 0.35, 5.2);
-
-  previewScene.add(new THREE.HemisphereLight('#ffffff', '#ffb3e6', 1.5));
-  const dir = new THREE.DirectionalLight('#fffdf6', 1.8);
-  dir.position.set(4, 7, 6);
-  previewScene.add(dir);
-
-  previewGroup = new THREE.Group();
-  previewScene.add(previewGroup);
-
-  if (rocketTemplates.meowl) {
-    previewMeowlNode = rocketTemplates.meowl.clone();
-    previewMeowlNode.scale.multiplyScalar(0.48);
-    previewGroup.add(previewMeowlNode);
+function resetStudioCanvas() {
+  spCtx.fillStyle = p360Color.value || '#ff5ec4';
+  spCtx.fillRect(0, 0, 512, 512);
+  const grf = p360Graffiti.value;
+  if (grf && grf !== 'none') {
+    const symMap = { '67': '67', hearts: '💖', bolts: '⚡', stars: '⭐', '2027': '2027' };
+    const sym = symMap[grf] || '67';
+    spCtx.textAlign = 'center';
+    spCtx.textBaseline = 'middle';
+    spCtx.font = '900 78px Outfit, sans-serif';
+    spCtx.lineWidth = 10;
+    spCtx.strokeStyle = '#0b0820';
+    spCtx.fillStyle = '#ffe600';
+    for (const [gx, gy, rot] of [[150, 170, -0.25], [355, 320, 0.22], [256, 256, -0.1]]) {
+      spCtx.save();
+      spCtx.translate(gx, gy);
+      spCtx.rotate(rot);
+      spCtx.strokeText(sym, 0, 0);
+      spCtx.fillText(sym, 0, 0);
+      spCtx.restore();
+    }
   }
-  if (rocketTemplates.red) {
-    previewRocketNode = rocketTemplates.red.clone();
-    previewRocketNode.scale.multiplyScalar(0.85);
-    previewRocketNode.position.set(0.48, -0.75, 0.22);
-    previewRocketNode.rotation.set(0.08, 0, -0.22);
-    previewGroup.add(previewRocketNode);
-  }
+  studioPaintTex.needsUpdate = true;
 }
 
-function updatePreview360Appearance() {
-  if (!previewMeowlNode) return;
-  const col = p360Color.value;
+function applyStudioMatToMainMeowl() {
+  if (!rocketTemplates.meowl) return;
   const brk = p360Sparkle.value;
-  const grf = p360Graffiti.value;
-  const mat = getPaintedMeowlMaterial(col, brk, grf);
-  previewMeowlNode.traverse((c) => {
-    if (c.isMesh) c.material = mat;
+  const emInt = brk === 'ultra' ? 0.9 : brk === 'glitter' ? 0.5 : 0.12;
+  if (!studioCustomMat) {
+    studioCustomMat = new THREE.MeshStandardMaterial({
+      map: studioPaintTex,
+      color: '#ffffff',
+      emissive: p360Color.value,
+      emissiveIntensity: emInt,
+      metalness: 0.3,
+      roughness: 0.35,
+    });
+  } else {
+    studioCustomMat.emissive.set(p360Color.value);
+    studioCustomMat.emissiveIntensity = emInt;
+  }
+  rocketTemplates.meowl.traverse((c) => {
+    if (c.isMesh) c.material = studioCustomMat;
   });
 }
 
-function openPreview360() {
+function setStudioDrawMode(drawOn) {
+  studioDrawMode = drawOn;
+  controls.enabled = !drawOn;
+  studioModeBtn.classList.toggle('active', drawOn);
+  studioRotateBtn.classList.toggle('active', !drawOn);
+  canvas.style.cursor = drawOn ? 'crosshair' : 'grab';
+}
+
+function openStudio360() {
+  isFiring = false;
+  startBtn.classList.remove('active');
+  startLabel.textContent = 'START';
+
   p360Color.value = giftColorInput.value;
   p360Sparkle.value = giftSparkleSelect.value;
   p360Graffiti.value = giftGraffitiSelect.value;
   p360Msg.value = giftMsgInput.value;
-  ensurePreview360();
-  if (!previewMeowlNode && rocketTemplates.meowl) {
-    previewMeowlNode = rocketTemplates.meowl.clone();
-    previewMeowlNode.scale.multiplyScalar(0.48);
-    previewGroup.add(previewMeowlNode);
-  }
-  updatePreview360Appearance();
-  previewOpen = true;
-  preview360Modal.classList.add('open');
+
+  isStudioOpen = true;
+  gunRig.visible = false;
+  offerings3DGroup.visible = false;
+  if (hudControlsEl) hudControlsEl.style.display = 'none';
+  visitorBar.style.display = 'none';
+  studio360Bar.style.display = 'flex';
+
+  resetStudioCanvas();
+  applyStudioMatToMainMeowl();
+  setStudioDrawMode(true);
 }
 
-openPreview360Btn.addEventListener('click', openPreview360);
-closePreview360.addEventListener('click', () => {
-  previewOpen = false;
-  preview360Modal.classList.remove('open');
-});
-preview360Modal.addEventListener('click', (e) => {
-  if (e.target === preview360Modal) {
-    previewOpen = false;
-    preview360Modal.classList.remove('open');
+function closeStudio360() {
+  isStudioOpen = false;
+  isDrawingOnTotem = false;
+  controls.enabled = true;
+  canvas.style.cursor = 'grab';
+  gunRig.visible = true;
+  offerings3DGroup.visible = true;
+  if (hudControlsEl) hudControlsEl.style.display = 'flex';
+  visitorBar.style.display = 'flex';
+  studio360Bar.style.display = 'none';
+
+  if (rocketTemplates.meowl) {
+    rocketTemplates.meowl.traverse((c) => {
+      if (c.isMesh && c.userData.origMat) c.material = c.userData.origMat;
+    });
   }
-});
+}
+
+openPreview360Btn.addEventListener('click', openStudio360);
+studioCloseBtn.addEventListener('click', closeStudio360);
+studioModeBtn.addEventListener('click', () => setStudioDrawMode(true));
+studioRotateBtn.addEventListener('click', () => setStudioDrawMode(false));
+studioClearBtn.addEventListener('click', resetStudioCanvas);
 
 [p360Color, p360Sparkle, p360Graffiti].forEach((el) => {
   el.addEventListener('input', () => {
     giftColorInput.value = p360Color.value;
     giftSparkleSelect.value = p360Sparkle.value;
     giftGraffitiSelect.value = p360Graffiti.value;
-    updatePreview360Appearance();
+    if (el === p360Graffiti) resetStudioCanvas();
+    applyStudioMatToMainMeowl();
   });
 });
-
 p360Msg.addEventListener('input', () => {
   giftMsgInput.value = p360Msg.value;
 });
 
+function paintTotemAtPointer(clientX, clientY) {
+  if (!isStudioOpen || !studioDrawMode || !rocketTemplates.meowl) return;
+  const rect = canvas.getBoundingClientRect();
+  studioPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  studioPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  studioRaycaster.setFromCamera(studioPointer, camera);
+
+  const hits = studioRaycaster.intersectObject(rocketTemplates.meowl, true);
+  if (hits.length > 0 && hits[0].uv) {
+    const uv = hits[0].uv;
+    const px = uv.x * 512;
+    const py = (1 - uv.y) * 512;
+    spCtx.fillStyle = p360Color.value;
+    spCtx.beginPath();
+    spCtx.arc(px, py, 16, 0, Math.PI * 2);
+    spCtx.fill();
+
+    if (p360Sparkle.value !== 'none') {
+      spCtx.fillStyle = p360GlitterColor.value;
+      for (let g = 0; g < 3; g++) {
+        spCtx.beginPath();
+        spCtx.arc(px + (Math.random() - 0.5) * 34, py + (Math.random() - 0.5) * 34, 4, 0, Math.PI * 2);
+        spCtx.fill();
+      }
+      const gCol = new THREE.Color(p360GlitterColor.value);
+      const hsl = { h: 0, s: 0, l: 0 };
+      gCol.getHSL(hsl);
+      spawnParticle({
+        pos: hits[0].point,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 2.5, 1.8 + Math.random() * 2.0, (Math.random() - 0.5) * 2.5),
+        hue: hsl.h,
+        size: 1.0,
+        life: 0.7,
+        isComet: 0,
+        gravity: 0.8,
+      });
+    }
+    studioPaintTex.needsUpdate = true;
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!isStudioOpen || !studioDrawMode) return;
+  isDrawingOnTotem = true;
+  paintTotemAtPointer(e.clientX, e.clientY);
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isDrawingOnTotem) return;
+  paintTotemAtPointer(e.clientX, e.clientY);
+});
+window.addEventListener('pointerup', () => {
+  isDrawingOnTotem = false;
+});
+
 p360SendBtn.addEventListener('click', () => {
+  const drawnUrl = studioPaintCanvas.toDataURL('image/png');
   giftColorInput.value = p360Color.value;
   giftSparkleSelect.value = p360Sparkle.value;
   giftGraffitiSelect.value = p360Graffiti.value;
   giftMsgInput.value = p360Msg.value;
-  previewOpen = false;
-  preview360Modal.classList.remove('open');
+  window.__pendingDrawnDataUrl = drawnUrl;
+  window.__pendingGlitterColor = p360GlitterColor.value;
+  closeStudio360();
   sendOfferingBtn.click();
-});
-
-preview360Canvas.addEventListener('pointerdown', (e) => {
-  previewDragging = true;
-  previewLastX = e.clientX;
-});
-window.addEventListener('pointermove', (e) => {
-  if (!previewDragging || !previewOpen) return;
-  const dx = e.clientX - previewLastX;
-  previewLastX = e.clientX;
-  previewRotY += dx * 0.015;
-});
-window.addEventListener('pointerup', () => {
-  previewDragging = false;
 });
 
 toggleGiftPanelBtn.addEventListener('click', () => {
@@ -2044,9 +2052,13 @@ sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
   const style = {
     paintColor: giftColorInput ? giftColorInput.value : '#ff5ec4',
-    sparkleMode: giftSparkleSelect ? giftSparkleSelect.value : 'neon',
+    glitterColor: window.__pendingGlitterColor || (p360GlitterColor ? p360GlitterColor.value : '#00f5d4'),
+    sparkleMode: giftSparkleSelect ? giftSparkleSelect.value : 'glitter',
     graffitiStyle: giftGraffitiSelect ? giftGraffitiSelect.value : '67',
+    drawnDataUrl: window.__pendingDrawnDataUrl || null,
   };
+  window.__pendingDrawnDataUrl = null;
+  window.__pendingGlitterColor = null;
   const rData = createRandomRocketData(userMsg, null, style);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&col=${encodeURIComponent(style.paintColor)}&brk=${style.sparkleMode}&grf=${style.graffitiStyle}&msg=${encodeURIComponent(rData.msg)}`;
@@ -2303,46 +2315,35 @@ function animate() {
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
 
-    // Aura de colores emanando suavemente de los Meowls aleatorios (más intensa en modo loco)
+    // Aura / Glitter Fireworks personalizado emanando del Meowl (más intenso en modo loco)
     if (slot.hasColorAura) {
-      slot.auraTick -= dt * (inCrazyMode ? 3.2 : 1.0);
+      slot.auraTick -= dt * (inCrazyMode ? 3.2 : 1.1);
       if (slot.auraTick <= 0) {
         slot.auraTick = 0.28 + Math.random() * 0.25;
         slot.wrap.getWorldPosition(tmpPos);
-        spawnGlow({
-          pos: tmpPos,
-          vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.6),
-          hue: (variationMats[slot.varIdx % 20].hue + Math.random() * 0.25) % 1,
-          size: inCrazyMode ? 2.6 : 1.7,
-          life: 0.65,
+        const gHue = Number.isFinite(slot.glitterHue) ? slot.glitterHue : variationMats[slot.varIdx % 20].hue;
+        spawnParticle({
+          pos: tmpPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.1, (Math.random() - 0.5) * 0.5)),
+          vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, 1.8 + Math.random() * 1.5, (Math.random() - 0.5) * 1.4),
+          hue: (gHue + Math.random() * 0.12) % 1,
+          size: inCrazyMode ? 1.3 : 0.85,
+          life: 0.75,
+          isComet: 0,
+          gravity: 0.6,
         });
       }
     }
 
     slot.fireTimer -= dt * fireRateMult;
     if (slot.fireTimer <= 0) {
-      slot.fireTimer = 1.4 + Math.random() * 1.8;
-      launchInfiniteRocketFrom(slot);
+      slot.fireTimer = 1.6 + Math.random() * 1.9;
+      // Solo efecto firework directo en el cielo (sin cohete!)
+      slot.wrap.getWorldPosition(tmpPos);
+      const skyPos = new THREE.Vector3(tmpPos.x * 1.3, 4.5 + Math.random() * 5.0, tmpPos.z * 1.2 - 1.5);
+      triggerSurpriseExplosion(skyPos, MEOWL_VARIATIONS[slot.varIdx % 20]);
       if (activeAccount) {
         activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
       }
-    }
-  }
-
-  // Animar los 35 cuetes infinitos volando hacia el cielo y explotando con efectos distintos!
-  for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
-    const fr = flyingRocketPool[i];
-    if (!fr.active) continue;
-    fr.life += dt;
-    fr.mesh.position.y += fr.vy * dt;
-    fr.mesh.position.x += fr.vx * dt;
-    fr.mesh.position.z += fr.vz * dt;
-    fr.mesh.rotation.y += dt * 7.5;
-    if (fr.life >= fr.maxLife) {
-      fr.active = false;
-      fr.mesh.visible = false;
-      const v = MEOWL_VARIATIONS[fr.varIdx % 20];
-      triggerSurpriseExplosion(fr.mesh.position.clone(), v);
     }
   }
 
@@ -2494,14 +2495,6 @@ function animate() {
     camera.position.y = savedY;
   } else {
     renderer.render(scene, camera);
-  }
-
-  // Renderizar Previsualización 360° solo cuando está abierto el modal
-  if (previewOpen && previewRenderer && previewGroup) {
-    if (!previewDragging) previewRotY += dt * 1.1;
-    previewGroup.rotation.y = previewRotY;
-    previewGroup.position.y = Math.sin(elapsed * 2.5) * 0.12;
-    previewRenderer.render(previewScene, previewCamera);
   }
 }
 
