@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -72,40 +72,46 @@
   <!-- Toast de Cohetes y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Panel de Regalos en esquina, transparente y minimizable -->
+  <!-- Panel de Regalos en esquina, transparente y minimizable (toda la personalización aquí mismo!) -->
   <div id="visitor-bar" class="visitor-bar">
     <div class="visitor-header">
       <div class="visitor-info">
-        <strong id="visitor-title">🎁 Regalar Mini Meowl</strong>
-        <span>Se suma a la isla (hasta 50) con cuetes infinitos 🚀</span>
+        <strong id="visitor-title">🎁 Personalizar &amp; Regalar</strong>
+        <span>Dibujá, poné glitter y regalá (hasta 50 en isla) ✨</span>
       </div>
       <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
     </div>
     <div id="visitor-body" class="visitor-body">
       <div class="gift-custom-row">
+        <button id="draw-toggle-btn" class="draw-toggle-btn" title="Activar/Desactivar dibujo sobre el Meowl">✏️ Dibujar en Meowl</button>
+        <button id="draw-clear-btn" class="draw-clear-btn" title="Limpiar dibujo" style="display: none;">🧹</button>
+      </div>
+      <div class="gift-custom-row">
         <label class="color-picker-pill" title="Color de pintura / pincel">
           <span>🎨</span>
           <input id="gift-color-input" type="color" value="#ff5ec4" />
         </label>
-        <select id="gift-sparkle-select" class="gift-select" title="Brillos Glitter">
-          <option value="glitter">✨ Glitter Fireworks</option>
-          <option value="ultra">💎 Ultra Glitter</option>
-          <option value="none">Sin glitter</option>
+        <label class="color-picker-pill" title="Color del Glitter Fireworks">
+          <span>✨</span>
+          <input id="gift-glitter-input" type="color" value="#00f5d4" />
+        </label>
+        <select id="gift-sparkle-select" class="gift-select" title="Glitter">
+          <option value="glitter">✨ Glitter</option>
+          <option value="ultra">💎 Ultra</option>
+          <option value="none">Sin</option>
         </select>
         <select id="gift-graffiti-select" class="gift-select" title="67">
           <option value="67">🎨 67</option>
-          <option value="hearts">💖 Corazones</option>
-          <option value="bolts">⚡ Rayos</option>
-          <option value="stars">⭐ Estrellas</option>
-          <option value="2027">🎆 2027</option>
+          <option value="hearts">💖</option>
+          <option value="bolts">⚡</option>
+          <option value="stars">⭐</option>
+          <option value="2027">2027</option>
           <option value="none">Sin 67</option>
         </select>
       </div>
       <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="70" placeholder="Dedicatoria secreta (solo la ve el dueño)..." />
       <div class="visitor-actions">
-        <button id="open-preview-360-btn" class="preview-360-btn">🎨 Personalizar 360°</button>
-        <button id="send-offering-btn" class="offering-btn">🐱 Regalar</button>
-        <button id="create-mine-btn" class="mine-btn">🔑</button>
+        <button id="send-offering-btn" class="offering-btn">🎁 Regalar Mini Meowl</button>
       </div>
     </div>
   </div>
@@ -171,44 +177,7 @@
     </div>
   </div>
 
-  <!-- Barra flotante de Edición 360° en el espacio original (sin tapar al Meowl) -->
-  <div id="studio-360-bar" class="studio-360-bar" style="display: none;">
-    <div class="studio-row">
-      <button id="studio-mode-btn" class="studio-mode-btn active">✏️ Dibujar en Totem</button>
-      <button id="studio-rotate-btn" class="studio-mode-btn">🔄 Girar 360°</button>
-      <button id="studio-clear-btn" class="studio-clear-btn" title="Limpiar dibujo">🧹</button>
-      <button id="studio-close-btn" class="studio-close-btn" title="Salir de edición">✕</button>
-    </div>
-    <div class="studio-row">
-      <label class="color-picker-pill" title="Color pincel">
-        <span>🎨</span>
-        <input id="p360-color" type="color" value="#ff5ec4" />
-      </label>
-      <label class="color-picker-pill" title="Color Glitter">
-        <span>✨</span>
-        <input id="p360-glitter-color" type="color" value="#00f5d4" />
-      </label>
-      <select id="p360-sparkle" class="gift-select" title="Glitter">
-        <option value="glitter">✨ Glitter Fireworks</option>
-        <option value="ultra">💎 Ultra Glitter</option>
-        <option value="none">Sin glitter</option>
-      </select>
-      <select id="p360-graffiti" class="gift-select" title="67">
-        <option value="67">🎨 67</option>
-        <option value="hearts">💖 Corazones</option>
-        <option value="bolts">⚡ Rayos</option>
-        <option value="stars">⭐ Estrellas</option>
-        <option value="2027">🎆 2027</option>
-        <option value="none">Sin 67</option>
-      </select>
-    </div>
-    <div class="studio-row">
-      <input id="p360-msg" class="gift-msg-input" type="text" maxlength="70" placeholder="Dedicatoria secreta (solo la ve el dueño)..." />
-      <button id="p360-send-btn" class="offering-btn">🎁 Enviar Regalo</button>
-    </div>
-  </div>
-
-  <script type="module" src="app.js?v=30"></script>
+  <script type="module" src="app.js?v=31"></script>
 </body>
 
 </html>
