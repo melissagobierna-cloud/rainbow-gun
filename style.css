@@ -1,9 +1,9 @@
 :root {
-  --glass-bg: rgba(255, 255, 255, 0.34);
-  --glass-bg-strong: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --text-main: #182038;
-  --text-muted: rgba(24, 32, 56, 0.78);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --text-main: #111827;
+  --text-muted: rgba(17, 24, 39, 0.65);
 }
 
 * {
@@ -163,18 +163,22 @@ body {
 }
 
 .icon-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(16px);
   color: var(--text-main);
-  font-size: 1.15rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08);
   transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
@@ -542,13 +546,13 @@ body {
 .offering-btn {
   flex: 1.4;
   padding: 10px 14px;
-  border: none;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   border-radius: 12px;
   font-family: inherit;
-  font-weight: 800;
-  font-size: 0.84rem;
-  color: #130824;
-  background: linear-gradient(90deg, #ffe66d, #ff5ec4, #00f5d4);
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #111827;
+  background: linear-gradient(120deg, #fce7f3, #e0f2fe, #ede9fe);
   cursor: pointer;
 }
 
@@ -725,12 +729,12 @@ body {
   width: 100%;
   padding: 12px;
   border-radius: 14px;
-  border: none;
+  border: 1px solid rgba(17, 24, 39, 0.08);
   font-family: inherit;
-  font-weight: 800;
-  font-size: 0.9rem;
-  background: linear-gradient(90deg, #00f5d4, #ff5ec4, #ffe66d);
-  color: #100722;
+  font-weight: 700;
+  font-size: 0.88rem;
+  background: linear-gradient(120deg, #fce7f3, #e0f2fe, #ede9fe);
+  color: #111827;
   cursor: pointer;
 }
 
@@ -797,9 +801,10 @@ body {
 }
 
 .acc-opt-btn.active {
-  background: linear-gradient(90deg, #ffd700, #ff5ec4);
-  color: #140826;
-  border-color: transparent;
+  background: linear-gradient(120deg, #fce7f3, #e0f2fe, #ede9fe);
+  color: #111827;
+  border-color: rgba(17, 24, 39, 0.16);
+  font-weight: 700;
 }
 
 /* Capa de imágenes & GIFs de Meowls flotando al superar el límite 3D */
