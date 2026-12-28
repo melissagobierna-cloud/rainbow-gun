@@ -727,6 +727,7 @@ function ensureMiniMeowlSlot(idx) {
     pivot.scale.setScalar(0.27);
     slot.wrap.add(pivot);
     slot.meowlNode = pivot;
+    slot.lastSeed = -1;
   }
   if (rocketTemplates.red && !slot.rocketNode) {
     const r = rocketTemplates.red.clone();
@@ -735,8 +736,25 @@ function ensureMiniMeowlSlot(idx) {
     r.rotation.set(0.08, 0, -0.22);
     slot.wrap.add(r);
     slot.rocketNode = r;
+    slot.lastSeed = -1;
   }
   return slot;
+}
+
+let bgWarmIdx = 0;
+let bgWarmActive = false;
+function startBackgroundPoolWarmup() {
+  if (bgWarmActive) return;
+  bgWarmActive = true;
+  function warmStep() {
+    if (bgWarmIdx >= MAX_MINI_MEOWLS) {
+      bgWarmActive = false;
+      return;
+    }
+    ensureMiniMeowlSlot(bgWarmIdx++);
+    setTimeout(warmStep, 45);
+  }
+  setTimeout(warmStep, 400);
 }
 
 function hydrateMiniMeowlPool() {
@@ -888,13 +906,16 @@ function syncOrbitingOfferings() {
   for (let i = 0; i < activeCount; i++) {
     const slot = ensureMiniMeowlSlot(i);
     const item = islandList[startOffset + i];
-    slot.active = true;
     const seed = item.seed || i;
-    slot.varIdx = item.varIdx % 20;
-    slot.isOriginalTex = (seed % 4 === 0);
-    slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
+    slot.active = true;
     slot.wrap.visible = true;
-    applyVariationMaterial(slot);
+    if (slot.lastSeed !== seed) {
+      slot.lastSeed = seed;
+      slot.varIdx = item.varIdx % 20;
+      slot.isOriginalTex = (seed % 4 === 0);
+      slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
+      applyVariationMaterial(slot);
+    }
   }
   for (let i = activeCount; i < miniMeowlPool.length; i++) {
     miniMeowlPool[i].active = false;
@@ -1393,6 +1414,7 @@ loader.load(
     loadProgress.meowl = 1;
     updateLoadingUI();
     syncOrbitingOfferings();
+    startBackgroundPoolWarmup();
   },
   (xhr) => {
     const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
