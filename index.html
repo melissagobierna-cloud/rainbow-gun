@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
+  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="loading-spinner"></div>
+      <p class="loading-title">Cargando Meowl y Walther P88...</p>
+      <div class="loading-bar-track">
+        <div id="loading-bar" class="loading-bar-fill"></div>
+      </div>
+      <span id="loading-percent" class="loading-percent">0%</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="hud-header">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>Meowl &amp; Rainbow P88</h1>
+        <p>Giro 360° • Brillos arcoíris y cielo reactivo</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Nocturno / Claro)" aria-label="Cambiar modo de cielo">
+        <span id="theme-icon">🌙</span>
+      </button>
+      <button id="sound-btn" class="icon-btn" title="Sonido" aria-label="Alternar sonido">
+        <span id="sound-icon">🔇</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom Controls -->
+  <main class="hud-controls">
+    <div class="control-row">
+      <button id="start-btn" class="start-btn" disabled>
+        <span class="btn-glow"></span>
+        <span class="btn-label">START</span>
+      </button>
+      <button id="burst-btn" class="burst-btn" title="Disparar ráfaga gigante" disabled>
+        <span>✨ Ráfaga</span>
+      </button>
+    </div>
+    <p class="hud-hint">Arrastra para rotar • Rueda para acercar</p>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.145.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="app.js?v=5"></script>
+</body>
+</html>
