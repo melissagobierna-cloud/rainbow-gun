@@ -733,27 +733,23 @@ function buildMiniMeowlSlot(idx) {
   };
 }
 
-for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
-  miniMeowlPool.push(buildMiniMeowlSlot(i));
-}
-
-function hydrateMiniMeowlPool(neededCount = 0) {
-  const limit = Math.min(MAX_MINI_MEOWLS, neededCount);
-  for (let i = 0; i < limit; i++) {
-    const slot = miniMeowlPool[i];
-    if (rocketTemplates.meowl && !slot.meowlNode) {
-      const m = rocketTemplates.meowl.clone();
-      m.scale.multiplyScalar(0.27);
-      m.traverse((c) => {
-        if (c.isMesh && c.material) {
-          c.userData.origMat = c.material;
-        }
-      });
-      slot.wrap.add(m);
-      slot.meowlNode = m;
-    }
-    applyVariationMaterial(slot);
+function ensureMiniMeowlSlot(idx) {
+  while (miniMeowlPool.length <= idx) {
+    miniMeowlPool.push(buildMiniMeowlSlot(miniMeowlPool.length));
   }
+  const slot = miniMeowlPool[idx];
+  if (rocketTemplates.meowl && !slot.meowlNode) {
+    const m = rocketTemplates.meowl.clone();
+    m.scale.multiplyScalar(0.27);
+    m.traverse((c) => {
+      if (c.isMesh && c.material) {
+        c.userData.origMat = c.material;
+      }
+    });
+    slot.wrap.add(m);
+    slot.meowlNode = m;
+  }
+  return slot;
 }
 
 // Cache de materiales pintados + 67 + dibujo libre para mantener 60 FPS
@@ -912,37 +908,35 @@ function syncOrbitingOfferings() {
   const islandList = getIslandRockets();
   const startOffset = Math.max(0, islandList.length - MAX_MINI_MEOWLS);
   const activeCount = Math.min(MAX_MINI_MEOWLS, islandList.length);
-  if (activeCount > 0) hydrateMiniMeowlPool(activeCount);
-  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
-    const slot = miniMeowlPool[i];
-    if (i < activeCount) {
-      const item = islandList[startOffset + i];
-      slot.active = true;
-      const seed = item.seed || i;
-      slot.varIdx = item.varIdx % 20;
-      slot.customStyle = item.paintColor || item.drawnDataUrl || (item.graffitiStyle && item.graffitiStyle !== 'none')
-        ? {
-            paintColor: item.paintColor,
-            glitterColor: item.glitterColor || '#00f5d4',
-            sparkleMode: item.sparkleMode,
-            graffitiStyle: item.graffitiStyle,
-            drawnDataUrl: item.drawnDataUrl || null,
-          }
-        : null;
-      slot.glitterHue = (() => {
-        const tc = new THREE.Color(item.glitterColor || '#00f5d4');
-        const hsl = { h: 0, s: 0, l: 0 };
-        tc.getHSL(hsl);
-        return hsl.h;
-      })();
-      slot.isOriginalTex = !slot.customStyle && (seed % 4 === 0);
-      slot.hasColorAura = (!slot.isOriginalTex && (seed % 3 === 1)) || (item.sparkleMode && item.sparkleMode !== 'none');
-      slot.wrap.visible = true;
-      applyVariationMaterial(slot);
-    } else {
-      slot.active = false;
-      slot.wrap.visible = false;
-    }
+  for (let i = 0; i < activeCount; i++) {
+    const slot = ensureMiniMeowlSlot(i);
+    const item = islandList[startOffset + i];
+    slot.active = true;
+    const seed = item.seed || i;
+    slot.varIdx = item.varIdx % 20;
+    slot.customStyle = item.paintColor || item.drawnDataUrl || (item.graffitiStyle && item.graffitiStyle !== 'none')
+      ? {
+          paintColor: item.paintColor,
+          glitterColor: item.glitterColor || '#00f5d4',
+          sparkleMode: item.sparkleMode,
+          graffitiStyle: item.graffitiStyle,
+          drawnDataUrl: item.drawnDataUrl || null,
+        }
+      : null;
+    slot.glitterHue = (() => {
+      const tc = new THREE.Color(item.glitterColor || '#00f5d4');
+      const hsl = { h: 0, s: 0, l: 0 };
+      tc.getHSL(hsl);
+      return hsl.h;
+    })();
+    slot.isOriginalTex = !slot.customStyle && (seed % 4 === 0);
+    slot.hasColorAura = (!slot.isOriginalTex && (seed % 3 === 1)) || (item.sparkleMode && item.sparkleMode !== 'none');
+    slot.wrap.visible = true;
+    applyVariationMaterial(slot);
+  }
+  for (let i = activeCount; i < miniMeowlPool.length; i++) {
+    miniMeowlPool[i].active = false;
+    miniMeowlPool[i].wrap.visible = false;
   }
 }
 
@@ -967,6 +961,14 @@ let offeringExplodeCooldown = 0;
 
 function triggerFallingMeowls() {
   playPrizeFanfare();
+  if (fallingMeowls.length === 0 && rocketTemplates.meowl) {
+    for (let i = 0; i < 8; i++) {
+      const clone = rocketTemplates.meowl.clone();
+      clone.visible = false;
+      fallingMeowlGroup.add(clone);
+      fallingMeowls.push({ mesh: clone, active: false, life: 0, maxLife: 6, baseScale: 0.5, vy: 2.5, vx: 0, phase: 0 });
+    }
+  }
   for (const fm of fallingMeowls) {
     fm.active = true;
     fm.life = 0;
@@ -1425,31 +1427,11 @@ loader.load(
       if (c.isMesh && c.material) c.userData.origMat = c.material;
     });
 
-    // Marcar cargado de inmediato para no trabar en 99%
+    // Marcar cargado de inmediato (0 mini Meowls iniciales; se crean solo al regalar!)
     meowlLoaded = true;
     loadProgress.meowl = 1;
     updateLoadingUI();
-
-    try {
-      syncOrbitingOfferings();
-      for (let i = 0; i < 8; i++) {
-        const clone = model.clone();
-        clone.visible = false;
-        fallingMeowlGroup.add(clone);
-        fallingMeowls.push({
-          mesh: clone,
-          active: false,
-          life: 0,
-          maxLife: 6,
-          baseScale: 0.5,
-          vy: 2.5,
-          vx: 0,
-          phase: 0,
-        });
-      }
-    } catch (e) {
-      console.warn('Post-load meowl setup:', e);
-    }
+    syncOrbitingOfferings();
   },
   (xhr) => {
     const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
@@ -2259,7 +2241,7 @@ function animate() {
     variationMats[i].meowlAura.emissiveIntensity = auraBoost;
   }
 
-  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+  for (let i = 0; i < miniMeowlPool.length; i++) {
     const slot = miniMeowlPool[i];
     if (!slot.active) continue;
 
