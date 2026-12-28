@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=52" />
+  <title>MEOWLAURA — Cielo de Meowl</title>
+  <link rel="stylesheet" href="style.css?v=53" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -31,26 +31,23 @@
     <div class="brand">
       <span class="brand-dot"></span>
       <div>
-        <h1>Meowl &amp; Rainbow P88 <small style="font-size:0.7rem;opacity:0.78;">v52</small></h1>
-        <p>Giro 360° • Brillos arcoíris y cielo reactivo</p>
+        <h1>MEOWLAURA <small style="font-size:0.7rem;opacity:0.6;">v53</small></h1>
+        <p>Consigue más regalos para elevar tu Aura y tu Cielo de Meowl</p>
       </div>
     </div>
     <div class="header-actions">
-      <button id="photo-btn" class="icon-btn capture-btn" title="Tomar foto con recuadro" aria-label="Tomar foto" style="display: none;">
-        <span>📷</span>
+      <button id="photo-btn" class="icon-btn capture-btn" title="Descargar foto con marco" aria-label="Descargar foto" style="display: none;">
+        <span>Foto</span>
       </button>
-      <button id="gif-btn" class="icon-btn capture-btn" title="Grabar GIF de 5 segundos de tu isla" aria-label="Grabar GIF 5s" style="display: none;">
-        <span>🎞️</span>
-      </button>
-      <button id="share-btn" class="icon-btn" title="Mi Meowl (Usuario y Contraseña)" aria-label="Mi Meowl">
-        <span>🔑</span>
+      <button id="share-btn" class="icon-btn" title="Mi Cuenta MEOWLAURA" aria-label="Mi Cuenta">
+        <span>Cuenta</span>
       </button>
       <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Nocturno / Claro)"
         aria-label="Cambiar modo de cielo">
-        <span id="theme-icon">🌙</span>
+        <span id="theme-icon">Noche</span>
       </button>
       <button id="sound-btn" class="icon-btn" title="Sonido" aria-label="Alternar sonido">
-        <span id="sound-icon">🔇</span>
+        <span id="sound-icon">Mute</span>
       </button>
     </div>
   </header>
@@ -66,20 +63,20 @@
       <strong id="hud-aura">Nv.1 · 0</strong>
     </div>
     <div class="hud-chip" id="hud-offerings-chip" style="display: none;">
-      <span class="chip-kicker">COHETES EN ISLA</span>
-      <strong id="hud-offerings">🚀 0</strong>
+      <span class="chip-kicker">REGALOS EN ISLA</span>
+      <strong id="hud-offerings">0</strong>
     </div>
     <div class="hud-chip magic-chip" id="hud-tier-chip" style="display: none;">
-      <span class="chip-kicker">POPULARIDAD &amp; CIELO</span>
-      <strong id="hud-tier">⭐ Nuevo · Base</strong>
+      <span class="chip-kicker">CIELO DE MEOWL</span>
+      <strong id="hud-tier">Nuevo · Cielo Base</strong>
     </div>
     <div class="hud-chip acc-owner-chip" id="owner-acc-bar" style="display: none;">
       <span class="chip-kicker">ACCESORIO (SOLO 1)</span>
       <div class="acc-switch-row">
-        <button class="acc-opt-btn active" data-acc="gun">🔫</button>
-        <button class="acc-opt-btn" data-acc="violin">🎻</button>
-        <button class="acc-opt-btn" data-acc="beer">🍺</button>
-        <button class="acc-opt-btn" data-acc="none">🚫</button>
+        <button class="acc-opt-btn active" data-acc="gun">Arma</button>
+        <button class="acc-opt-btn" data-acc="violin">Violín</button>
+        <button class="acc-opt-btn" data-acc="beer">Cerveza</button>
+        <button class="acc-opt-btn" data-acc="none">Sin</button>
       </div>
     </div>
   </section>
@@ -87,21 +84,21 @@
   <!-- Toast de Cohetes y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Panel de Regalos en esquina, transparente y minimizable -->
+  <!-- Panel de Regalos en esquina, blanco minimalista y minimizable -->
   <div id="visitor-bar" class="visitor-bar">
     <div class="visitor-header">
       <div class="visitor-info">
-        <strong id="visitor-title">🎁 Regalar Mini Meowl</strong>
-        <span>Se suma a la isla (hasta 50) con cuetes infinitos 🚀</span>
+        <strong id="visitor-title">Regalar a este Cielo</strong>
+        <span>Suma regalos para elevar tu Aura y tu Cielo de Meowl</span>
       </div>
       <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
     </div>
     <div id="visitor-body" class="visitor-body">
       <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
-      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria obligatoria... (ej. ¡Feliz 2027!)" required />
+      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria obligatoria... (ej. Feliz 2027)" required />
       <div class="visitor-actions">
-        <button id="send-offering-btn" class="offering-btn">🐱 Regalar Mini Meowl</button>
-        <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
+        <button id="send-offering-btn" class="offering-btn">Enviar Regalo</button>
+        <button id="create-mine-btn" class="mine-btn">Mi Cuenta</button>
       </div>
     </div>
   </div>
@@ -113,11 +110,11 @@
         <span class="btn-glow"></span>
         <span class="btn-label">START</span>
       </button>
-      <button id="burst-btn" class="burst-btn" title="Disparar ráfaga gigante" disabled>
-        <span>✨ Ráfaga</span>
+      <button id="burst-btn" class="burst-btn" title="Disparar ráfaga" disabled>
+        <span>Ráfaga</span>
       </button>
     </div>
-    <p class="hud-hint">Arrastra para rotar • Rueda para acercar</p>
+    <p class="hud-hint">Arrastra para rotar · Rueda para acercar</p>
   </main>
 
   <script type="importmap">
@@ -132,38 +129,38 @@
   <div id="viral-modal" class="modal-backdrop">
     <div class="modal-card">
       <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
-      <div class="viral-badge">🔐 ACCESO SECRETO • NO SE GUARDA EN EL NAVEGADOR</div>
+      <div class="viral-badge">ACCESO PRIVADO · NO SE GUARDA EN EL NAVEGADOR</div>
 
       <!-- Vista Login / Crear Cuenta -->
       <div id="auth-view" class="auth-view">
-        <h2>Entrar o Crear tu Meowl</h2>
-        <p class="modal-sub">Solo podés recibir cohetes con superpoderes, Super Gold, Super Brillantes y Cohetes con Meowl si entrás con tu usuario y contraseña secreta.</p>
+        <h2>Entrar o Crear MEOWLAURA</h2>
+        <p class="modal-sub">Consigue más regalos de tus amigos para elevar tu Aura y desbloquear un Cielo de Meowl más increíble.</p>
         <div class="auth-fields">
           <input id="auth-user" type="text" maxlength="18" placeholder="Usuario (ej. facu2027)" autocomplete="off" />
           <input id="auth-pass" type="password" maxlength="40" placeholder="Contraseña secreta" autocomplete="new-password" />
         </div>
-        <button id="auth-submit-btn" class="modal-primary-btn">🔑 Entrar / Crear mi Meowl</button>
+        <button id="auth-submit-btn" class="modal-primary-btn">Entrar / Crear mi MEOWLAURA</button>
       </div>
 
       <!-- Vista Cuenta Activa (en memoria) -->
       <div id="account-view" class="account-view" style="display: none;">
-        <h2>🐱 Meowl de <span id="card-code">USUARIO</span></h2>
+        <h2>MEOWLAURA · <span id="card-code">USUARIO</span></h2>
         <div class="social-card" id="social-card">
           <div class="social-stats">
             <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
-            <div><span>Cohetes</span><strong id="card-offerings">🚀 0</strong></div>
+            <div><span>Regalos</span><strong id="card-offerings">0</strong></div>
             <div><span>Cielo</span><strong id="card-tier">Base</strong></div>
           </div>
-          <div class="social-greet" id="card-greet">🎆 ¡Dejame un cuete con superpoderes para mi Meowl!</div>
+          <div class="social-greet" id="card-greet">Deja un regalo con dedicatoria para elevar mi Aura y mi Cielo de Meowl.</div>
         </div>
         <div id="share-url-preview" class="share-url-preview"></div>
-        <button id="copy-viral-btn" class="modal-primary-btn">📋 Copiar Link para recibir Cohetes</button>
-        <button id="logout-btn" class="logout-btn">🚪 Cerrar sesión (limpiar memoria)</button>
+        <button id="copy-viral-btn" class="modal-primary-btn">Copiar Link para recibir Regalos</button>
+        <button id="logout-btn" class="logout-btn">Cerrar sesión (limpiar memoria)</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=52"></script>
+  <script type="module" src="app.js?v=53"></script>
 </body>
 
 </html>
