@@ -33,6 +33,7 @@ const hudOfferingsChip = document.getElementById('hud-offerings-chip');
 const hudTierChip = document.getElementById('hud-tier-chip');
 const ownerAccBar = document.getElementById('owner-acc-bar');
 const skyToastEl = document.getElementById('sky-toast');
+const flyingGifsLayer = document.getElementById('flying-gifs-layer');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
@@ -646,9 +647,9 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Pool de 50 Mini Meowls con Cohete Accesorio + 35 Cuetes Infinitos Volando ----------
-const MAX_MINI_MEOWLS = 50;
-const MAX_FLYING_ROCKETS = 35;
+// ---------- Pool Optimizado: 35 Mini Meowls 3D + 2.000 Puntos Meowl + GIFs/Imágenes Volando ----------
+const MAX_MINI_MEOWLS = 35;
+const MAX_FLYING_ROCKETS = 24;
 
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
@@ -898,6 +899,53 @@ function syncOrbitingOfferings() {
     }
   }
   syncSkyMeowlPoints(islandList);
+  syncFlyingMeowlGifs(islandList.length);
+}
+
+const MEOWL_GIF_FILES = [
+  '14140467_f34b2.gif',
+  '14188163_99658.gif',
+  '14194240_86de9.gif',
+  '14201347_5c1c3.gif',
+  '14220775_1c263.gif',
+  '808883499_2929485237429152_8234659764793537003_n.jpg',
+  '833818883_1075373868695465_1950998354556679346_n.jpg',
+  '867710734_122192095280802152_695701274783454544_n.jpg',
+  '922066788_122138722509467315_3235393665593842287_n.jpg',
+  '925209165_122138722635467315_7295201790199379261_n.jpg',
+  '925703775_122163121136996451_2731275704231460318_n.jpg',
+  '928081636_122138722629467315_8041470244232644328_n.jpg',
+  '928230673_122163121094996451_959666077723817048_n.jpg',
+  '929287171_122141467659467315_8147315570496423553_n.jpg',
+  '929318534_122141467683467315_4375373997122489706_n.jpg',
+  '929464299_122141467677467315_7333005212141186754_n.jpg',
+  '929522288_122141467665467315_8813316561814303429_n.jpg',
+  '929819155_122141467557467315_6429630077578596000_n.jpg',
+  '930500373_122163344798996451_7770225602298749252_n.jpg',
+  '931147233_122163120926996451_182219611064926517_n.jpg',
+  '934026040_122163121010996451_3961747721044621762_n.jpg',
+];
+
+let activeFlyingGifCount = 0;
+function syncFlyingMeowlGifs(totalGifts) {
+  if (!flyingGifsLayer) return;
+  const overflow = Math.max(0, totalGifts - MAX_MINI_MEOWLS);
+  const desired = Math.min(24, overflow);
+  if (desired <= activeFlyingGifCount) return;
+
+  for (let i = activeFlyingGifCount; i < desired; i++) {
+    const img = document.createElement('img');
+    img.className = 'flying-meowl-img';
+    img.loading = 'lazy';
+    img.src = `./meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
+    img.style.setProperty('--y0', `${10 + ((i * 19) % 72)}vh`);
+    img.style.setProperty('--y1', `${8 + ((i * 31) % 74)}vh`);
+    img.style.setProperty('--y2', `${12 + ((i * 23) % 72)}vh`);
+    img.style.setProperty('--dur', `${9 + (i % 6) * 2}s`);
+    img.style.animationDelay = `-${(i * 1.3) % 10}s`;
+    flyingGifsLayer.appendChild(img);
+  }
+  activeFlyingGifCount = desired;
 }
 
 function itemIndexSafe(list, i) {
@@ -930,7 +978,7 @@ function createMeowlSpriteTexture() {
   return tex;
 }
 
-const MAX_SKY_MEOWLS = 1000;
+const MAX_SKY_MEOWLS = 2000;
 const skyMeowlPos = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyMeowlCol = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyMeowlGeo = new THREE.BufferGeometry();
