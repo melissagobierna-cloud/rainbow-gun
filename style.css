@@ -143,11 +143,23 @@ body {
   filter: drop-shadow(0 2px 8px rgba(255, 110, 199, 0.55));
 }
 
-.brand h1 {
-  font-size: 1.05rem;
+.brand h1.gold-title {
+  font-size: 1.08rem;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  background: linear-gradient(110deg, #b8860b 0%, #ffd700 28%, #fff8c4 48%, #f5b700 68%, #b8860b 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.55));
+  animation: goldShimmer 3.2s linear infinite;
+}
+
+@keyframes goldShimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 220% center; }
 }
 
 .brand p {
@@ -373,50 +385,109 @@ body {
   }
 }
 
-/* HUD de Tu Propio Meowl y Ofrendas */
+/* HUD de Tu Propio Meowl y Ofrendas (más transparente y en forma de corazón) */
 .meowl-hud {
   position: fixed;
-  top: 76px;
+  top: 88px;
   left: 20px;
   right: 20px;
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   pointer-events: none;
 }
 
 .hud-chip {
   pointer-events: auto;
-  padding: 7px 13px;
-  border-radius: 14px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(12px);
+  position: relative;
+  min-width: 126px;
+  min-height: 82px;
+  padding: 18px 22px 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120' preserveAspectRatio='none'%3E%3Cpath d='M80 114 C40 94 4 68 4 36 C4 12 24 4 46 4 C62 4 74 12 80 24 C86 12 98 4 114 4 C136 4 156 12 156 36 C156 68 120 94 80 114 Z' fill='rgba(255,255,255,0.34)' stroke='rgba(212,168,67,0.72)' stroke-width='2.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  border: none;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  filter: drop-shadow(0 6px 14px rgba(197, 146, 32, 0.16));
+  transition: transform 0.2s ease;
+}
+
+.hud-chip:hover {
+  transform: translateY(-2px) scale(1.03);
 }
 
 .hud-chip.code-chip {
   cursor: pointer;
-  border-color: rgba(0, 245, 212, 0.55);
 }
 
-.hud-chip.magic-chip {
-  border-color: rgba(255, 215, 0, 0.55);
+.hud-chip.acc-owner-chip {
+  min-width: 185px;
+  min-height: 92px;
+  padding: 18px 28px 24px;
 }
 
 .chip-kicker {
-  font-size: 0.6rem;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  font-weight: 600;
+  font-size: 0.56rem;
+  letter-spacing: 0.08em;
+  color: rgba(74, 54, 14, 0.85);
+  font-weight: 700;
 }
 
 .hud-chip strong {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #3a2700;
+  line-height: 1.15;
+}
+
+/* Slider secreto de regalos (Tecla P) */
+.debug-gift-panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  z-index: 55;
+  width: min(320px, 88vw);
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(255, 244, 204, 0.92));
+  border: 1.5px dashed #d4a843;
+  box-shadow: 0 18px 44px rgba(197, 146, 32, 0.28);
+  color: #3a2700;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(12px);
+}
+
+.debug-gift-panel.open {
+  display: flex;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.debug-gift-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 0.9rem;
   font-weight: 800;
+}
+
+#debug-gift-slider {
+  width: 100%;
+  accent-color: #d4a843;
+  cursor: pointer;
+}
+
+.debug-gift-panel small {
+  text-align: center;
+  font-size: 0.72rem;
+  opacity: 0.72;
 }
 
 /* Toast flotante */
