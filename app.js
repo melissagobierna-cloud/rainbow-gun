@@ -2084,7 +2084,7 @@ authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
   if (!user || pass.length < 3) {
-    showSkyToast('🔐 Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres) ✨');
+    showSkyToast('Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres).');
     return;
   }
   const passHash = await hashSecret(user, pass);
@@ -2106,7 +2106,7 @@ authSubmitBtn.addEventListener('click', async () => {
     pendingUrlMsg = '';
     showSkyToast(`🎁✨ "${rData.label}" en tu isla: "${rData.msg}" 💖`);
   } else {
-    showSkyToast(`🐱🎆 ¡Bienvenido ${user}! Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027 ✨`);
+    showSkyToast(`Bienvenido ${user}. Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027.`);
   }
 
   shareUrlPreview.textContent = getMyShareUrl();
@@ -2119,7 +2119,7 @@ logoutBtn.addEventListener('click', () => {
   setActiveAccessory('gun');
   syncOrbitingOfferings();
   updateMeowlHUD();
-  showSkyToast('🚪 Sesión cerrada. Ningún dato quedó guardado en el navegador 🌸');
+  showSkyToast('Sesión cerrada. Ningún dato quedó guardado en el navegador.');
 });
 
 document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
@@ -2135,10 +2135,10 @@ copyViralBtn.addEventListener('click', async () => {
   const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) 🎫✨ -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = '💖 ¡Link copiado para Año Nuevo 2027!';
-    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link para recibir Regalos 2027 🎁'), 2200);
+    copyViralBtn.textContent = 'Link copiado para Año Nuevo 2027';
+    setTimeout(() => (copyViralBtn.textContent = 'Copiar Link para recibir Regalos 2027'), 2200);
   } catch {
-    showSkyToast('📋 Copiá el link de arriba para compartir ✨');
+    showSkyToast('Copiá el link de arriba para compartir.');
   }
 });
 
