@@ -370,3 +370,304 @@ body {
     font-size: 0.9rem;
   }
 }
+
+/* HUD de Tu Propio Meowl y Ofrendas */
+.meowl-hud {
+  position: fixed;
+  top: 76px;
+  left: 20px;
+  right: 20px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-chip {
+  pointer-events: auto;
+  padding: 7px 13px;
+  border-radius: 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.hud-chip.code-chip {
+  cursor: pointer;
+  border-color: rgba(0, 245, 212, 0.55);
+}
+
+.hud-chip.magic-chip {
+  border-color: rgba(255, 215, 0, 0.55);
+}
+
+.chip-kicker {
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.hud-chip strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* Toast flotante */
+.sky-toast {
+  position: fixed;
+  top: 144px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 25;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: rgba(14, 16, 44, 0.9);
+  border: 1px solid rgba(255, 215, 0, 0.65);
+  color: #fff4b8;
+  font-weight: 700;
+  font-size: 0.86rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  text-align: center;
+  max-width: 92vw;
+}
+
+.sky-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Barra Visitante (?code=...) */
+.visitor-bar {
+  position: fixed;
+  bottom: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(490px, 92vw);
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(16, 18, 48, 0.88);
+  border: 1px solid rgba(255, 110, 199, 0.65);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+}
+
+.visitor-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.84rem;
+}
+
+.visitor-info span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.visitor-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.offering-btn {
+  flex: 1.4;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: #130824;
+  background: linear-gradient(90deg, #ffe66d, #ff5ec4, #00f5d4);
+  cursor: pointer;
+}
+
+.mine-btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* Modal Viral & Felicitaciones */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 8, 22, 0.78);
+  backdrop-filter: blur(10px);
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  position: relative;
+  width: min(420px, 94vw);
+  padding: 20px;
+  border-radius: 22px;
+  background: rgba(16, 20, 48, 0.96);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: pointer;
+}
+
+.viral-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(255, 215, 0, 0.2);
+  border: 1px solid rgba(255, 215, 0, 0.5);
+  color: #ffe680;
+}
+
+.code-edit-row {
+  display: flex;
+  gap: 8px;
+}
+
+.code-edit-row input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.small-action-btn {
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: none;
+  background: #00f5d4;
+  color: #0b1024;
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.social-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.35), rgba(255, 94, 196, 0.25));
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  text-align: center;
+}
+
+.social-card-top {
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #7ce8ff;
+}
+
+.social-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.social-stats div {
+  padding: 7px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+}
+
+.social-stats span {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.social-stats strong {
+  font-size: 0.88rem;
+}
+
+.social-greet {
+  font-size: 0.8rem;
+  color: #fff3b0;
+  font-weight: 600;
+}
+
+.greet-presets {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.greet-chip {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.share-url-preview {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: 0.74rem;
+  color: #7ce8ff;
+  word-break: break-all;
+}
+
+.modal-primary-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  border: none;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  background: linear-gradient(90deg, #00f5d4, #ff5ec4, #ffe66d);
+  color: #100722;
+  cursor: pointer;
+}
