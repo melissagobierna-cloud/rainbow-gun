@@ -413,7 +413,7 @@ const tex67 = makeSkyTextTexture((ctx, w, h) => {
 const sixtySevenShaderMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
-  blending: THREE.AdditiveBlending,
+  blending: THREE.NormalBlending,
   side: THREE.DoubleSide,
   uniforms: {
     uTexYears: { value: texYears },
@@ -428,8 +428,8 @@ const sixtySevenShaderMat = new THREE.ShaderMaterial({
     void main() {
       vUv = uv;
       vec3 pos = position;
-      pos.z += sin(uv.x * 7.0 + uTime * 3.5) * 0.22;
-      pos.y += cos(uv.x * 5.0 - uTime * 2.8) * 0.12;
+      pos.z += sin(uv.x * 7.0 + uTime * 3.5) * 0.45;
+      pos.y += cos(uv.x * 5.0 - uTime * 2.8) * 0.25;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
     }
   `,
@@ -456,9 +456,12 @@ const sixtySevenShaderMat = new THREE.ShaderMaterial({
 
       vec4 merged = mix(yCol, sCol, mergeT);
       float fade = sin(clamp(uProg, 0.0, 1.0) * 3.14159265);
-      vec3 holo = hsl2rgb(vec3(fract(vUv.x * 0.85 - uTime * 0.45), 0.96, 0.65));
+      // Colores Six-Seven vibrantes (rosa neón, dorado, cyan, violeta) visibles tanto de día como de noche
+      vec3 holo = hsl2rgb(vec3(fract(vUv.x * 1.15 - uTime * 0.55), 1.0, 0.54));
 
-      vec3 finalRgb = mix(merged.rgb, merged.rgb * holo * 1.5, 0.62);
+      // Conservar el rojo intenso de la tachadura y teñir el resto con arcoíris Six-Seven
+      float isRedSlash = clamp((merged.r - merged.g) * 2.0, 0.0, 1.0);
+      vec3 finalRgb = mix(holo * 1.15, vec3(1.0, 0.08, 0.32), isRedSlash);
       float alpha = merged.a * fade;
       if (alpha < 0.02) discard;
       gl_FragColor = vec4(finalRgb, alpha);
@@ -466,13 +469,39 @@ const sixtySevenShaderMat = new THREE.ShaderMaterial({
   `,
 });
 
-const sixtySevenMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 4.4, 24, 8), sixtySevenShaderMat);
+const sixtySevenMesh = new THREE.Mesh(new THREE.PlaneGeometry(26, 10.8, 24, 8), sixtySevenShaderMat);
 sixtySevenMesh.visible = false;
+sixtySevenMesh.rotation.x = 0.22;
 scene.add(sixtySevenMesh);
 
 let auraSpeedMultiplier = 1.0;
 let crazyModeUntil = 0;
 let sixtySevenTimer = 0;
+let fallingSpawnedForEvent = false;
+
+// ---------- Pool de Meowls que caen del cielo y bailan tras el evento ----------
+const fallingMeowlGroup = new THREE.Group();
+scene.add(fallingMeowlGroup);
+const fallingMeowls = [];
+
+function triggerFallingMeowls() {
+  for (const fm of fallingMeowls) {
+    fm.active = true;
+    fm.life = 0;
+    fm.maxLife = 5.5 + Math.random() * 2.5;
+    fm.baseScale = 0.42 + Math.random() * 0.22;
+    fm.mesh.scale.setScalar(fm.baseScale);
+    fm.mesh.position.set(
+      (Math.random() - 0.5) * 18,
+      10.5 + Math.random() * 7.5,
+      (Math.random() - 0.5) * 9 - 1.5
+    );
+    fm.vy = 2.0 + Math.random() * 1.6;
+    fm.vx = (Math.random() - 0.5) * 0.8;
+    fm.phase = Math.random() * Math.PI * 2;
+    fm.mesh.visible = true;
+  }
+}
 
 // ---------- Sprite Textures (Vivid on Light Sky-Blue!) ----------
 function createSparkleTexture() {
@@ -909,6 +938,24 @@ loader.load(
     });
 
     meowlSpinGroup.add(model);
+
+    // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
+    for (let i = 0; i < 10; i++) {
+      const clone = model.clone();
+      clone.visible = false;
+      fallingMeowlGroup.add(clone);
+      fallingMeowls.push({
+        mesh: clone,
+        active: false,
+        life: 0,
+        maxLife: 6,
+        baseScale: 0.5,
+        vy: 2.5,
+        vx: 0,
+        phase: 0,
+      });
+    }
+
     meowlLoaded = true;
     loadProgress.meowl = 1;
     updateLoadingUI();
@@ -1031,8 +1078,9 @@ function fireShot(multiplier = 1) {
     auraSpeedMultiplier = Math.min(4.0, auraSpeedMultiplier + 0.6);
     crazyModeUntil = Date.now() + 8000;
     sixtySevenTimer = 5.0;
+    fallingSpawnedForEvent = false;
     sixtySevenMesh.visible = true;
-    sixtySevenMesh.position.set(0.2, 6.2, -2.2);
+    sixtySevenMesh.position.set(0, 13.5, -26);
     turboSpin = 12.0;
     shakeAmount = 0.35;
     for (let k = 0; k < 6; k++) {
@@ -1271,17 +1319,42 @@ function animate() {
     }
   }
 
-  // Animar shader 2026 tachado + 2027 -> se juntan en 67
+  // Animar shader 2026 tachado + 2027 -> se juntan en 67 en lo alto del cielo
   if (sixtySevenTimer > 0) {
     sixtySevenTimer -= dt;
     const prog67 = 1 - Math.max(0, sixtySevenTimer / 5.0);
     sixtySevenShaderMat.uniforms.uTime.value = elapsed * auraSpeedMultiplier;
     sixtySevenShaderMat.uniforms.uProg.value = prog67;
-    const sc = 0.85 + Math.sin(prog67 * Math.PI) * 0.45;
+    const sc = 0.9 + Math.sin(prog67 * Math.PI) * 0.35;
     sixtySevenMesh.scale.setScalar(sc);
-    sixtySevenMesh.position.y = 6.2 + Math.sin(elapsed * 4.0) * 0.35;
-    sixtySevenMesh.rotation.y = Math.sin(elapsed * 1.8) * 0.25;
+    sixtySevenMesh.position.y = 13.5 + Math.sin(elapsed * 3.0) * 0.5;
+    sixtySevenMesh.rotation.y = Math.sin(elapsed * 1.4) * 0.16;
+
+    // Al aparecer el 67, empiezan a caer Meowls del cielo bailando!
+    if (!fallingSpawnedForEvent && prog67 >= 0.72) {
+      fallingSpawnedForEvent = true;
+      triggerFallingMeowls();
+    }
     if (sixtySevenTimer <= 0) sixtySevenMesh.visible = false;
+  }
+
+  // Animar lluvia de Meowls cayendo y bailando hasta desaparecer
+  for (const fm of fallingMeowls) {
+    if (!fm.active) continue;
+    fm.life += dt;
+    const t = fm.life / fm.maxLife;
+    if (t >= 1 || fm.mesh.position.y < -8) {
+      fm.active = false;
+      fm.mesh.visible = false;
+      continue;
+    }
+    fm.mesh.position.y -= fm.vy * dt;
+    fm.mesh.position.x += (fm.vx + Math.sin(elapsed * 3.5 + fm.phase) * 0.9) * dt;
+    // Bailecito alegre mientras caen
+    fm.mesh.rotation.y += dt * 4.5;
+    fm.mesh.rotation.z = Math.sin(elapsed * 8.0 + fm.phase) * 0.32;
+    const fadeScale = t > 0.75 ? Math.max(0.01, (1 - t) / 0.25) : 1;
+    fm.mesh.scale.setScalar(fm.baseScale * fadeScale);
   }
 
   // Meowl 360° Spin & Multi-Move Dance Choreography!
