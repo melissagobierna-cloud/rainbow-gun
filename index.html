@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=17" />
+  <link rel="stylesheet" href="style.css?v=18" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -60,26 +60,27 @@
       <strong id="hud-aura">Nv.1 · 0</strong>
     </div>
     <div class="hud-chip" id="hud-offerings-chip" style="display: none;">
-      <span class="chip-kicker">COHETES RECIBIDOS</span>
+      <span class="chip-kicker">COHETES EN ISLA</span>
       <strong id="hud-offerings">🚀 0</strong>
     </div>
     <div class="hud-chip magic-chip" id="hud-tier-chip" style="display: none;">
-      <span class="chip-kicker">MUNDO</span>
-      <strong id="hud-tier">Cielo Base</strong>
+      <span class="chip-kicker">POPULARIDAD &amp; CIELO</span>
+      <strong id="hud-tier">⭐ Nuevo · Base</strong>
     </div>
   </section>
 
   <!-- Toast de Cohetes y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Barra de Visitante (?code=...) o Invitado: Cualquiera puede dejar cuetes sin tener Meowl -->
+  <!-- Barra de Visitante (?code=...) o Invitado: Cualquiera puede dejar cuetes con mensaje -->
   <div id="visitor-bar" class="visitor-bar" style="display: none;">
     <div class="visitor-info">
-      <strong id="visitor-title">Dejar cuete aleatorio</strong>
-      <span>No necesitás tener Meowl para regalar cohetes con superpoderes 🚀</span>
+      <strong id="visitor-title">Dejar cohete de regalo</strong>
+      <span>Cualquier persona puede dejar un cohete aleatorio con mensaje (sin cuenta) 🚀</span>
     </div>
+    <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Escribí tu mensaje de felicitación... (ej. ¡Feliz 2027!)" />
     <div class="visitor-actions">
-      <button id="send-offering-btn" class="offering-btn">🚀 Lanzar Cuete Aleatorio</button>
+      <button id="send-offering-btn" class="offering-btn">🎁 Dejar Cohete + Mensaje</button>
       <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
     </div>
   </div>
@@ -141,7 +142,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=17"></script>
+  <script type="module" src="app.js?v=18"></script>
 </body>
 
 </html>
