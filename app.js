@@ -14,89 +14,6 @@ const soundBtn = document.getElementById('sound-btn');
 const soundIcon = document.getElementById('sound-icon');
 const themeBtn = document.getElementById('theme-btn');
 const themeIcon = document.getElementById('theme-icon');
-const giftBtn = document.getElementById('gift-btn');
-const giftModal = document.getElementById('gift-modal');
-const closeGiftModal = document.getElementById('close-gift-modal');
-const accountSlugInput = document.getElementById('account-slug');
-const shareLinkBox = document.getElementById('share-link-box');
-const copyLinkBtn = document.getElementById('copy-link-btn');
-const auraValueEl = document.getElementById('aura-value');
-const shotsValueEl = document.getElementById('shots-value');
-const meowlsValueEl = document.getElementById('meowls-value');
-const shrekPillEl = document.getElementById('shrek-pill');
-const shrekTimerLabelEl = document.getElementById('shrek-timer-label');
-const eventToastEl = document.getElementById('event-toast');
-const visitorGiftBar = document.getElementById('visitor-gift-bar');
-const visitorOwnerLabel = document.getElementById('visitor-owner-label');
-const statInvitesEl = document.getElementById('stat-invites');
-const statLimitEl = document.getElementById('stat-limit');
-const statMeowlsEl = document.getElementById('stat-meowls');
-const statShrekEl = document.getElementById('stat-shrek');
-
-// ---------- Viral Account, Aura & Gifts State ----------
-const VIRAL_KEY = 'rainbow_gun_aura_v1';
-function loadViralState() {
-  try {
-    return JSON.parse(localStorage.getItem(VIRAL_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-const savedViral = loadViralState();
-const urlParams = new URLSearchParams(window.location.search);
-const visitedSlug = (urlParams.get('u') || '').toLowerCase().replace(/[^a-z0-9-_]/g, '').slice(0, 20);
-const incomingGift = urlParams.get('gift');
-
-const viralState = {
-  slug: savedViral.slug || `meowl-${Math.floor(1000 + Math.random() * 8999)}`,
-  aura: Number(savedViral.aura) || 0,
-  invites: Number(savedViral.invites) || 0,
-  maxShots: Number(savedViral.maxShots) || 25,
-  shotsLeft: Number.isFinite(savedViral.shotsLeft) ? savedViral.shotsLeft : 25,
-  meowlCount: Number(savedViral.meowlCount) || 1,
-  shrekUntil: Number(savedViral.shrekUntil) || 0,
-};
-
-function isShrekActive() {
-  return Date.now() < viralState.shrekUntil;
-}
-
-function activateShrekOneMinute() {
-  viralState.shrekUntil = Date.now() + 60000;
-  shrekRig.visible = true;
-}
-
-function saveViralState() {
-  try {
-    localStorage.setItem(VIRAL_KEY, JSON.stringify(viralState));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-let toastTimer = null;
-function showEventToast(msg) {
-  eventToastEl.textContent = msg;
-  eventToastEl.classList.add('visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => eventToastEl.classList.remove('visible'), 3400);
-}
-
-function updateViralHUD() {
-  const shrekOn = isShrekActive();
-  auraValueEl.textContent = viralState.aura.toLocaleString('es-AR');
-  shotsValueEl.textContent = `${viralState.shotsLeft} / ${viralState.maxShots}`;
-  meowlsValueEl.textContent = `x${viralState.meowlCount}${shrekOn ? ' · x100' : ''}`;
-  shrekPillEl.style.display = shrekOn ? 'flex' : 'none';
-  if (shrekOn && shrekTimerLabelEl) {
-    const secs = Math.max(0, Math.ceil((viralState.shrekUntil - Date.now()) / 1000));
-    shrekTimerLabelEl.textContent = `🕺 Shrek x100 (${secs}s)`;
-  }
-  statInvitesEl.textContent = String(viralState.invites);
-  statLimitEl.textContent = String(viralState.maxShots);
-  statMeowlsEl.textContent = String(viralState.meowlCount);
-  statShrekEl.textContent = shrekOn ? '¡ACTIVO x100!' : 'Drop 1 en 67 o regalo';
-}
 
 // ---------- State ----------
 let isFiring = false;
@@ -801,78 +718,6 @@ scene.add(meowlRig);
 const meowlSpinGroup = new THREE.Group();
 meowlRig.add(meowlSpinGroup);
 
-// Clones RAROS de Meowl que se multiplican por regalos/eventos (¡a más Meowls, más Aura!)
-const meowlClonesGroup = new THREE.Group();
-scene.add(meowlClonesGroup);
-let meowlTemplateModel = null;
-const RARE_MEOWL_COLORS = ['#ffd700', '#00f5d4', '#ff5ec4', '#a855f7', '#00f5a0'];
-
-function syncMeowlClones() {
-  if (!meowlTemplateModel) return;
-  while (meowlClonesGroup.children.length > 0) {
-    meowlClonesGroup.remove(meowlClonesGroup.children[0]);
-  }
-  const visibleClones = Math.min(7, Math.max(0, viralState.meowlCount - 1));
-  for (let i = 0; i < visibleClones; i++) {
-    const clone = meowlTemplateModel.clone();
-    const rareColor = new THREE.Color(RARE_MEOWL_COLORS[i % RARE_MEOWL_COLORS.length]);
-    const isRainbow = i % 3 === 2;
-    clone.traverse((child) => {
-      if (child.isMesh && child.material) {
-        child.material = child.material.clone();
-        child.material.color.lerp(rareColor, 0.55);
-        child.material.emissive = rareColor.clone();
-        child.material.emissiveIntensity = 0.42;
-        if (i % 3 === 0) child.material.metalness = 0.75;
-      }
-    });
-    const angle = (i / Math.max(1, visibleClones)) * Math.PI * 2;
-    const radius = 3.3 + (i % 2) * 0.85;
-    clone.scale.multiplyScalar(0.5);
-    clone.position.set(Math.cos(angle) * radius, -0.35 + (i % 2) * 0.6, Math.sin(angle) * radius);
-    clone.userData.baseY = clone.position.y;
-    clone.userData.phase = i * 1.1;
-    clone.userData.isRainbow = isRainbow;
-    meowlClonesGroup.add(clone);
-  }
-}
-
-// Ítems 3D de Fiesta flotantes (bolas disco, estrellas neón, anillos festivos)
-const partyItemsGroup = new THREE.Group();
-scene.add(partyItemsGroup);
-const partyItems = [];
-const partyGeos = [
-  new THREE.IcosahedronGeometry(0.42, 0),
-  new THREE.OctahedronGeometry(0.45, 0),
-  new THREE.TorusGeometry(0.38, 0.12, 8, 16),
-];
-for (let i = 0; i < 10; i++) {
-  const hue = i / 10;
-  const col = new THREE.Color().setHSL(hue, 0.95, 0.62);
-  const mat = new THREE.MeshStandardMaterial({
-    color: col,
-    emissive: col,
-    emissiveIntensity: 0.55,
-    metalness: 0.7,
-    roughness: 0.25,
-  });
-  const mesh = new THREE.Mesh(partyGeos[i % partyGeos.length], mat);
-  const ang = (i / 10) * Math.PI * 2;
-  const rad = 5.2 + (i % 3) * 1.4;
-  mesh.position.set(Math.cos(ang) * rad, 1.5 + (i % 4) * 0.85, Math.sin(ang) * rad - 1.5);
-  mesh.visible = false;
-  partyItemsGroup.add(mesh);
-  partyItems.push({ mesh, baseY: mesh.position.y, phase: i * 0.7, hue });
-}
-let partyActiveUntil = 0;
-
-// Ítem Raro: Shrek Bailando (1 minuto = Aura x100)
-const shrekRig = new THREE.Group();
-shrekRig.position.set(-2.9, -0.45, 0.5);
-shrekRig.visible = isShrekActive();
-scene.add(shrekRig);
-let shrekMixer = null;
-
 // Walther P88 is attached as an ACCESSORY of Meowl so it spins, jumps & dances WITH Meowl!
 const gunRig = new THREE.Group();
 gunRig.position.set(1.75, 0.25, 0.85);
@@ -909,7 +754,7 @@ function updateLoadingUI() {
 
   if (meowlLoaded && gunLoaded) {
     startBtn.disabled = false;
-    if (burstBtn) burstBtn.disabled = false;
+    burstBtn.disabled = false;
     loadingBar.style.width = '100%';
     loadingPercent.textContent = '100%';
     setTimeout(() => {
@@ -944,9 +789,7 @@ loader.load(
       }
     });
 
-    meowlTemplateModel = model;
     meowlSpinGroup.add(model);
-    syncMeowlClones();
     meowlLoaded = true;
     loadProgress.meowl = 1;
     updateLoadingUI();
@@ -1025,32 +868,6 @@ loader.load(
   }
 );
 
-// Load Rare Item: Dancing Shrek (wooo_bailes_sherk.glb)
-loader.load(
-  './wooo_bailes_sherk.glb',
-  (gltf) => {
-    const shrek = gltf.scene;
-    const box = new THREE.Box3().setFromObject(shrek);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const targetScale = 2.0 / maxDim;
-    shrek.scale.setScalar(targetScale);
-    shrek.position.copy(center).multiplyScalar(-targetScale);
-    shrekRig.add(shrek);
-
-    if (gltf.animations && gltf.animations.length > 0) {
-      shrekMixer = new THREE.AnimationMixer(shrek);
-      shrekMixer.clipAction(gltf.animations[0]).play();
-    }
-  },
-  undefined,
-  (err) => console.warn('No se pudo cargar wooo_bailes_sherk.glb:', err)
-);
-
 // ---------- Web Audio Sparkle & Beat Synth ----------
 function ensureAudio() {
   if (!audioCtx) {
@@ -1087,53 +904,9 @@ function playSparklePop(hue, big = false) {
 // ---------- Fire Rainbow Volley + Dance Beat + Sky Alteration ----------
 function fireShot(multiplier = 1) {
   if (!gunLoaded) return;
-  if (viralState.shotsLeft <= 0) {
-    isFiring = false;
-    startBtn.classList.remove('active');
-    startLabel.textContent = 'FARMEAR AURA';
-    showEventToast('⚡ ¡Sin ráfagas! Invitá un amigo (🎁) para expandir tu límite');
-    return;
-  }
-
-  viralState.shotsLeft -= 1;
   updateMuzzleTransform();
 
   shotCount++;
-  partyActiveUntil = Date.now() + 9000;
-  const shrekMult = isShrekActive() ? 100 : 1;
-  const auraGain = Math.round(500 * viralState.meowlCount * shrekMult * (multiplier > 1 ? 1.5 : 1));
-  viralState.aura += auraGain;
-
-  // Eventos según la cantidad de ráfagas
-  if (shotCount % 50 === 0) {
-    viralState.shotsLeft = Math.min(viralState.maxShots, viralState.shotsLeft + 15);
-    turboSpin = 8.0;
-    showEventToast('🪩 ¡MODO DISCO CÓSMICO (50 ráfagas)! +15 ráfagas e ítems de fiesta');
-  } else if (shotCount % 30 === 0) {
-    for (let k = 0; k < 4; k++) {
-      spawnSkyFirework(
-        new THREE.Vector3((Math.random() - 0.5) * 14, 5 + Math.random() * 6, (Math.random() - 0.5) * 10),
-        Math.random()
-      );
-    }
-    showEventToast('🎆 ¡EVENTO LLUVIA DE COMETAS (30 ráfagas)!');
-  } else if (shotCount % 15 === 0) {
-    turboSpin = Math.min(8.5, turboSpin + 5.5);
-    showEventToast('🌈 ¡EVENTO FIEBRE ARCOÍRIS (15 ráfagas)!');
-  }
-
-  // Drops raros al farmear aura
-  if (!isShrekActive() && Math.random() < 1 / 67) {
-    activateShrekOneMinute();
-    showEventToast('🕺 ¡SHREK BAILANDO POR 1 MINUTO! AURA x100 ACTIVADO');
-  } else if (viralState.meowlCount < 12 && Math.random() < 1 / 32) {
-    viralState.meowlCount += 1;
-    syncMeowlClones();
-    showEventToast(`✨ ¡MEOWL RARO DESBLOQUEADO! Ahora tenés x${viralState.meowlCount} Meowls`);
-  }
-
-  saveViralState();
-  updateViralHUD();
   const baseHue = hueCursor;
   hueCursor = (hueCursor + 0.09 + Math.random() * 0.06) % 1;
 
@@ -1243,123 +1016,21 @@ function fireShot(multiplier = 1) {
 // ---------- UI Events ----------
 startBtn.addEventListener('click', () => {
   if (!(meowlLoaded && gunLoaded)) return;
-  if (!isFiring && viralState.shotsLeft <= 0) {
-    showEventToast('⚡ Esperando recarga o invitá un amigo (🎁) para +15 límite');
-    return;
-  }
   isFiring = !isFiring;
   startBtn.classList.toggle('active', isFiring);
-  startLabel.textContent = isFiring ? 'PARAR' : '✨ FARMEAR AURA ✨';
+  startLabel.textContent = isFiring ? 'STOP' : 'START';
   if (isFiring) {
     ensureAudio();
     shotTimer = 0;
-    fireShot(1.8);
+    fireShot(1.3);
   }
 });
 
-// Recarga automática de ráfagas y cronómetro de Shrek
-setInterval(() => {
-  if (viralState.shotsLeft < viralState.maxShots) {
-    viralState.shotsLeft += 1;
-    saveViralState();
-    updateViralHUD();
-  }
-}, 2200);
-setInterval(() => {
-  if (isShrekActive()) updateViralHUD();
-}, 1000);
-
-// Modal Cuenta Viral & Regalos
-function refreshShareLink() {
-  const clean = (accountSlugInput.value || viralState.slug)
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]/g, '')
-    .slice(0, 20);
-  if (clean) {
-    viralState.slug = clean;
-    saveViralState();
-  }
-  const url = `${window.location.origin}${window.location.pathname}?u=${viralState.slug}`;
-  shareLinkBox.textContent = url;
-  updateViralHUD();
-  return url;
-}
-
-giftBtn.addEventListener('click', () => {
-  accountSlugInput.value = viralState.slug;
-  refreshShareLink();
-  giftModal.classList.add('open');
+burstBtn.addEventListener('click', () => {
+  if (!(meowlLoaded && gunLoaded)) return;
+  ensureAudio();
+  fireShot(2.5);
 });
-
-closeGiftModal.addEventListener('click', () => giftModal.classList.remove('open'));
-giftModal.addEventListener('click', (e) => {
-  if (e.target === giftModal) giftModal.classList.remove('open');
-});
-
-accountSlugInput.addEventListener('input', refreshShareLink);
-
-copyLinkBtn.addEventListener('click', async () => {
-  const url = refreshShareLink();
-  try {
-    await navigator.clipboard.writeText(url);
-    copyLinkBtn.textContent = '✅ ¡Link copiado! Compartilo';
-    setTimeout(() => (copyLinkBtn.textContent = '🔗 Copiar mi Link'), 1800);
-  } catch {
-    copyLinkBtn.textContent = 'Link listo arriba 👆';
-  }
-});
-
-// Procesar regalo entrante (?gift=meowl|limit|sherk) o visita (?u=apodo)
-if (incomingGift) {
-  if (incomingGift === 'meowl') {
-    viralState.meowlCount += 1;
-    syncMeowlClones();
-    showEventToast('🎁 ¡Recibiste un regalo: +1 Meowl multiplicado!');
-  } else if (incomingGift === 'limit') {
-    viralState.invites += 1;
-    viralState.maxShots += 15;
-    viralState.shotsLeft = viralState.maxShots;
-    showEventToast('🎁 ¡Recibiste un regalo: +15 límite de ráfagas!');
-  } else if (incomingGift === 'sherk') {
-    activateShrekOneMinute();
-    showEventToast('🎁 ¡Regalo épico: Shrek Bailando 1 min (AURA x100)!');
-  }
-  saveViralState();
-}
-
-if (visitedSlug && visitedSlug !== viralState.slug) {
-  visitorOwnerLabel.textContent = `Cielo de ${visitedSlug}`;
-  visitorGiftBar.style.display = 'flex';
-  visitorGiftBar.querySelectorAll('[data-send-gift]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const giftType = btn.dataset.sendGift;
-      const giftUrl = `${window.location.origin}${window.location.pathname}?u=${visitedSlug}&gift=${giftType}`;
-      // También premiar al visitante con +15 límite por participar
-      viralState.invites += 1;
-      viralState.maxShots += 15;
-      viralState.shotsLeft = viralState.maxShots;
-      saveViralState();
-      updateViralHUD();
-      try {
-        await navigator.clipboard.writeText(giftUrl);
-        showEventToast(`🎁 ¡Regalo listo para ${visitedSlug}! Link de regalo copiado y +15 límite para vos`);
-      } catch {
-        showEventToast(`🎁 ¡Regalo enviado a ${visitedSlug}! +15 límite para vos`);
-      }
-      visitorGiftBar.style.display = 'none';
-    });
-  });
-}
-
-updateViralHUD();
-
-if (burstBtn) {
-  burstBtn.addEventListener('click', () => {
-    if (!(meowlLoaded && gunLoaded)) return;
-    ensureAudio();
-    fireShot(2.5);
-  });
-}
 
 soundBtn.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
@@ -1512,40 +1183,6 @@ function animate() {
   }
 
   starField.rotation.y = elapsed * 0.009;
-
-  // Animar clones RAROS de Meowl bailando en órbita
-  if (meowlClonesGroup.children.length > 0) {
-    meowlClonesGroup.rotation.y = elapsed * (isFiring ? 1.4 : 0.35);
-    for (const clone of meowlClonesGroup.children) {
-      clone.position.y = clone.userData.baseY + Math.abs(Math.sin(elapsed * 6.5 + clone.userData.phase)) * 0.55;
-      clone.rotation.y = elapsed * 2.0 + clone.userData.phase;
-    }
-  }
-
-  // Animar ítems de fiesta 3D cuando está farmeando o en evento
-  const showParty = isFiring || Date.now() < partyActiveUntil || isShrekActive();
-  partyItemsGroup.rotation.y = elapsed * 0.45;
-  for (const item of partyItems) {
-    item.mesh.visible = showParty;
-    if (showParty) {
-      item.mesh.position.y = item.baseY + Math.sin(elapsed * 3.2 + item.phase) * 0.65;
-      item.mesh.rotation.x = elapsed * 1.8 + item.phase;
-      item.mesh.rotation.y = elapsed * 2.1;
-    }
-  }
-
-  // Animar ítem raro: Shrek Bailando (1 minuto = Aura x100)
-  const shrekOn = isShrekActive();
-  if (shrekRig.visible !== shrekOn) {
-    shrekRig.visible = shrekOn;
-    updateViralHUD();
-  }
-  if (shrekOn) {
-    if (shrekMixer) shrekMixer.update(dt);
-    shrekRig.position.y = -0.45 + Math.abs(Math.sin(elapsed * 7.0)) * 0.38;
-    shrekRig.rotation.y = Math.sin(elapsed * 3.0) * 0.65;
-    shrekRig.rotation.z = Math.sin(elapsed * 6.0) * 0.12;
-  }
 
   // Gun is attached as an accessory of Meowl — add subtle playful wiggle relative to Meowl
   gunRig.position.y = 0.25 + danceBeat * 0.12;
