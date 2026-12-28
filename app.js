@@ -2224,29 +2224,43 @@ function drawFramedPhotoWithImg() {
     }
   }
 
-  // Etiqueta estilo ticket blanco-dorado en la base interior del marco
+  // Título principal + info de la cuenta abajo (sin decir MEOWL AURA) + marca MEOWL AURA rosa en la esquina
   const auraLv = getAuraLevel(activeAccount.aura);
-  const pillW = Math.min(720, innerW - 60);
-  const pillH = 54;
+  const pillW = Math.min(820, innerW - 48);
+  const pillH = 74;
   const pillX = (outW - pillW) / 2;
   const pillY = innerY + innerH - pillH - 22;
-  ctx.fillStyle = '#fff0fc';
-  ctx.strokeStyle = '#F279ED';
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#F274E9';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 27);
+  ctx.roundRect(pillX, pillY, pillW, pillH, 18);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#7a194a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 22px Outfit, sans-serif';
+  ctx.fillStyle = '#E04FD5';
+  ctx.font = '800 22px Outfit, sans-serif';
   ctx.fillText(
-    `MEOWLAURA 2027 · ${activeAccount.user} · Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
+    `¡MIS MEOWL REGALOS DE FIN DE AÑO (${activeAccount.user})!`,
     outW / 2,
-    pillY + pillH / 2
+    pillY + 25
   );
+
+  ctx.fillStyle = '#3d0a38';
+  ctx.font = '700 18px Outfit, sans-serif';
+  ctx.fillText(
+    `Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos · 2027`,
+    outW / 2,
+    pillY + 51
+  );
+
+  // Marca "MEOWL AURA" en un extremo en rosa
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#F274E9';
+  ctx.font = '800 20px Outfit, sans-serif';
+  ctx.fillText('MEOWL AURA', innerX + innerW - 22, innerY + 28);
 
   const link = document.createElement('a');
   link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
