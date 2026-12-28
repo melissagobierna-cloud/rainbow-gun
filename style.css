@@ -597,31 +597,32 @@ body {
   text-shadow: 0 1px 5px rgba(255, 255, 255, 0.9);
 }
 
-/* Toast flotante */
+/* Toast flotante en el lado izquierdo, fucsia sólido sin degradados */
 .sky-toast {
   position: fixed;
-  top: 144px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-10px);
+  left: 20px;
+  bottom: 92px;
+  top: auto;
+  transform: translateX(-14px);
   z-index: 25;
-  padding: 10px 20px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffffff 0%, #ffe0ef 100%);
-  border: 1.5px dashed #F279ED;
-  color: #69123f;
-  box-shadow: 0 8px 22px rgba(242, 121, 237, 0.25);
-  font-weight: 700;
+  padding: 11px 18px;
+  border-radius: 10px;
+  background: #E04FD5;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(224, 79, 213, 0.42);
+  font-weight: 800;
   font-size: 0.86rem;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease, transform 0.25s ease;
-  text-align: center;
-  max-width: 92vw;
+  text-align: left;
+  max-width: min(360px, 84vw);
 }
 
 .sky-toast.visible {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translateX(0);
 }
 
 /* Botón Corazón Flotante x2.5 sin bordes blancos ni dorado */
