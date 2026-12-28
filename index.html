@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>✨ MEOWLAURA 2027 🎆 — Regalos de Fin de Año</title>
-  <link rel="stylesheet" href="style.css?v=55" />
+  <title>✨ MEOWL AURA ¡FELIZ AÑO NUEVO! 2027 🎆</title>
+  <link rel="stylesheet" href="style.css?v=56" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -31,8 +31,8 @@
     <div class="brand">
       <img src="./meowl-sprite.png" alt="Meowl" class="brand-meowl-logo" />
       <div>
-        <h1>✨ MEOWLAURA 2027 <small style="font-size:0.7rem;opacity:0.78;">v55</small></h1>
-        <p>🎆 Feliz Año Nuevo 2027 • Recibe regalos de fin de año ✨</p>
+        <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO! <small style="font-size:0.62rem;opacity:0.78;-webkit-text-fill-color:#8a6200;">v56</small></h1>
+        <p>🎆 Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027 ✨</p>
       </div>
     </div>
     <div class="header-actions">
@@ -80,6 +80,16 @@
       </div>
     </div>
   </section>
+
+  <!-- Slider Secreto de Regalos (tecla P) -->
+  <div id="debug-gift-panel" class="debug-gift-panel" aria-hidden="true">
+    <div class="debug-gift-head">
+      <span>🎁 Cantidad de Regalos</span>
+      <strong id="debug-gift-val">0</strong>
+    </div>
+    <input id="debug-gift-slider" type="range" min="0" max="1000" step="1" value="0" />
+    <small>Tecla P para ocultar</small>
+  </div>
 
   <!-- Toast de Regalos de Fin de Año y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
@@ -160,7 +170,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=55"></script>
+  <script type="module" src="app.js?v=56"></script>
 </body>
 
 </html>
