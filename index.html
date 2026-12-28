@@ -4,8 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>✨ MEOWL AURA ¡FELIZ AÑO NUEVO! 2027 🎆</title>
-  <link rel="stylesheet" href="style.css?v=56" />
+  <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
+  <link rel="stylesheet" href="style.css?v=57" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -16,13 +16,19 @@
 
   <!-- Loading Overlay -->
   <div id="loading-overlay" class="loading-overlay">
-    <div class="loading-card">
-      <div class="loading-spinner"></div>
-      <p class="loading-title">Cargando Meowl y Walther P88...</p>
-      <div class="loading-bar-track">
-        <div id="loading-bar" class="loading-bar-fill"></div>
+    <div class="loading-card y2k-window">
+      <div class="y2k-titlebar">
+        <span>MEOWL AURA 2027</span>
+        <span class="y2k-dots">_ □ ×</span>
       </div>
-      <span id="loading-percent" class="loading-percent">0%</span>
+      <div class="loading-inner">
+        <img src="./meowl-sprite.png" alt="Meowl" class="loading-meowl-img" />
+        <p class="loading-title">Cargando cielo...</p>
+        <div class="loading-bar-track">
+          <div id="loading-bar" class="loading-bar-fill"></div>
+        </div>
+        <span id="loading-percent" class="loading-percent">0%</span>
+      </div>
     </div>
   </div>
 
@@ -31,8 +37,8 @@
     <div class="brand">
       <img src="./meowl-sprite.png" alt="Meowl" class="brand-meowl-logo" />
       <div>
-        <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO! <small style="font-size:0.62rem;opacity:0.78;-webkit-text-fill-color:#8a6200;">v56</small></h1>
-        <p>🎆 Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027 ✨</p>
+        <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO!</h1>
+        <p class="brand-sub">Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027</p>
       </div>
     </div>
     <div class="header-actions">
@@ -139,38 +145,38 @@
   <div id="viral-modal" class="modal-backdrop">
     <div class="modal-card">
       <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
-      <div class="viral-badge">🔐✨ ACCESO PRIVADO • NO SE GUARDA EN EL NAVEGADOR</div>
+      <div class="viral-badge">ACCESO PRIVADO · NO SE GUARDA EN EL NAVEGADOR</div>
 
       <!-- Vista Login / Crear Cuenta -->
       <div id="auth-view" class="auth-view">
-        <h2>🌸 Entrar o Crear MEOWLAURA 🐱</h2>
-        <p class="modal-sub">🎆 ¡Celebra el Año Nuevo 2027! Consigue regalos de fin de año de tus amigos para elevar tu Aura y tu Cielo de Meowl ✨</p>
+        <h2>Entrar o Crear Cuenta</h2>
+        <p class="modal-sub">Celebra el Año Nuevo 2027. Consigue regalos de fin de año de tus amigos para elevar tu Aura y tu Cielo de Meowl.</p>
         <div class="auth-fields">
-          <input id="auth-user" type="text" maxlength="18" placeholder="🐱 Usuario (ej. facu2027)" autocomplete="off" />
-          <input id="auth-pass" type="password" maxlength="40" placeholder="🔒 Contraseña secreta" autocomplete="new-password" />
+          <input id="auth-user" type="text" maxlength="18" placeholder="Usuario (ej. facu2027)" autocomplete="off" />
+          <input id="auth-pass" type="password" maxlength="40" placeholder="Contraseña secreta" autocomplete="new-password" />
         </div>
-        <button id="auth-submit-btn" class="modal-primary-btn">✨ Entrar / Crear mi MEOWLAURA 💖</button>
+        <button id="auth-submit-btn" class="modal-primary-btn">Entrar / Crear Cuenta</button>
       </div>
 
       <!-- Vista Cuenta Activa (en memoria) -->
       <div id="account-view" class="account-view" style="display: none;">
-        <h2>🐱💖 MEOWLAURA · <span id="card-code">USUARIO</span></h2>
+        <h2>MEOWL AURA · <span id="card-code">USUARIO</span></h2>
         <div class="social-card" id="social-card">
           <div class="social-stats">
-            <div><span>💖 Aura</span><strong id="card-aura">Nv.1</strong></div>
-            <div><span>🎁 Regalos</span><strong id="card-offerings">🎀 0</strong></div>
-            <div><span>🌈 Cielo</span><strong id="card-tier">Dulce</strong></div>
+            <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
+            <div><span>Regalos</span><strong id="card-offerings">0</strong></div>
+            <div><span>Cielo</span><strong id="card-tier">Dulce</strong></div>
           </div>
-          <div class="social-greet" id="card-greet">🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria ✨</div>
+          <div class="social-greet" id="card-greet">Feliz Año Nuevo 2027. Dejame un regalo de fin de año con dedicatoria.</div>
         </div>
         <div id="share-url-preview" class="share-url-preview"></div>
-        <button id="copy-viral-btn" class="modal-primary-btn">📋 Copiar Link para recibir Regalos 2027 🎁</button>
-        <button id="logout-btn" class="logout-btn">🚪 Cerrar sesión (limpiar memoria)</button>
+        <button id="copy-viral-btn" class="modal-primary-btn">Copiar Link para recibir Regalos 2027</button>
+        <button id="logout-btn" class="logout-btn">Cerrar sesión (limpiar memoria)</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=56"></script>
+  <script type="module" src="app.js?v=57"></script>
 </body>
 
 </html>
