@@ -355,41 +355,82 @@ function spawnShockRing(hue) {
   ).normalize();
 }
 
-// ---------- 3D Shader Sky Countdown (2026 tachado -> 2027 naciendo) ----------
-const countdownCanvas = document.createElement('canvas');
-countdownCanvas.width = 900;
-countdownCanvas.height = 300;
-const cdCtx = countdownCanvas.getContext('2d');
-const countdownTex = new THREE.CanvasTexture(countdownCanvas);
-countdownTex.encoding = THREE.sRGBEncoding;
+// ---------- 3D Shader Event (cada 100 disparos: ~~2026~~ + 2027 -> se juntan en 67!) ----------
+function makeSkyTextTexture(drawFn) {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 320;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, c.width, c.height);
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
 
-const countdownShaderMat = new THREE.ShaderMaterial({
+const texYears = makeSkyTextTexture((ctx, w, h) => {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const y = h / 2;
+
+  // 2026 tachado
+  ctx.font = '900 104px Outfit, system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.fillText('2026', w * 0.27, y);
+  ctx.strokeStyle = '#ff2a85';
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.11, y + 10);
+  ctx.lineTo(w * 0.43, y - 12);
+  ctx.stroke();
+
+  // 2027 brillante
+  ctx.shadowColor = '#00f5d4';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 116px Outfit, system-ui, sans-serif';
+  ctx.fillText('2027', w * 0.73, y);
+  ctx.shadowBlur = 0;
+});
+
+const tex67 = makeSkyTextTexture((ctx, w, h) => {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 230px Outfit, system-ui, sans-serif';
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('67', w / 2, h / 2 + 6);
+  ctx.shadowBlur = 0;
+});
+
+const sixtySevenShaderMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
+  blending: THREE.AdditiveBlending,
   side: THREE.DoubleSide,
-  blending: THREE.NormalBlending,
   uniforms: {
-    uMap: { value: countdownTex },
+    uTexYears: { value: texYears },
+    uTex67: { value: tex67 },
     uTime: { value: 0 },
-    uPulse: { value: 0 },
+    uProg: { value: 0 },
   },
   vertexShader: `
     uniform float uTime;
-    uniform float uPulse;
+    uniform float uProg;
     varying vec2 vUv;
     void main() {
       vUv = uv;
       vec3 pos = position;
-      // 3D sky wave displacement
-      pos.z += sin(uv.x * 7.0 + uTime * 2.8) * (0.14 + uPulse * 0.18);
-      pos.y += cos(uv.x * 5.0 - uTime * 2.2) * 0.08;
+      pos.z += sin(uv.x * 7.0 + uTime * 3.5) * 0.22;
+      pos.y += cos(uv.x * 5.0 - uTime * 2.8) * 0.12;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
     }
   `,
   fragmentShader: `
-    uniform sampler2D uMap;
+    uniform sampler2D uTexYears;
+    uniform sampler2D uTex67;
     uniform float uTime;
-    uniform float uPulse;
+    uniform float uProg;
     varying vec2 vUv;
 
     vec3 hsl2rgb(vec3 c) {
@@ -398,114 +439,27 @@ const countdownShaderMat = new THREE.ShaderMaterial({
     }
 
     void main() {
-      vec4 tex = texture2D(uMap, vUv);
-      vec2 centered = (vUv - 0.5) * vec2(1.4, 2.2);
-      float halo = exp(-dot(centered, centered) * 2.2) * (0.28 + uPulse * 0.35);
-      vec3 holo = hsl2rgb(vec3(fract(vUv.x * 0.8 - uTime * 0.28), 0.95, 0.66));
-      vec3 col = mix(tex.rgb, tex.rgb * holo * 1.45, 0.55) + holo * halo;
-      float alpha = clamp(tex.a + halo * 0.75, 0.0, 1.0);
+      // Fase de unión: 0..0.42 muestra 2026 tachado + 2027; 0.42..0.72 convergen al centro; 0.72..1.0 brilla 67
+      float mergeT = smoothstep(0.42, 0.72, uProg);
+      vec2 uvYears = vUv;
+      uvYears.x = mix(vUv.x, 0.5 + (vUv.x - 0.5) * 2.4, mergeT);
+
+      vec4 yCol = (uvYears.x >= 0.0 && uvYears.x <= 1.0) ? texture2D(uTexYears, uvYears) : vec4(0.0);
+      vec4 sCol = texture2D(uTex67, vUv);
+
+      vec4 merged = mix(yCol, sCol, mergeT);
+      float fade = sin(clamp(uProg, 0.0, 1.0) * 3.14159265);
+      vec3 holo = hsl2rgb(vec3(fract(vUv.x * 0.85 - uTime * 0.45), 0.96, 0.65));
+
+      vec3 finalRgb = mix(merged.rgb, merged.rgb * holo * 1.5, 0.62);
+      float alpha = merged.a * fade;
       if (alpha < 0.02) discard;
-      gl_FragColor = vec4(col, alpha);
+      gl_FragColor = vec4(finalRgb, alpha);
     }
   `,
 });
 
-const countdownMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.85, 24, 8), countdownShaderMat);
-countdownMesh.position.set(0.2, 4.85, -1.2);
-scene.add(countdownMesh);
-
-const TARGET_2027_MS = new Date('2027-01-01T00:00:00').getTime();
-let lastCountdownSec = -1;
-
-function update3DCountdown() {
-  const diff = TARGET_2027_MS - Date.now();
-  const totalSec = Math.max(0, Math.floor(diff / 1000));
-  if (totalSec === lastCountdownSec) return;
-  lastCountdownSec = totalSec;
-
-  const w = countdownCanvas.width;
-  const h = countdownCanvas.height;
-  cdCtx.clearRect(0, 0, w, h);
-
-  cdCtx.textAlign = 'center';
-  cdCtx.textBaseline = 'middle';
-
-  // 2026 tachado -> 2027 naciendo en el cielo (sin caja rígida, integrado al shader)
-  const yTop = 88;
-  cdCtx.font = '800 58px Outfit, system-ui, sans-serif';
-  cdCtx.fillStyle = 'rgba(255, 255, 255, 0.58)';
-  cdCtx.fillText('2026', w * 0.31, yTop);
-
-  cdCtx.strokeStyle = '#ff2a85';
-  cdCtx.lineWidth = 7;
-  cdCtx.beginPath();
-  cdCtx.moveTo(w * 0.21, yTop + 6);
-  cdCtx.lineTo(w * 0.41, yTop - 8);
-  cdCtx.stroke();
-
-  cdCtx.fillStyle = '#ffffff';
-  cdCtx.font = '700 46px Outfit, system-ui, sans-serif';
-  cdCtx.fillText('→', w * 0.49, yTop);
-
-  cdCtx.shadowColor = 'rgba(255, 255, 255, 0.95)';
-  cdCtx.shadowBlur = 22;
-  cdCtx.font = '900 78px Outfit, system-ui, sans-serif';
-  cdCtx.fillStyle = '#ffffff';
-  cdCtx.fillText('2027', w * 0.68, yTop - 4);
-  cdCtx.shadowBlur = 0;
-
-  let label = '🎆 ¡FELIZ 2027! 🎆';
-  if (totalSec > 0) {
-    const days = Math.floor(totalSec / 86400);
-    const hrs = Math.floor((totalSec % 86400) / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    const pad = (n) => String(n).padStart(2, '0');
-    label = days > 0 ? `${days}d  ${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
-  }
-
-  cdCtx.font = '900 92px Outfit, system-ui, sans-serif';
-  cdCtx.shadowColor = 'rgba(255, 255, 255, 0.85)';
-  cdCtx.shadowBlur = 18;
-  cdCtx.fillStyle = '#ffffff';
-  cdCtx.fillText(label, w / 2, 200);
-  cdCtx.shadowBlur = 0;
-
-  countdownTex.needsUpdate = true;
-}
-update3DCountdown();
-
-// ---------- 3D Giant "67" Effect (cada 100 disparos!) ----------
-const sixtySevenCanvas = document.createElement('canvas');
-sixtySevenCanvas.width = 512;
-sixtySevenCanvas.height = 320;
-const ssCtx = sixtySevenCanvas.getContext('2d');
-ssCtx.textAlign = 'center';
-ssCtx.textBaseline = 'middle';
-const ssGrad = ssCtx.createLinearGradient(80, 40, 430, 280);
-ssGrad.addColorStop(0, '#ff2a85');
-ssGrad.addColorStop(0.35, '#ffe600');
-ssGrad.addColorStop(0.7, '#00f5d4');
-ssGrad.addColorStop(1, '#7c3aed');
-ssCtx.font = '900 220px Outfit, system-ui, sans-serif';
-ssCtx.shadowColor = '#ffffff';
-ssCtx.shadowBlur = 28;
-ssCtx.fillStyle = ssGrad;
-ssCtx.fillText('67', 256, 165);
-
-const sixtySevenTex = new THREE.CanvasTexture(sixtySevenCanvas);
-sixtySevenTex.encoding = THREE.sRGBEncoding;
-const sixtySevenMesh = new THREE.Mesh(
-  new THREE.PlaneGeometry(7.5, 4.7),
-  new THREE.MeshBasicMaterial({
-    map: sixtySevenTex,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    opacity: 0,
-  })
-);
+const sixtySevenMesh = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 3.85, 24, 8), sixtySevenShaderMat);
 sixtySevenMesh.visible = false;
 scene.add(sixtySevenMesh);
 
@@ -1069,9 +1023,9 @@ function fireShot(multiplier = 1) {
   if (shotCount % 100 === 0) {
     auraSpeedMultiplier = Math.min(4.0, auraSpeedMultiplier + 0.6);
     crazyModeUntil = Date.now() + 8000;
-    sixtySevenTimer = 4.5;
+    sixtySevenTimer = 5.0;
     sixtySevenMesh.visible = true;
-    sixtySevenMesh.position.set(0, 1.8, 2.2);
+    sixtySevenMesh.position.set(0.2, 4.2, -0.5);
     turboSpin = 12.0;
     shakeAmount = 0.35;
     for (let k = 0; k < 6; k++) {
@@ -1310,16 +1264,16 @@ function animate() {
     }
   }
 
-  // Animar 67 gigante en el cielo
+  // Animar shader 2026 tachado + 2027 -> se juntan en 67
   if (sixtySevenTimer > 0) {
     sixtySevenTimer -= dt;
-    const prog67 = 1 - Math.max(0, sixtySevenTimer / 4.5);
-    sixtySevenMesh.material.opacity = Math.sin(prog67 * Math.PI);
-    const sc = 0.8 + Math.sin(prog67 * Math.PI) * 1.1;
+    const prog67 = 1 - Math.max(0, sixtySevenTimer / 5.0);
+    sixtySevenShaderMat.uniforms.uTime.value = elapsed * auraSpeedMultiplier;
+    sixtySevenShaderMat.uniforms.uProg.value = prog67;
+    const sc = 0.85 + Math.sin(prog67 * Math.PI) * 0.45;
     sixtySevenMesh.scale.setScalar(sc);
-    sixtySevenMesh.position.y = 1.8 + Math.sin(elapsed * 5.0) * 0.6;
-    sixtySevenMesh.rotation.z = Math.sin(elapsed * 6.0) * 0.22;
-    sixtySevenMesh.rotation.y = Math.sin(elapsed * 2.5) * 0.45;
+    sixtySevenMesh.position.y = 4.2 + Math.sin(elapsed * 4.0) * 0.35;
+    sixtySevenMesh.rotation.y = Math.sin(elapsed * 1.8) * 0.25;
     if (sixtySevenTimer <= 0) sixtySevenMesh.visible = false;
   }
 
@@ -1387,14 +1341,6 @@ function animate() {
   }
 
   starField.rotation.y = elapsed * 0.009;
-
-  // Update & float 3D Shader 2027 countdown in the sky
-  update3DCountdown();
-  countdownShaderMat.uniforms.uTime.value = elapsed * auraSpeedMultiplier;
-  countdownShaderMat.uniforms.uPulse.value = skyPulse;
-  countdownMesh.position.y = 4.85 + Math.sin(elapsed * 1.4) * 0.14 + danceBeat * 0.12;
-  countdownMesh.rotation.y = Math.sin(elapsed * 0.7) * 0.08;
-  countdownMesh.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
 
   // Gun is attached as an accessory of Meowl — add subtle playful wiggle relative to Meowl
   gunRig.position.y = 0.25 + danceBeat * 0.12;
