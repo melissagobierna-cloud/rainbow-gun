@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// ---------- Error Guard para pantalla de carga ----------
+window.addEventListener('error', (ev) => {
+  const lp = document.getElementById('loading-percent');
+  if (lp && lp.textContent === '0%') {
+    lp.textContent = `Error: ${ev.message || 'al iniciar'}`;
+  }
+});
+
 // ---------- DOM Elements ----------
 const canvas = document.getElementById('scene');
 const loadingOverlay = document.getElementById('loading-overlay');
@@ -27,13 +35,6 @@ const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
-const giftPreviewCanvas = document.getElementById('gift-preview-canvas');
-const drawToggleBtn = document.getElementById('draw-toggle-btn');
-const eraserToggleBtn = document.getElementById('eraser-toggle-btn');
-const drawClearBtn = document.getElementById('draw-clear-btn');
-const giftColorInput = document.getElementById('gift-color-input');
-const brushSizeSlider = document.getElementById('brush-size-slider');
-const brushSizeLabel = document.getElementById('brush-size-label');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
@@ -59,31 +60,31 @@ const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-
 let pendingUrlGift = urlParams.get('ofrenda');
 let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
 
-// 20 Variaciones distintas de Meowls + Cuetes con efectos sorprendentes!
+// 20 Variaciones distintas de Meowls + Cuetes con colores CONTRASTANTES!
 const MEOWL_VARIATIONS = [
-  { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ffae00', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
-  { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#00e5ff', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
-  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#ff99cc', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
-  { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#00bbf9', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
-  { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#c77dff', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
-  { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#ffbe0b', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
-  { id: 6, name: '💚 Meowl Esmeralda', mCol: '#00f5a0', rCol: '#38b000', metal: 0.6, em: 0.75, hue: 0.38, pattern: 'doubleRing', aura: 600 },
-  { id: 7, name: '🌈 Meowl Arcoíris 67', mCol: '#ff5ec4', rCol: '#ffe600', metal: 0.35, em: 0.95, hue: 0.83, pattern: 'supernova', aura: 1000 },
-  { id: 8, name: '👻 Meowl Fantasma', mCol: '#e0fbfc', rCol: '#98c1d9', metal: 0.2, em: 1.0, hue: 0.55, pattern: 'fountain', aura: 520 },
-  { id: 9, name: '❤️ Meowl Rubí', mCol: '#ff004c', rCol: '#ff4d6d', metal: 0.75, em: 0.8, hue: 0.97, pattern: 'fan', aura: 680 },
-  { id: 10, name: '🔮 Meowl Amatista', mCol: '#9b5de5', rCol: '#f15bb5', metal: 0.65, em: 0.8, hue: 0.79, pattern: 'spiral', aura: 640 },
-  { id: 11, name: '❄️ Meowl Hielo Ártico', mCol: '#90e0ef', rCol: '#caf0f8', metal: 0.5, em: 0.85, hue: 0.54, pattern: 'doubleRing', aura: 560 },
-  { id: 12, name: '🌋 Meowl Lava', mCol: '#d00000', rCol: '#ffba08', metal: 0.35, em: 0.95, hue: 0.04, pattern: 'supernova', aura: 670 },
-  { id: 13, name: '🍭 Meowl Pastel Dream', mCol: '#ffafcc', rCol: '#bde0fe', metal: 0.15, em: 0.75, hue: 0.89, pattern: 'fountain', aura: 490 },
-  { id: 14, name: '🔋 Meowl Turbo Verde', mCol: '#80ffdb', rCol: '#56cfe1', metal: 0.4, em: 0.9, hue: 0.44, pattern: 'fan', aura: 540 },
-  { id: 15, name: '🌠 Meowl Estelar', mCol: '#3a0ca3', rCol: '#4cc9f0', metal: 0.6, em: 0.85, hue: 0.65, pattern: 'spiral', aura: 690 },
-  { id: 16, name: '🪩 Meowl Platino', mCol: '#e5e5e5', rCol: '#ffffff', metal: 0.95, em: 0.75, hue: 0.15, pattern: 'goldRain', aura: 880 },
-  { id: 17, name: '🌅 Meowl Sunset', mCol: '#f72585', rCol: '#ff9e00', metal: 0.35, em: 0.85, hue: 0.93, pattern: 'fountain', aura: 590 },
-  { id: 18, name: '🌿 Meowl Menta', mCol: '#72efdd', rCol: '#80ffdb', metal: 0.25, em: 0.8, hue: 0.46, pattern: 'doubleRing', aura: 510 },
-  { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#ff006e', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
+  { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ff004c', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
+  { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#ff2a85', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
+  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#00f5d4', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
+  { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#ff6d00', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
+  { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#ffe600', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
+  { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#00d2ff', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
+  { id: 6, name: '💚 Meowl Esmeralda', mCol: '#00f5a0', rCol: '#9b5de5', metal: 0.6, em: 0.75, hue: 0.38, pattern: 'doubleRing', aura: 600 },
+  { id: 7, name: '🌈 Meowl Arcoíris 67', mCol: '#ff5ec4', rCol: '#00f5a0', metal: 0.35, em: 0.95, hue: 0.83, pattern: 'supernova', aura: 1000 },
+  { id: 8, name: '👻 Meowl Fantasma', mCol: '#e0fbfc', rCol: '#ff006e', metal: 0.2, em: 1.0, hue: 0.55, pattern: 'fountain', aura: 520 },
+  { id: 9, name: '❤️ Meowl Rubí', mCol: '#ff004c', rCol: '#00f5d4', metal: 0.75, em: 0.8, hue: 0.97, pattern: 'fan', aura: 680 },
+  { id: 10, name: '🔮 Meowl Amatista', mCol: '#9b5de5', rCol: '#00f5a0', metal: 0.65, em: 0.8, hue: 0.79, pattern: 'spiral', aura: 640 },
+  { id: 11, name: '❄️ Meowl Hielo Ártico', mCol: '#90e0ef', rCol: '#ff4d6d', metal: 0.5, em: 0.85, hue: 0.54, pattern: 'doubleRing', aura: 560 },
+  { id: 12, name: '🌋 Meowl Lava', mCol: '#d00000', rCol: '#00e5ff', metal: 0.35, em: 0.95, hue: 0.04, pattern: 'supernova', aura: 670 },
+  { id: 13, name: '🍭 Meowl Pastel Dream', mCol: '#ffafcc', rCol: '#3a86ff', metal: 0.15, em: 0.75, hue: 0.89, pattern: 'fountain', aura: 490 },
+  { id: 14, name: '🔋 Meowl Turbo Verde', mCol: '#80ffdb', rCol: '#f72585', metal: 0.4, em: 0.9, hue: 0.44, pattern: 'fan', aura: 540 },
+  { id: 15, name: '🌠 Meowl Estelar', mCol: '#3a0ca3', rCol: '#ffbe0b', metal: 0.6, em: 0.85, hue: 0.65, pattern: 'spiral', aura: 690 },
+  { id: 16, name: '🪩 Meowl Platino', mCol: '#e5e5e5', rCol: '#7b2cbf', metal: 0.95, em: 0.75, hue: 0.15, pattern: 'goldRain', aura: 880 },
+  { id: 17, name: '🌅 Meowl Sunset', mCol: '#f72585', rCol: '#00f5d4', metal: 0.35, em: 0.85, hue: 0.93, pattern: 'fountain', aura: 590 },
+  { id: 18, name: '🌿 Meowl Menta', mCol: '#72efdd', rCol: '#ff004c', metal: 0.25, em: 0.8, hue: 0.46, pattern: 'doubleRing', aura: 510 },
+  { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#3a86ff', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
 ];
 
-function createRandomRocketData(customMsg = '', forcedSeed = null, drawnDataUrl = null) {
+function createRandomRocketData(customMsg = '', forcedSeed = null) {
   const seed = forcedSeed !== null ? Number(forcedSeed) || Math.floor(Math.random() * 999999) : Math.floor(Math.random() * 999999);
   const varIdx = Math.abs(seed) % MEOWL_VARIATIONS.length;
   const v = MEOWL_VARIATIONS[varIdx];
@@ -94,7 +95,6 @@ function createRandomRocketData(customMsg = '', forcedSeed = null, drawnDataUrl 
     label: v.name,
     hue: v.hue,
     aura: v.aura,
-    drawnDataUrl,
     msg: (customMsg || '').trim() || '¡Feliz 2027! Te regalo este Mini Meowl con cuetes 🎆',
   };
 }
@@ -657,25 +657,30 @@ const miniMeowlPool = [];
 const flyingRocketPool = [];
 let nextFlyingIdx = 0;
 
-// Pre-crear 20 materiales de moño/aura compartidos + conservar textura original en Meowl y Cohete!
-const bowGeoLoop = new THREE.TorusGeometry(0.14, 0.04, 6, 14);
-const bowGeoKnot = new THREE.SphereGeometry(0.08, 8, 8);
+// Pre-crear 20 pares de materiales compartidos para rendir a 60 FPS incluso con 50 Meowls
 const variationMats = MEOWL_VARIATIONS.map((v) => ({
-  bow: new THREE.MeshStandardMaterial({
+  meowl: new THREE.MeshStandardMaterial({
+    color: v.mCol,
+    emissive: v.mCol,
+    emissiveIntensity: v.em * 0.45,
+    metalness: v.metal,
+    roughness: v.metal > 0.7 ? 0.2 : 0.45,
+  }),
+  meowlAura: new THREE.MeshStandardMaterial({
+    color: v.mCol,
+    emissive: v.mCol,
+    emissiveIntensity: 0.95,
+    metalness: v.metal,
+    roughness: 0.2,
+  }),
+  rocket: new THREE.MeshStandardMaterial({
     color: v.rCol,
     emissive: v.rCol,
-    emissiveIntensity: 0.55,
-    metalness: 0.5,
+    emissiveIntensity: 0.75,
+    metalness: 0.45,
     roughness: 0.25,
   }),
-  rocketGlow: new THREE.MeshStandardMaterial({
-    color: v.rCol,
-    emissive: v.rCol,
-    emissiveIntensity: 0.65,
-  }),
-  tint: new THREE.Color(v.mCol),
-  metal: v.metal,
-  em: v.em,
+  hue: v.hue,
 }));
 
 function buildMiniMeowlSlot(idx) {
@@ -689,29 +694,17 @@ function buildMiniMeowlSlot(idx) {
   const rad = 3.1 + ring * 1.45;
   wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
 
-  // Moño de regalo 3D arriba del mini Meowl para que se vea como un regalo!
-  const bowGroup = new THREE.Group();
-  bowGroup.position.set(0, 0.92, 0);
-  const matBow = variationMats[idx % 20].bow;
-  const loopL = new THREE.Mesh(bowGeoLoop, matBow);
-  loopL.position.set(-0.12, 0.04, 0);
-  loopL.rotation.set(0.3, 0, 0.45);
-  const loopR = new THREE.Mesh(bowGeoLoop, matBow);
-  loopR.position.set(0.12, 0.04, 0);
-  loopR.rotation.set(0.3, 0, -0.45);
-  const knot = new THREE.Mesh(bowGeoKnot, matBow);
-  bowGroup.add(loopL, loopR, knot);
-  wrap.add(bowGroup);
-
   offerings3DGroup.add(wrap);
   return {
     wrap,
-    bowGroup,
+    hasColorAura: false,
+    isOriginalTex: false,
     baseY: wrap.position.y,
     phase: idx * 0.53,
     varIdx: idx % 20,
     active: false,
     fireTimer: 0.4 + Math.random() * 1.6,
+    auraTick: Math.random() * 0.6,
     meowlNode: null,
     rocketNode: null,
   };
@@ -726,11 +719,10 @@ function hydrateMiniMeowlPool() {
     const slot = miniMeowlPool[i];
     if (rocketTemplates.meowl && !slot.meowlNode) {
       const m = rocketTemplates.meowl.clone();
-      m.scale.multiplyScalar(0.3);
-      // Clonar materiales propios para conservar la textura original y poder teñir variaciones (ej. Oro)
+      m.scale.multiplyScalar(0.27);
       m.traverse((c) => {
         if (c.isMesh && c.material) {
-          c.material = c.material.clone();
+          c.userData.origMat = c.material;
         }
       });
       slot.wrap.add(m);
@@ -738,10 +730,10 @@ function hydrateMiniMeowlPool() {
     }
     if (rocketTemplates.red && !slot.rocketNode) {
       const r = rocketTemplates.red.clone();
-      // Pegado al cuerpo/espalda del mini Meowl y conservando su textura original de cohete!
-      r.scale.multiplyScalar(1.05);
-      r.position.set(0.28, 0.25, -0.14);
-      r.rotation.set(0.1, 0, -0.22);
+      // 60% más abajo, bien pegado al cuerpo del mini Meowl!
+      r.scale.multiplyScalar(0.62);
+      r.position.set(0.32, -0.58, 0.14);
+      r.rotation.set(0.08, 0, -0.22);
       slot.wrap.add(r);
       slot.rocketNode = r;
     }
@@ -749,49 +741,24 @@ function hydrateMiniMeowlPool() {
   }
 }
 
-const drawnMatCache = new Map();
-function getDrawnMeowlMaterial(dataUrl) {
-  const key = dataUrl.slice(-40);
-  if (drawnMatCache.has(key)) return drawnMatCache.get(key);
-  if (drawnMatCache.size >= 25) {
-    const oldest = drawnMatCache.keys().next().value;
-    drawnMatCache.delete(oldest);
-  }
-  const tex = new THREE.TextureLoader().load(dataUrl);
-  tex.encoding = THREE.sRGBEncoding;
-  const mat = new THREE.MeshStandardMaterial({
-    map: tex,
-    color: '#ffffff',
-    roughness: 0.55,
-    metalness: 0.15,
-  });
-  drawnMatCache.set(key, mat);
-  return mat;
-}
-
 function applyVariationMaterial(slot) {
-  const vInfo = variationMats[slot.varIdx % 20];
-  slot.bowGroup.children.forEach((c) => {
-    c.material = vInfo.bow;
-  });
+  const mats = variationMats[slot.varIdx % 20];
   if (slot.meowlNode) {
-    const customMat = slot.drawnDataUrl ? getDrawnMeowlMaterial(slot.drawnDataUrl) : null;
     slot.meowlNode.traverse((c) => {
-      if (c.isMesh && c.material) {
-        if (customMat) {
-          c.material = customMat;
+      if (c.isMesh) {
+        if (slot.isOriginalTex && c.userData.origMat) {
+          c.material = c.userData.origMat;
         } else {
-          // Conservar textura original (map) y aplicar tinte suave o dorado
-          if (c.userData.origMat) c.material = c.userData.origMat.clone();
-          c.material.color.set('#ffffff').lerp(vInfo.tint, slot.varIdx === 0 || slot.varIdx === 16 ? 0.65 : 0.35);
-          c.material.emissive.copy(vInfo.tint);
-          c.material.emissiveIntensity = vInfo.em * 0.22;
-          c.material.metalness = vInfo.metal * 0.55;
+          c.material = slot.hasColorAura ? mats.meowlAura : mats.meowl;
         }
       }
     });
   }
-  // El cohete conserva 100% su textura original para que se entienda que es un cohete!
+  if (slot.rocketNode) {
+    slot.rocketNode.traverse((c) => {
+      if (c.isMesh) c.material = mats.rocket;
+    });
+  }
 }
 
 function buildFlyingRocketPool() {
@@ -805,8 +772,8 @@ function buildFlyingRocketPool() {
   for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
     const mesh = rocketTemplates.red
       ? rocketTemplates.red.clone()
-      : new THREE.Mesh(fallbackGeo, variationMats[i % 20].rocketGlow);
-    if (rocketTemplates.red) mesh.scale.multiplyScalar(0.95);
+      : new THREE.Mesh(fallbackGeo, variationMats[i % 20].rocket);
+    if (rocketTemplates.red) mesh.scale.multiplyScalar(0.65);
     mesh.visible = false;
     flyingRocketsGroup.add(mesh);
     flyingRocketPool.push({
@@ -838,46 +805,13 @@ function launchInfiniteRocketFrom(slot) {
   fr.vz = (Math.random() - 0.5) * 3.0;
   fr.varIdx = slot.varIdx;
 
-  // Conserva la textura original del cohete al volar!
+  const mats = variationMats[fr.varIdx % 20];
+  fr.mesh.traverse((c) => {
+    if (c.isMesh) c.material = mats.rocket;
+  });
   fr.mesh.position.copy(worldPos);
   fr.mesh.visible = true;
 }
-
-// ---------- Dragón 3D de Año Nuevo (aparece al conseguir 10+ Meowls!) ----------
-const newYearDragonGroup = new THREE.Group();
-newYearDragonGroup.visible = false;
-scene.add(newYearDragonGroup);
-
-const dragonSegments = [];
-const dragonHeadMat = new THREE.MeshStandardMaterial({ color: '#ff2a4b', emissive: '#ffae00', emissiveIntensity: 0.45, metalness: 0.5, roughness: 0.3 });
-const dragonGoldMat = new THREE.MeshStandardMaterial({ color: '#ffd700', emissive: '#ff9900', emissiveIntensity: 0.5, metalness: 0.85, roughness: 0.2 });
-
-const dHead = new THREE.Group();
-const dSnout = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 1.3), dragonHeadMat);
-const dHornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.75, 6), dragonGoldMat);
-dHornL.position.set(-0.35, 0.65, -0.2);
-dHornL.rotation.z = 0.25;
-const dHornR = dHornL.clone();
-dHornR.position.x = 0.35;
-dHornR.rotation.z = -0.25;
-const dEyeMat = new THREE.MeshBasicMaterial({ color: '#00f5d4' });
-const dEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), dEyeMat);
-dEyeL.position.set(-0.42, 0.2, 0.45);
-const dEyeR = dEyeL.clone();
-dEyeR.position.x = 0.42;
-dHead.add(dSnout, dHornL, dHornR, dEyeL, dEyeR);
-newYearDragonGroup.add(dHead);
-dragonSegments.push(dHead);
-
-const bodySegGeo = new THREE.SphereGeometry(0.55, 10, 10);
-for (let i = 1; i <= 14; i++) {
-  const seg = new THREE.Mesh(bodySegGeo, i % 2 === 0 ? dragonGoldMat : dragonHeadMat);
-  const sc = Math.max(0.32, 1.0 - i * 0.048);
-  seg.scale.setScalar(sc);
-  newYearDragonGroup.add(seg);
-  dragonSegments.push(seg);
-}
-let dragonNotified = false;
 
 function triggerSurpriseExplosion(pos, variation) {
   const hue = variation.hue;
@@ -949,23 +883,16 @@ function syncOrbitingOfferings() {
     const slot = miniMeowlPool[i];
     if (i < activeCount) {
       slot.active = true;
+      const seed = islandList[i].seed || i;
       slot.varIdx = islandList[i].varIdx % 20;
-      slot.drawnDataUrl = islandList[i].drawnDataUrl || null;
+      slot.isOriginalTex = (seed % 4 === 0);
+      slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
       slot.active = false;
       slot.wrap.visible = false;
     }
-  }
-
-  // Si lográs conseguir 10 Meowls, aparece el Dragón de Año Nuevo volando por el cielo!
-  const dragonOn = activeCount >= 10;
-  newYearDragonGroup.visible = dragonOn;
-  if (dragonOn && !dragonNotified) {
-    dragonNotified = true;
-    showSkyToast('🐉 ¡CONSEGUISTE 10 MEOWLS! ¡EL DRAGÓN DE AÑO NUEVO APARECIÓ EN EL CIELO!');
-    playPrizeFanfare();
   }
 }
 
@@ -1444,11 +1371,7 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
-    model.traverse((c) => {
-      if (c.isMesh && c.material) c.userData.origMat = c.material;
-    });
     hydrateMiniMeowlPool();
-    initGiftPreviewMeowl();
     syncOrbitingOfferings();
 
     // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
@@ -1473,11 +1396,8 @@ loader.load(
     updateLoadingUI();
   },
   (xhr) => {
-    if (xhr.lengthComputable && xhr.total > 0) {
-      loadProgress.meowl = Math.min(0.99, xhr.loaded / xhr.total);
-    } else {
-      loadProgress.meowl = 0.5;
-    }
+    const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
+    loadProgress.meowl = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
     updateLoadingUI();
   },
   (err) => {
@@ -1533,11 +1453,8 @@ loader.load(
     updateLoadingUI();
   },
   (xhr) => {
-    if (xhr.lengthComputable && xhr.total > 0) {
-      loadProgress.gun = Math.min(0.99, xhr.loaded / xhr.total);
-    } else {
-      loadProgress.gun = 0.5;
-    }
+    const totalBytes = xhr.total > 0 ? xhr.total : 11465808;
+    loadProgress.gun = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
     updateLoadingUI();
   },
   (err) => {
@@ -1880,141 +1797,6 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
-// ---------- Panel 360° para Pintar Libre a los Mini Meowls ----------
-let giftRenderer = null;
-let giftScene = null;
-let giftCamera = null;
-let giftMiniMeowl = null;
-let giftRotY = 0.25;
-let isDrawMode = true;
-let isEraserMode = false;
-let isDrawingOnMini = false;
-let isRotatingMini = false;
-let hasPaintedMini = false;
-let miniLastX = 0;
-
-const giftRaycaster = new THREE.Raycaster();
-const giftPointer = new THREE.Vector2();
-
-const giftPaintCanvas = document.createElement('canvas');
-giftPaintCanvas.width = 256;
-giftPaintCanvas.height = 256;
-const gpCtx = giftPaintCanvas.getContext('2d');
-const giftPaintTex = new THREE.CanvasTexture(giftPaintCanvas);
-giftPaintTex.encoding = THREE.sRGBEncoding;
-
-const giftFreeMat = new THREE.MeshStandardMaterial({
-  map: giftPaintTex,
-  color: '#ffffff',
-  roughness: 0.6,
-  metalness: 0.08,
-});
-
-function clearGiftPaintCanvas() {
-  hasPaintedMini = false;
-  gpCtx.fillStyle = '#ffffff';
-  gpCtx.fillRect(0, 0, 256, 256);
-  giftPaintTex.needsUpdate = true;
-}
-clearGiftPaintCanvas();
-
-function initGiftPreviewMeowl() {
-  if (!giftRenderer && giftPreviewCanvas) {
-    giftRenderer = new THREE.WebGLRenderer({ canvas: giftPreviewCanvas, antialias: false, alpha: true, powerPreference: 'low-power' });
-    giftRenderer.setPixelRatio(1);
-    giftRenderer.setSize(280, 150, false);
-    giftRenderer.outputEncoding = THREE.sRGBEncoding;
-
-    giftScene = new THREE.Scene();
-    giftCamera = new THREE.PerspectiveCamera(40, 280 / 150, 0.1, 30);
-    giftCamera.position.set(0, 0, 5.2);
-
-    giftScene.add(new THREE.HemisphereLight('#ffffff', '#ffd6f0', 1.45));
-    const dLight = new THREE.DirectionalLight('#fffdf6', 1.4);
-    dLight.position.set(4, 6, 5);
-    giftScene.add(dLight);
-  }
-
-  if (giftScene && rocketTemplates.meowl && !giftMiniMeowl) {
-    // Pivot centrado para mantener la escala y centro exactos de meowl.glb
-    const pivot = new THREE.Group();
-    const inner = rocketTemplates.meowl.clone();
-    inner.traverse((c) => {
-      if (c.isMesh) c.material = giftFreeMat;
-    });
-    pivot.add(inner);
-    pivot.scale.setScalar(0.55);
-    giftMiniMeowl = pivot;
-    giftScene.add(giftMiniMeowl);
-  }
-}
-
-function syncDrawToolUI() {
-  drawToggleBtn.classList.toggle('active', isDrawMode);
-  drawToggleBtn.textContent = isDrawMode ? '🔄 Girar 360°' : '✏️ Pintar libre';
-  eraserToggleBtn.classList.toggle('active', isEraserMode);
-  giftPreviewCanvas.style.cursor = isDrawMode ? 'crosshair' : 'grab';
-}
-syncDrawToolUI();
-
-drawToggleBtn.addEventListener('click', () => {
-  isDrawMode = !isDrawMode;
-  syncDrawToolUI();
-});
-eraserToggleBtn.addEventListener('click', () => {
-  isEraserMode = !isEraserMode;
-  if (isEraserMode && !isDrawMode) isDrawMode = true;
-  syncDrawToolUI();
-});
-drawClearBtn.addEventListener('click', clearGiftPaintCanvas);
-brushSizeSlider.addEventListener('input', () => {
-  brushSizeLabel.textContent = `${brushSizeSlider.value}px`;
-});
-
-function paintMiniMeowlAt(clientX, clientY) {
-  if (!giftMiniMeowl || !giftCamera || !giftPreviewCanvas) return;
-  const rect = giftPreviewCanvas.getBoundingClientRect();
-  giftPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  giftPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  giftRaycaster.setFromCamera(giftPointer, giftCamera);
-
-  const hits = giftRaycaster.intersectObject(giftMiniMeowl, true);
-  if (hits.length > 0 && hits[0].uv) {
-    hasPaintedMini = true;
-    const px = hits[0].uv.x * 256;
-    const py = (1 - hits[0].uv.y) * 256;
-    const radius = Number(brushSizeSlider.value) || 12;
-    gpCtx.fillStyle = isEraserMode ? '#ffffff' : giftColorInput.value;
-    gpCtx.beginPath();
-    gpCtx.arc(px, py, radius, 0, Math.PI * 2);
-    gpCtx.fill();
-    giftPaintTex.needsUpdate = true;
-  }
-}
-
-giftPreviewCanvas.addEventListener('pointerdown', (e) => {
-  if (isDrawMode) {
-    isDrawingOnMini = true;
-    paintMiniMeowlAt(e.clientX, e.clientY);
-  } else {
-    isRotatingMini = true;
-    miniLastX = e.clientX;
-  }
-});
-window.addEventListener('pointermove', (e) => {
-  if (isDrawingOnMini) {
-    paintMiniMeowlAt(e.clientX, e.clientY);
-  } else if (isRotatingMini) {
-    const dx = e.clientX - miniLastX;
-    miniLastX = e.clientX;
-    giftRotY += dx * 0.02;
-  }
-});
-window.addEventListener('pointerup', () => {
-  isDrawingOnMini = false;
-  isRotatingMini = false;
-});
-
 toggleGiftPanelBtn.addEventListener('click', () => {
   const minimized = visitorBar.classList.toggle('minimized');
   toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
@@ -2022,9 +1804,7 @@ toggleGiftPanelBtn.addEventListener('click', () => {
 
 sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
-  const drawnUrl = hasPaintedMini ? giftPaintCanvas.toDataURL('image/webp', 0.75) : null;
-  const rData = createRandomRocketData(userMsg, null, drawnUrl);
-  clearGiftPaintCanvas();
+  const rData = createRandomRocketData(userMsg);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
 
@@ -2257,12 +2037,34 @@ function animate() {
   offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.4 : 0.35);
   const fireRateMult = isFiring ? 2.2 : 1.0;
 
+  // Los Meowls con Aura de colores brillan muchísimo más en Modo Loco!
+  const auraBoost = inCrazyMode ? 1.85 : 0.95;
+  for (let i = 0; i < variationMats.length; i++) {
+    variationMats[i].meowlAura.emissiveIntensity = auraBoost;
+  }
+
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (!slot.active) continue;
 
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+
+    // Aura de colores emanando suavemente de los Meowls aleatorios (más intensa en modo loco)
+    if (slot.hasColorAura) {
+      slot.auraTick -= dt * (inCrazyMode ? 3.2 : 1.0);
+      if (slot.auraTick <= 0) {
+        slot.auraTick = 0.28 + Math.random() * 0.25;
+        slot.wrap.getWorldPosition(tmpPos);
+        spawnGlow({
+          pos: tmpPos,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.6),
+          hue: (variationMats[slot.varIdx % 20].hue + Math.random() * 0.25) % 1,
+          size: inCrazyMode ? 2.6 : 1.7,
+          life: 0.65,
+        });
+      }
+    }
 
     slot.fireTimer -= dt * fireRateMult;
     if (slot.fireTimer <= 0) {
@@ -2288,22 +2090,6 @@ function animate() {
       fr.mesh.visible = false;
       const v = MEOWL_VARIATIONS[fr.varIdx % 20];
       triggerSurpriseExplosion(fr.mesh.position.clone(), v);
-    }
-  }
-
-  // Animar Dragón 3D de Año Nuevo volando en el cielo (cuando tenés 10+ Meowls)
-  if (newYearDragonGroup.visible) {
-    const orbitR = 11.5;
-    for (let i = 0; i < dragonSegments.length; i++) {
-      const seg = dragonSegments[i];
-      const tSeg = elapsed * 0.75 - i * 0.14;
-      const x = Math.cos(tSeg) * orbitR;
-      const z = Math.sin(tSeg) * orbitR - 3.0;
-      const y = 7.2 + Math.sin(tSeg * 2.5 + i * 0.3) * 1.4;
-      seg.position.set(x, y, z);
-      if (i === 0) {
-        seg.rotation.y = -tSeg + Math.PI;
-      }
     }
   }
 
@@ -2455,13 +2241,6 @@ function animate() {
     camera.position.y = savedY;
   } else {
     renderer.render(scene, camera);
-  }
-
-  // Renderizar el Mini Meowl 360° en su panel de pintura libre
-  if (giftRenderer && giftMiniMeowl && !visitorBar.classList.contains('minimized')) {
-    if (!isDrawingOnMini && !isRotatingMini && !isDrawMode) giftRotY += dt * 0.75;
-    giftMiniMeowl.rotation.y = giftRotY;
-    giftRenderer.render(giftScene, giftCamera);
   }
 }
 
