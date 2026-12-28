@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
-  <link rel="stylesheet" href="style.css?v=61" />
+  <link rel="stylesheet" href="style.css?v=62" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -61,7 +61,7 @@
   <!-- HUD de Sesión (Invitado por defecto; sin guardar cuenta en navegador) -->
   <section class="meowl-hud" aria-live="polite">
     <div class="hud-chip code-chip" id="copy-code-chip" title="Entrar o Crear tu Meowl">
-      <span class="chip-kicker">SESIÓN</span>
+      <span class="chip-kicker">MI CUENTA</span>
       <strong id="hud-code">Invitado (Sin Meowl)</strong>
     </div>
     <div class="hud-chip" id="hud-aura-chip" style="display: none;">
@@ -96,14 +96,16 @@
   <!-- Toast de Regalos de Fin de Año y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Botón Corazón Flotante con Regalo Rosa saltando para abrir el Panel de Regalos -->
+  <!-- Botón Corazón Flotante x2.5 con Regalo Rosa claro sin bordes blancos ni dorado -->
   <button id="gift-fab" class="gift-fab" title="Abrir ventana de regalos" aria-label="Abrir regalos">
-    <svg class="pink-gift-icon" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
-      <rect x="8" y="20" width="32" height="22" rx="4" fill="#ff94fa" stroke="#ffffff" stroke-width="2.5"/>
-      <rect x="6" y="14" width="36" height="8" rx="3" fill="#ff66f6" stroke="#ffffff" stroke-width="2"/>
-      <rect x="21" y="14" width="6" height="28" fill="#ffffff"/>
-      <path d="M24 14 C18 6 10 8 14 14 Z" fill="#ffd700" stroke="#ffffff" stroke-width="1.5"/>
-      <path d="M24 14 C30 6 38 8 34 14 Z" fill="#ffd700" stroke="#ffffff" stroke-width="1.5"/>
+    <svg class="pink-gift-icon" viewBox="0 0 48 48" width="84" height="84" aria-hidden="true">
+      <rect x="8" y="20" width="32" height="22" rx="4" fill="#ffb8f4"/>
+      <rect x="6" y="14" width="36" height="8" rx="3" fill="#ff9ef0"/>
+      <rect x="21" y="14" width="6" height="28" fill="#ffe6fb"/>
+      <rect x="8" y="28" width="32" height="4" fill="#ffe6fb"/>
+      <path d="M24 14 C17 5 9 8 14 14 Z" fill="#ffd1f8"/>
+      <path d="M24 14 C31 5 39 8 34 14 Z" fill="#ffd1f8"/>
+      <circle cx="24" cy="14" r="3.2" fill="#ffe6fb"/>
     </svg>
   </button>
 
@@ -150,6 +152,16 @@
       <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
       <div class="viral-badge">ACCESO PRIVADO · NO SE GUARDA EN EL NAVEGADOR</div>
 
+      <div class="modal-meowl-banner">
+        <span class="sparkle-star">✦</span>
+        <img src="./meowl-sprite.png" alt="Meowl" class="modal-meowl-img" />
+        <div class="modal-ny-copy">
+          <strong>¡Feliz Año Nuevo 2027!</strong>
+          <span>Meowl con regalos para elevar tu Aura</span>
+        </div>
+        <span class="sparkle-star">✦</span>
+      </div>
+
       <!-- Vista Login / Crear Cuenta -->
       <div id="auth-view" class="auth-view">
         <h2>Entrar o Crear Cuenta</h2>
@@ -178,7 +190,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=61"></script>
+  <script type="module" src="app.js?v=62"></script>
 </body>
 
 </html>
