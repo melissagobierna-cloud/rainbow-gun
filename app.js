@@ -710,37 +710,34 @@ function buildMiniMeowlSlot(idx) {
   };
 }
 
-function ensureMiniMeowlSlot(idx) {
-  while (miniMeowlPool.length <= idx) {
-    miniMeowlPool.push(buildMiniMeowlSlot(miniMeowlPool.length));
-  }
-  const slot = miniMeowlPool[idx];
-  if (rocketTemplates.meowl && !slot.meowlNode) {
-    const pivot = new THREE.Group();
-    const m = rocketTemplates.meowl.clone();
-    m.traverse((c) => {
-      if (c.isMesh && c.material) c.userData.origMat = c.material;
-    });
-    pivot.add(m);
-    pivot.scale.setScalar(0.27);
-    slot.wrap.add(pivot);
-    slot.meowlNode = pivot;
-  }
-  if (rocketTemplates.red && !slot.rocketNode) {
-    const r = rocketTemplates.red.clone();
-    r.scale.multiplyScalar(0.62);
-    r.position.set(0.32, -0.58, 0.14);
-    r.rotation.set(0.08, 0, -0.22);
-    slot.wrap.add(r);
-    slot.rocketNode = r;
-  }
-  return slot;
+for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+  miniMeowlPool.push(buildMiniMeowlSlot(i));
 }
 
 function hydrateMiniMeowlPool() {
-  for (let i = 0; i < miniMeowlPool.length; i++) {
-    ensureMiniMeowlSlot(i);
-    applyVariationMaterial(miniMeowlPool[i]);
+  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+    const slot = miniMeowlPool[i];
+    if (rocketTemplates.meowl && !slot.meowlNode) {
+      const m = rocketTemplates.meowl.clone();
+      m.scale.multiplyScalar(0.27);
+      m.traverse((c) => {
+        if (c.isMesh && c.material) {
+          c.userData.origMat = c.material;
+        }
+      });
+      slot.wrap.add(m);
+      slot.meowlNode = m;
+    }
+    if (rocketTemplates.red && !slot.rocketNode) {
+      const r = rocketTemplates.red.clone();
+      // 60% más abajo, bien pegado al cuerpo del mini Meowl!
+      r.scale.multiplyScalar(0.62);
+      r.position.set(0.32, -0.58, 0.14);
+      r.rotation.set(0.08, 0, -0.22);
+      slot.wrap.add(r);
+      slot.rocketNode = r;
+    }
+    applyVariationMaterial(slot);
   }
 }
 
@@ -882,19 +879,20 @@ function triggerSurpriseExplosion(pos, variation) {
 function syncOrbitingOfferings() {
   const islandList = getIslandRockets();
   const activeCount = Math.min(MAX_MINI_MEOWLS, islandList.length);
-  for (let i = 0; i < activeCount; i++) {
-    const slot = ensureMiniMeowlSlot(i);
-    slot.active = true;
-    const seed = islandList[i].seed || i;
-    slot.varIdx = islandList[i].varIdx % 20;
-    slot.isOriginalTex = (seed % 4 === 0);
-    slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
-    slot.wrap.visible = true;
-    applyVariationMaterial(slot);
-  }
-  for (let i = activeCount; i < miniMeowlPool.length; i++) {
-    miniMeowlPool[i].active = false;
-    miniMeowlPool[i].wrap.visible = false;
+  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+    const slot = miniMeowlPool[i];
+    if (i < activeCount) {
+      slot.active = true;
+      const seed = islandList[i].seed || i;
+      slot.varIdx = islandList[i].varIdx % 20;
+      slot.isOriginalTex = (seed % 4 === 0);
+      slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
+      slot.wrap.visible = true;
+      applyVariationMaterial(slot);
+    } else {
+      slot.active = false;
+      slot.wrap.visible = false;
+    }
   }
 }
 
@@ -919,14 +917,6 @@ let offeringExplodeCooldown = 0;
 
 function triggerFallingMeowls() {
   playPrizeFanfare();
-  if (fallingMeowls.length === 0 && rocketTemplates.meowl) {
-    for (let i = 0; i < 8; i++) {
-      const clone = rocketTemplates.meowl.clone();
-      clone.visible = false;
-      fallingMeowlGroup.add(clone);
-      fallingMeowls.push({ mesh: clone, active: false, life: 0, maxLife: 6, baseScale: 0.5, vy: 2.5, vx: 0, phase: 0 });
-    }
-  }
   for (const fm of fallingMeowls) {
     fm.active = true;
     fm.life = 0;
@@ -1381,16 +1371,29 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
-    model.traverse((c) => {
-      if (c.isMesh && c.material) {
-        c.userData.origMat = c.material;
-      }
-    });
+    hydrateMiniMeowlPool();
+    syncOrbitingOfferings();
+
+    // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
+    for (let i = 0; i < 10; i++) {
+      const clone = model.clone();
+      clone.visible = false;
+      fallingMeowlGroup.add(clone);
+      fallingMeowls.push({
+        mesh: clone,
+        active: false,
+        life: 0,
+        maxLife: 6,
+        baseScale: 0.5,
+        vy: 2.5,
+        vx: 0,
+        phase: 0,
+      });
+    }
 
     meowlLoaded = true;
     loadProgress.meowl = 1;
     updateLoadingUI();
-    syncOrbitingOfferings();
   },
   (xhr) => {
     const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
@@ -1800,42 +1803,36 @@ toggleGiftPanelBtn.addEventListener('click', () => {
 });
 
 sendOfferingBtn.addEventListener('click', async () => {
-  try {
-    const userMsg = giftMsgInput ? giftMsgInput.value : '';
-    const rData = createRandomRocketData(userMsg);
-    const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
-    const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
+  const userMsg = giftMsgInput ? giftMsgInput.value : '';
+  const rData = createRandomRocketData(userMsg);
+  const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
+  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
 
-    ensureAudio();
-    playPrizeFanfare();
-    spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
-    spawnShockRing(rData.hue);
+  ensureAudio();
+  playPrizeFanfare();
+  spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
+  spawnShockRing(rData.hue);
 
-    // Siempre dejar el cohete + mensaje visible en la isla!
-    if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
-      activeAccount.offeringsTotal += 1;
-      activeAccount.islandRockets.push(rData);
-      if (giftMsgInput) giftMsgInput.value = '';
-      syncOrbitingOfferings();
-      updateMeowlHUD();
-      showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
-      return;
-    }
-
-    guestIslandRockets.push(rData);
+  // Siempre dejar el cohete + mensaje visible en la isla!
+  if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
+    activeAccount.offeringsTotal += 1;
+    activeAccount.islandRockets.push(rData);
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
+    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
+    return;
+  }
 
-    try {
-      await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
-      showSkyToast(`🎁 ¡${rData.label} visible en la isla! Link copiado para ${targetUser}`);
-    } catch {
-      showSkyToast(`🎁 ¡${rData.label} agregado a la isla!`);
-    }
-  } catch (err) {
-    console.error('Error al regalar Meowl:', err);
-    showSkyToast(`⚠️ Error al regalar: ${err?.message || err}`);
+  guestIslandRockets.push(rData);
+  if (giftMsgInput) giftMsgInput.value = '';
+  syncOrbitingOfferings();
+
+  try {
+    await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
+    showSkyToast(`🎁 ¡${rData.label} visible en la isla! Link copiado para ${targetUser}`);
+  } catch {
+    showSkyToast(`🎁 ¡${rData.label} agregado a la isla!`);
   }
 });
 
@@ -2046,7 +2043,7 @@ function animate() {
     variationMats[i].meowlAura.emissiveIntensity = auraBoost;
   }
 
-  for (let i = 0; i < miniMeowlPool.length; i++) {
+  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (!slot.active) continue;
 
