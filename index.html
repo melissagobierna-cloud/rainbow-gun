@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=29" />
+  <link rel="stylesheet" href="style.css?v=30" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -83,28 +83,27 @@
     </div>
     <div id="visitor-body" class="visitor-body">
       <div class="gift-custom-row">
-        <label class="color-picker-pill" title="Pintar Meowl">
+        <label class="color-picker-pill" title="Color de pintura / pincel">
           <span>🎨</span>
           <input id="gift-color-input" type="color" value="#ff5ec4" />
         </label>
-        <select id="gift-sparkle-select" class="gift-select" title="Brillos">
-          <option value="neon">✨ Brillo Neón</option>
-          <option value="gold">🥇 Brillo Oro</option>
-          <option value="ultra">💎 Ultra Brillo</option>
-          <option value="none">Sin brillo</option>
+        <select id="gift-sparkle-select" class="gift-select" title="Brillos Glitter">
+          <option value="glitter">✨ Glitter Fireworks</option>
+          <option value="ultra">💎 Ultra Glitter</option>
+          <option value="none">Sin glitter</option>
         </select>
-        <select id="gift-graffiti-select" class="gift-select" title="Graffiti">
-          <option value="67">🎨 Graffiti 67</option>
+        <select id="gift-graffiti-select" class="gift-select" title="67">
+          <option value="67">🎨 67</option>
           <option value="hearts">💖 Corazones</option>
           <option value="bolts">⚡ Rayos</option>
           <option value="stars">⭐ Estrellas</option>
           <option value="2027">🎆 2027</option>
-          <option value="none">Sin graffiti</option>
+          <option value="none">Sin 67</option>
         </select>
       </div>
       <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="70" placeholder="Dedicatoria secreta (solo la ve el dueño)..." />
       <div class="visitor-actions">
-        <button id="open-preview-360-btn" class="preview-360-btn">🔄 Vista 360°</button>
+        <button id="open-preview-360-btn" class="preview-360-btn">🎨 Personalizar 360°</button>
         <button id="send-offering-btn" class="offering-btn">🐱 Regalar</button>
         <button id="create-mine-btn" class="mine-btn">🔑</button>
       </div>
@@ -172,42 +171,44 @@
     </div>
   </div>
 
-  <!-- Modal Previsualización 360° para Personalizar Regalo -->
-  <div id="preview-360-modal" class="modal-backdrop">
-    <div class="modal-card preview-360-card">
-      <button id="close-preview-360" class="modal-close" aria-label="Cerrar">✕</button>
-      <div class="viral-badge">🔄 PREVISUALIZACIÓN 360° • PERSONALIZÁ TU REGALO</div>
-      <h2>Diseñá tu Meowl de Regalo</h2>
-      <div class="preview-canvas-wrap">
-        <canvas id="preview-360-canvas"></canvas>
-        <span class="preview-drag-hint">Arrastrá para girar 360°</span>
-      </div>
-      <div class="gift-custom-row">
-        <label class="color-picker-pill" title="Pintar Meowl">
-          <span>🎨 Color</span>
-          <input id="p360-color" type="color" value="#ff5ec4" />
-        </label>
-        <select id="p360-sparkle" class="gift-select" title="Brillos">
-          <option value="neon">✨ Brillo Neón</option>
-          <option value="gold">🥇 Brillo Oro</option>
-          <option value="ultra">💎 Ultra Brillo</option>
-          <option value="none">Sin brillo</option>
-        </select>
-        <select id="p360-graffiti" class="gift-select" title="Graffiti">
-          <option value="67">🎨 Graffiti 67</option>
-          <option value="hearts">💖 Corazones</option>
-          <option value="bolts">⚡ Rayos</option>
-          <option value="stars">⭐ Estrellas</option>
-          <option value="2027">🎆 2027</option>
-          <option value="none">Sin graffiti</option>
-        </select>
-      </div>
+  <!-- Barra flotante de Edición 360° en el espacio original (sin tapar al Meowl) -->
+  <div id="studio-360-bar" class="studio-360-bar" style="display: none;">
+    <div class="studio-row">
+      <button id="studio-mode-btn" class="studio-mode-btn active">✏️ Dibujar en Totem</button>
+      <button id="studio-rotate-btn" class="studio-mode-btn">🔄 Girar 360°</button>
+      <button id="studio-clear-btn" class="studio-clear-btn" title="Limpiar dibujo">🧹</button>
+      <button id="studio-close-btn" class="studio-close-btn" title="Salir de edición">✕</button>
+    </div>
+    <div class="studio-row">
+      <label class="color-picker-pill" title="Color pincel">
+        <span>🎨</span>
+        <input id="p360-color" type="color" value="#ff5ec4" />
+      </label>
+      <label class="color-picker-pill" title="Color Glitter">
+        <span>✨</span>
+        <input id="p360-glitter-color" type="color" value="#00f5d4" />
+      </label>
+      <select id="p360-sparkle" class="gift-select" title="Glitter">
+        <option value="glitter">✨ Glitter Fireworks</option>
+        <option value="ultra">💎 Ultra Glitter</option>
+        <option value="none">Sin glitter</option>
+      </select>
+      <select id="p360-graffiti" class="gift-select" title="67">
+        <option value="67">🎨 67</option>
+        <option value="hearts">💖 Corazones</option>
+        <option value="bolts">⚡ Rayos</option>
+        <option value="stars">⭐ Estrellas</option>
+        <option value="2027">🎆 2027</option>
+        <option value="none">Sin 67</option>
+      </select>
+    </div>
+    <div class="studio-row">
       <input id="p360-msg" class="gift-msg-input" type="text" maxlength="70" placeholder="Dedicatoria secreta (solo la ve el dueño)..." />
-      <button id="p360-send-btn" class="modal-primary-btn">🎁 Enviar Regalo Personalizado</button>
+      <button id="p360-send-btn" class="offering-btn">🎁 Enviar Regalo</button>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=29"></script>
+  <script type="module" src="app.js?v=30"></script>
 </body>
 
 </html>
