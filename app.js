@@ -27,6 +27,13 @@ const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
+const giftPreviewCanvas = document.getElementById('gift-preview-canvas');
+const drawToggleBtn = document.getElementById('draw-toggle-btn');
+const eraserToggleBtn = document.getElementById('eraser-toggle-btn');
+const drawClearBtn = document.getElementById('draw-clear-btn');
+const giftColorInput = document.getElementById('gift-color-input');
+const brushSizeSlider = document.getElementById('brush-size-slider');
+const brushSizeLabel = document.getElementById('brush-size-label');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
@@ -76,7 +83,7 @@ const MEOWL_VARIATIONS = [
   { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#ff006e', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
 ];
 
-function createRandomRocketData(customMsg = '', forcedSeed = null) {
+function createRandomRocketData(customMsg = '', forcedSeed = null, drawnDataUrl = null) {
   const seed = forcedSeed !== null ? Number(forcedSeed) || Math.floor(Math.random() * 999999) : Math.floor(Math.random() * 999999);
   const varIdx = Math.abs(seed) % MEOWL_VARIATIONS.length;
   const v = MEOWL_VARIATIONS[varIdx];
@@ -87,6 +94,7 @@ function createRandomRocketData(customMsg = '', forcedSeed = null) {
     label: v.name,
     hue: v.hue,
     aura: v.aura,
+    drawnDataUrl,
     msg: (customMsg || '').trim() || '¡Feliz 2027! Te regalo este Mini Meowl con cuetes 🎆',
   };
 }
@@ -741,19 +749,45 @@ function hydrateMiniMeowlPool() {
   }
 }
 
+const drawnMatCache = new Map();
+function getDrawnMeowlMaterial(dataUrl) {
+  const key = dataUrl.slice(-40);
+  if (drawnMatCache.has(key)) return drawnMatCache.get(key);
+  if (drawnMatCache.size >= 25) {
+    const oldest = drawnMatCache.keys().next().value;
+    drawnMatCache.delete(oldest);
+  }
+  const tex = new THREE.TextureLoader().load(dataUrl);
+  tex.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    color: '#ffffff',
+    roughness: 0.55,
+    metalness: 0.15,
+  });
+  drawnMatCache.set(key, mat);
+  return mat;
+}
+
 function applyVariationMaterial(slot) {
   const vInfo = variationMats[slot.varIdx % 20];
   slot.bowGroup.children.forEach((c) => {
     c.material = vInfo.bow;
   });
   if (slot.meowlNode) {
+    const customMat = slot.drawnDataUrl ? getDrawnMeowlMaterial(slot.drawnDataUrl) : null;
     slot.meowlNode.traverse((c) => {
       if (c.isMesh && c.material) {
-        // Conservar textura original (map) y aplicar tinte suave o dorado
-        c.material.color.set('#ffffff').lerp(vInfo.tint, slot.varIdx === 0 || slot.varIdx === 16 ? 0.65 : 0.35);
-        c.material.emissive.copy(vInfo.tint);
-        c.material.emissiveIntensity = vInfo.em * 0.22;
-        c.material.metalness = vInfo.metal * 0.55;
+        if (customMat) {
+          c.material = customMat;
+        } else {
+          // Conservar textura original (map) y aplicar tinte suave o dorado
+          if (c.userData.origMat) c.material = c.userData.origMat.clone();
+          c.material.color.set('#ffffff').lerp(vInfo.tint, slot.varIdx === 0 || slot.varIdx === 16 ? 0.65 : 0.35);
+          c.material.emissive.copy(vInfo.tint);
+          c.material.emissiveIntensity = vInfo.em * 0.22;
+          c.material.metalness = vInfo.metal * 0.55;
+        }
       }
     });
   }
@@ -916,6 +950,7 @@ function syncOrbitingOfferings() {
     if (i < activeCount) {
       slot.active = true;
       slot.varIdx = islandList[i].varIdx % 20;
+      slot.drawnDataUrl = islandList[i].drawnDataUrl || null;
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
@@ -1409,7 +1444,11 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
+    model.traverse((c) => {
+      if (c.isMesh && c.material) c.userData.origMat = c.material;
+    });
     hydrateMiniMeowlPool();
+    initGiftPreviewMeowl();
     syncOrbitingOfferings();
 
     // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
@@ -1841,6 +1880,141 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
+// ---------- Panel 360° para Pintar Libre a los Mini Meowls ----------
+let giftRenderer = null;
+let giftScene = null;
+let giftCamera = null;
+let giftMiniMeowl = null;
+let giftRotY = 0.25;
+let isDrawMode = true;
+let isEraserMode = false;
+let isDrawingOnMini = false;
+let isRotatingMini = false;
+let hasPaintedMini = false;
+let miniLastX = 0;
+
+const giftRaycaster = new THREE.Raycaster();
+const giftPointer = new THREE.Vector2();
+
+const giftPaintCanvas = document.createElement('canvas');
+giftPaintCanvas.width = 256;
+giftPaintCanvas.height = 256;
+const gpCtx = giftPaintCanvas.getContext('2d');
+const giftPaintTex = new THREE.CanvasTexture(giftPaintCanvas);
+giftPaintTex.encoding = THREE.sRGBEncoding;
+
+const giftFreeMat = new THREE.MeshStandardMaterial({
+  map: giftPaintTex,
+  color: '#ffffff',
+  roughness: 0.6,
+  metalness: 0.08,
+});
+
+function clearGiftPaintCanvas() {
+  hasPaintedMini = false;
+  gpCtx.fillStyle = '#ffffff';
+  gpCtx.fillRect(0, 0, 256, 256);
+  giftPaintTex.needsUpdate = true;
+}
+clearGiftPaintCanvas();
+
+function initGiftPreviewMeowl() {
+  if (!giftRenderer && giftPreviewCanvas) {
+    giftRenderer = new THREE.WebGLRenderer({ canvas: giftPreviewCanvas, antialias: false, alpha: true, powerPreference: 'low-power' });
+    giftRenderer.setPixelRatio(1);
+    giftRenderer.setSize(280, 150, false);
+    giftRenderer.outputEncoding = THREE.sRGBEncoding;
+
+    giftScene = new THREE.Scene();
+    giftCamera = new THREE.PerspectiveCamera(40, 280 / 150, 0.1, 30);
+    giftCamera.position.set(0, 0, 5.2);
+
+    giftScene.add(new THREE.HemisphereLight('#ffffff', '#ffd6f0', 1.45));
+    const dLight = new THREE.DirectionalLight('#fffdf6', 1.4);
+    dLight.position.set(4, 6, 5);
+    giftScene.add(dLight);
+  }
+
+  if (giftScene && rocketTemplates.meowl && !giftMiniMeowl) {
+    // Pivot centrado para mantener la escala y centro exactos de meowl.glb
+    const pivot = new THREE.Group();
+    const inner = rocketTemplates.meowl.clone();
+    inner.traverse((c) => {
+      if (c.isMesh) c.material = giftFreeMat;
+    });
+    pivot.add(inner);
+    pivot.scale.setScalar(0.55);
+    giftMiniMeowl = pivot;
+    giftScene.add(giftMiniMeowl);
+  }
+}
+
+function syncDrawToolUI() {
+  drawToggleBtn.classList.toggle('active', isDrawMode);
+  drawToggleBtn.textContent = isDrawMode ? '🔄 Girar 360°' : '✏️ Pintar libre';
+  eraserToggleBtn.classList.toggle('active', isEraserMode);
+  giftPreviewCanvas.style.cursor = isDrawMode ? 'crosshair' : 'grab';
+}
+syncDrawToolUI();
+
+drawToggleBtn.addEventListener('click', () => {
+  isDrawMode = !isDrawMode;
+  syncDrawToolUI();
+});
+eraserToggleBtn.addEventListener('click', () => {
+  isEraserMode = !isEraserMode;
+  if (isEraserMode && !isDrawMode) isDrawMode = true;
+  syncDrawToolUI();
+});
+drawClearBtn.addEventListener('click', clearGiftPaintCanvas);
+brushSizeSlider.addEventListener('input', () => {
+  brushSizeLabel.textContent = `${brushSizeSlider.value}px`;
+});
+
+function paintMiniMeowlAt(clientX, clientY) {
+  if (!giftMiniMeowl || !giftCamera || !giftPreviewCanvas) return;
+  const rect = giftPreviewCanvas.getBoundingClientRect();
+  giftPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  giftPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  giftRaycaster.setFromCamera(giftPointer, giftCamera);
+
+  const hits = giftRaycaster.intersectObject(giftMiniMeowl, true);
+  if (hits.length > 0 && hits[0].uv) {
+    hasPaintedMini = true;
+    const px = hits[0].uv.x * 256;
+    const py = (1 - hits[0].uv.y) * 256;
+    const radius = Number(brushSizeSlider.value) || 12;
+    gpCtx.fillStyle = isEraserMode ? '#ffffff' : giftColorInput.value;
+    gpCtx.beginPath();
+    gpCtx.arc(px, py, radius, 0, Math.PI * 2);
+    gpCtx.fill();
+    giftPaintTex.needsUpdate = true;
+  }
+}
+
+giftPreviewCanvas.addEventListener('pointerdown', (e) => {
+  if (isDrawMode) {
+    isDrawingOnMini = true;
+    paintMiniMeowlAt(e.clientX, e.clientY);
+  } else {
+    isRotatingMini = true;
+    miniLastX = e.clientX;
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  if (isDrawingOnMini) {
+    paintMiniMeowlAt(e.clientX, e.clientY);
+  } else if (isRotatingMini) {
+    const dx = e.clientX - miniLastX;
+    miniLastX = e.clientX;
+    giftRotY += dx * 0.02;
+  }
+});
+window.addEventListener('pointerup', () => {
+  isDrawingOnMini = false;
+  isRotatingMini = false;
+});
+
 toggleGiftPanelBtn.addEventListener('click', () => {
   const minimized = visitorBar.classList.toggle('minimized');
   toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
@@ -1848,7 +2022,9 @@ toggleGiftPanelBtn.addEventListener('click', () => {
 
 sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
-  const rData = createRandomRocketData(userMsg);
+  const drawnUrl = hasPaintedMini ? giftPaintCanvas.toDataURL('image/webp', 0.75) : null;
+  const rData = createRandomRocketData(userMsg, null, drawnUrl);
+  clearGiftPaintCanvas();
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
 
@@ -2279,6 +2455,13 @@ function animate() {
     camera.position.y = savedY;
   } else {
     renderer.render(scene, camera);
+  }
+
+  // Renderizar el Mini Meowl 360° en su panel de pintura libre
+  if (giftRenderer && giftMiniMeowl && !visitorBar.classList.contains('minimized')) {
+    if (!isDrawingOnMini && !isRotatingMini && !isDrawMode) giftRotY += dt * 0.75;
+    giftMiniMeowl.rotation.y = giftRotY;
+    giftRenderer.render(giftScene, giftCamera);
   }
 }
 
