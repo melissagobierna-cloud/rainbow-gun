@@ -766,3 +766,77 @@ body {
   font-size: 0.82rem;
   cursor: pointer;
 }
+
+/* Personalización de Pintura, Brillos y Graffitis */
+.gift-custom-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.color-picker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  font-size: 0.82rem;
+}
+
+.color-picker-pill input[type="color"] {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.gift-select {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(18, 22, 52, 0.85);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Dedicatorias privadas solo para el dueño */
+.dedications-box {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 94, 196, 0.12);
+  border: 1px solid rgba(255, 94, 196, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.dedications-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #ffb3e6;
+}
+
+.dedications-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: #fff;
+}
+
+.dedication-item {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+}
