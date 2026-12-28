@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
-  <link rel="stylesheet" href="style.css?v=62" />
+  <link rel="stylesheet" href="style.css?v=63" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -16,6 +16,15 @@
 
   <!-- Loading Overlay -->
   <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-fx" aria-hidden="true">
+      <span class="fx-fw fx-1"></span>
+      <span class="fx-fw fx-2"></span>
+      <span class="fx-fw fx-3"></span>
+      <span class="fx-star fx-s1">✦</span>
+      <span class="fx-star fx-s2">✦</span>
+      <span class="fx-star fx-s3">✦</span>
+      <span class="fx-star fx-s4">✦</span>
+    </div>
     <div class="loading-card y2k-window">
       <div class="y2k-titlebar">
         <span>MEOWL AURA 2027</span>
@@ -38,7 +47,7 @@
       <img src="./meowl-sprite.png" alt="Meowl" class="brand-meowl-logo" />
       <div>
         <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO!</h1>
-        <p class="brand-sub">Recibe regalos y eleva tu Aura 2027</p>
+        <p class="brand-sub">Recibe regalos y eleva tu <span class="aura-rainbow">Aura</span> 2027</p>
       </div>
     </div>
     <div class="header-actions">
@@ -119,6 +128,10 @@
       <button id="toggle-gift-panel" class="minimize-btn" title="Cerrar">×</button>
     </div>
     <div id="visitor-body" class="visitor-body">
+      <div class="visitor-meowl-banner">
+        <img src="./meowl-sprite.png" alt="Meowl" class="visitor-meowl-img" />
+        <span>Dejá algo especial para esta persona en Año Nuevo 2027</span>
+      </div>
       <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
       <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria de Año Nuevo 2027..." required />
       <div class="visitor-actions">
@@ -190,7 +203,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=62"></script>
+  <script type="module" src="app.js?v=63"></script>
 </body>
 
 </html>
