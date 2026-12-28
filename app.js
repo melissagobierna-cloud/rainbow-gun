@@ -776,14 +776,16 @@ function applyVariationMaterial(slot) {
           c.material.emissiveIntensity = 0.0;
           c.material.metalness = 0.05;
         } else if (varDef.type === 'shiny') {
-          c.material.color.set('#ffffff').lerp(vInfo.tint, 0.55);
+          c.material.color.copy(vInfo.tint);
           c.material.emissive.copy(vInfo.tint);
-          c.material.emissiveIntensity = 0.52;
-          c.material.metalness = vInfo.metal * 0.65;
+          c.material.emissiveIntensity = 0.85;
+          c.material.metalness = vInfo.metal;
+          c.material.roughness = 0.18;
         } else {
-          c.material.color.set('#ffffff').lerp(vInfo.tint, 0.42);
+          // Colores enteros vibrantes y notorios para que se distinga cada variación!
+          c.material.color.copy(vInfo.tint);
           c.material.emissive.copy(vInfo.tint);
-          c.material.emissiveIntensity = 0.25;
+          c.material.emissiveIntensity = 0.55;
           c.material.metalness = vInfo.metal * 0.4;
         }
       }
@@ -840,41 +842,32 @@ function launchInfiniteRocketFrom(slot) {
   fr.mesh.visible = true;
 }
 
-// ---------- Dragón 3D de Año Nuevo (aparece al conseguir 10+ Meowls!) ----------
+// ---------- Dragón Chino Rojo 3D de Año Nuevo (dragon_chino_rojo.schematic.glb, aparece con 10+ Meowls!) ----------
 const newYearDragonGroup = new THREE.Group();
 newYearDragonGroup.visible = false;
 scene.add(newYearDragonGroup);
-
-const dragonSegments = [];
-const dragonHeadMat = new THREE.MeshStandardMaterial({ color: '#ff2a4b', emissive: '#ffae00', emissiveIntensity: 0.45, metalness: 0.5, roughness: 0.3 });
-const dragonGoldMat = new THREE.MeshStandardMaterial({ color: '#ffd700', emissive: '#ff9900', emissiveIntensity: 0.5, metalness: 0.85, roughness: 0.2 });
-
-const dHead = new THREE.Group();
-const dSnout = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 1.3), dragonHeadMat);
-const dHornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.75, 6), dragonGoldMat);
-dHornL.position.set(-0.35, 0.65, -0.2);
-dHornL.rotation.z = 0.25;
-const dHornR = dHornL.clone();
-dHornR.position.x = 0.35;
-dHornR.rotation.z = -0.25;
-const dEyeMat = new THREE.MeshBasicMaterial({ color: '#00f5d4' });
-const dEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), dEyeMat);
-dEyeL.position.set(-0.42, 0.2, 0.45);
-const dEyeR = dEyeL.clone();
-dEyeR.position.x = 0.42;
-dHead.add(dSnout, dHornL, dHornR, dEyeL, dEyeR);
-newYearDragonGroup.add(dHead);
-dragonSegments.push(dHead);
-
-const bodySegGeo = new THREE.SphereGeometry(0.55, 10, 10);
-for (let i = 1; i <= 14; i++) {
-  const seg = new THREE.Mesh(bodySegGeo, i % 2 === 0 ? dragonGoldMat : dragonHeadMat);
-  const sc = Math.max(0.32, 1.0 - i * 0.048);
-  seg.scale.setScalar(sc);
-  newYearDragonGroup.add(seg);
-  dragonSegments.push(seg);
-}
 let dragonNotified = false;
+let dragonLoaded = false;
+
+loader.load(
+  './dragon_chino_rojo.schematic.glb',
+  (gltf) => {
+    const dragon = gltf.scene;
+    const box = new THREE.Box3().setFromObject(dragon);
+    const sz = new THREE.Vector3();
+    const ctr = new THREE.Vector3();
+    box.getSize(sz);
+    box.getCenter(ctr);
+    const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+    const sc = 13.5 / maxDim;
+    dragon.scale.setScalar(sc);
+    dragon.position.copy(ctr).multiplyScalar(-sc);
+    newYearDragonGroup.add(dragon);
+    dragonLoaded = true;
+  },
+  undefined,
+  (err) => console.warn('No se pudo cargar dragon_chino_rojo.schematic.glb:', err)
+);
 
 function triggerSurpriseExplosion(pos, variation) {
   const hue = variation.hue;
@@ -2115,23 +2108,54 @@ function animate() {
     meowlRig.scale.set(1, 1, 1);
   }
 
-  // Animar hasta 50 Mini Meowls chikitos con cohete accesorio disparando cuetes infinitos al cielo!
-  offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.4 : 0.35);
-  const fireRateMult = isFiring ? 2.2 : 1.0;
+  // Animar hasta 50 Mini Meowls chikitos: REPOSO suave vs MODO START (baile sincronizado loco!)
+  offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.65 : 0.22);
+  const fireRateMult = isFiring ? 2.6 : 0.85;
+  const syncStep = Math.floor(elapsed / 3.0) % 4;
 
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (!slot.active) continue;
 
-    if (slot.vType === 'crazy') {
-      // Meowls locos: saltan más alto y giran descontrolados!
-      slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 11.0 + slot.phase)) * 0.95;
-      slot.wrap.rotation.y += dt * 9.5;
-      slot.wrap.rotation.z = Math.sin(elapsed * 13.0 + slot.phase) * 0.45;
+    if (isFiring) {
+      // MODO START: Coreografía loca sincronizada (completamente distinta al reposo!)
+      if (syncStep === 0) {
+        // Paso 1: Ola sincronizada gigante + giro rápido
+        slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 9.0 - i * 0.35)) * 1.15;
+        slot.wrap.rotation.y = elapsed * 8.0;
+        slot.wrap.rotation.z = Math.sin(elapsed * 9.0) * 0.35;
+        slot.wrap.rotation.x = 0;
+      } else if (syncStep === 1) {
+        // Paso 2: Tornado disco sincronizado
+        slot.wrap.position.y = slot.baseY + 0.5 + Math.sin(elapsed * 12.0) * 0.55;
+        slot.wrap.rotation.y += dt * 13.0;
+        slot.wrap.rotation.z = Math.cos(elapsed * 10.0) * 0.45;
+        slot.wrap.rotation.x = Math.sin(elapsed * 10.0) * 0.3;
+      } else if (syncStep === 2) {
+        // Paso 3: Salto explosivo al unísono con voltereta
+        const jump = Math.abs(Math.sin(elapsed * 6.5));
+        slot.wrap.position.y = slot.baseY + jump * 1.5;
+        slot.wrap.rotation.x = jump * Math.PI * 2;
+        slot.wrap.rotation.z = 0;
+      } else {
+        // Paso 4: Zig-zag loco sincronizado
+        slot.wrap.position.y = slot.baseY + Math.abs(Math.cos(elapsed * 11.0 + i * 0.5)) * 0.85;
+        slot.wrap.rotation.z = Math.sin(elapsed * 14.0) * 0.55;
+        slot.wrap.rotation.y = Math.sin(elapsed * 7.0) * 1.4;
+        slot.wrap.rotation.x = 0;
+      }
+      if (slot.vType === 'crazy') {
+        slot.wrap.scale.setScalar(1.0 + Math.sin(elapsed * 18.0) * 0.16);
+      } else {
+        slot.wrap.scale.setScalar(1.0);
+      }
     } else {
-      slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
-      slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+      // EN REPOSO: balanceo tranquilo y suave
+      slot.wrap.position.y = slot.baseY + Math.sin(elapsed * 1.8 + slot.phase) * 0.14;
+      slot.wrap.rotation.y = Math.sin(elapsed * 0.9 + slot.phase) * 0.35;
       slot.wrap.rotation.z = 0;
+      slot.wrap.rotation.x = 0;
+      slot.wrap.scale.setScalar(1.0);
     }
 
     const extraGiftBoost = 1 + Math.floor(getIslandRockets().length / 50) * 0.25;
@@ -2162,20 +2186,17 @@ function animate() {
     }
   }
 
-  // Animar Dragón 3D de Año Nuevo volando en el cielo (cuando tenés 10+ Meowls)
-  if (newYearDragonGroup.visible) {
-    const orbitR = 11.5;
-    for (let i = 0; i < dragonSegments.length; i++) {
-      const seg = dragonSegments[i];
-      const tSeg = elapsed * 0.75 - i * 0.14;
-      const x = Math.cos(tSeg) * orbitR;
-      const z = Math.sin(tSeg) * orbitR - 3.0;
-      const y = 7.2 + Math.sin(tSeg * 2.5 + i * 0.3) * 1.4;
-      seg.position.set(x, y, z);
-      if (i === 0) {
-        seg.rotation.y = -tSeg + Math.PI;
-      }
-    }
+  // Animar Dragón Chino Rojo 3D volando en el cielo (cuando tenés 10+ Meowls)
+  if (newYearDragonGroup.visible && dragonLoaded) {
+    const orbitR = 12.5;
+    const tD = elapsed * 0.55;
+    newYearDragonGroup.position.set(
+      Math.cos(tD) * orbitR,
+      7.8 + Math.sin(tD * 2.2) * 1.2,
+      Math.sin(tD) * orbitR - 3.5
+    );
+    newYearDragonGroup.rotation.y = -tD;
+    newYearDragonGroup.rotation.z = Math.sin(tD * 2.2) * 0.18;
   }
 
   // Embellecer mundo, estrellas y aura según la popularidad / cantidad de cohetes recibidos
