@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
-  <link rel="stylesheet" href="style.css?v=59" />
+  <link rel="stylesheet" href="style.css?v=60" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -38,7 +38,7 @@
       <img src="./meowl-sprite.png" alt="Meowl" class="brand-meowl-logo" />
       <div>
         <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO!</h1>
-        <p class="brand-sub">Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027</p>
+        <p class="brand-sub">Recibe regalos y eleva tu Aura 2027</p>
       </div>
     </div>
     <div class="header-actions">
@@ -65,19 +65,15 @@
       <strong id="hud-code">Invitado (Sin Meowl)</strong>
     </div>
     <div class="hud-chip" id="hud-aura-chip" style="display: none;">
-      <span class="chip-kicker">💖 AURA</span>
+      <span class="chip-kicker">💗 CIELO AURA DE MEOWL</span>
       <strong id="hud-aura">Nv.1 · 0</strong>
     </div>
     <div class="hud-chip" id="hud-offerings-chip" style="display: none;">
-      <span class="chip-kicker">🎁 REGALOS DE FIN DE AÑO</span>
-      <strong id="hud-offerings">🎀 0</strong>
-    </div>
-    <div class="hud-chip magic-chip" id="hud-tier-chip" style="display: none;">
-      <span class="chip-kicker">🌈 CIELO DE MEOWL</span>
-      <strong id="hud-tier">🌸 Nuevo · Cielo Dulce</strong>
+      <span class="chip-kicker">💗 REGALOS DE FIN DE AÑO</span>
+      <strong id="hud-offerings">💕 0</strong>
     </div>
     <div class="hud-chip acc-owner-chip" id="owner-acc-bar" style="display: none;">
-      <span class="chip-kicker">✨ ACCESORIO (SOLO 1)</span>
+      <span class="chip-kicker">💗 ACCESORIO</span>
       <div class="acc-switch-row">
         <button class="acc-opt-btn active" data-acc="gun">🔫</button>
         <button class="acc-opt-btn" data-acc="violin">🎻</button>
@@ -100,21 +96,26 @@
   <!-- Toast de Regalos de Fin de Año y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Panel de Regalos de Fin de Año (estética Ticket Dorado) -->
+  <!-- Botón Corazón Flotante para abrir el Panel de Regalos -->
+  <button id="gift-fab" class="gift-fab" title="Abrir ventana de regalos" aria-label="Abrir regalos">
+    <span>💗</span>
+  </button>
+
+  <!-- Panel de Regalos (oculto por defecto; se abre desde el corazón flotante) -->
   <div id="visitor-bar" class="visitor-bar">
     <div class="visitor-header">
       <div class="visitor-info">
-        <strong id="visitor-title">🎫 Regalo de Fin de Año 2027</strong>
-        <span>🎆 Suma regalos de Año Nuevo para elevar tu Aura y tu Cielo Meowl ✨</span>
+        <strong id="visitor-title">💗 Regalo de Fin de Año 2027</strong>
+        <span>💕 Suma regalos y eleva tu Aura</span>
       </div>
-      <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
+      <button id="toggle-gift-panel" class="minimize-btn" title="Cerrar">×</button>
     </div>
     <div id="visitor-body" class="visitor-body">
-      <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="🐱 Nombre del Meowl regalo (obligatorio)..." required />
-      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="🎆 Dedicatoria de Año Nuevo 2027..." required />
+      <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
+      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria de Año Nuevo 2027..." required />
       <div class="visitor-actions">
-        <button id="send-offering-btn" class="offering-btn">🎫 Enviar Regalo</button>
-        <button id="create-mine-btn" class="mine-btn">🔑 Mi Cuenta</button>
+        <button id="send-offering-btn" class="offering-btn">💗 Enviar Regalo</button>
+        <button id="create-mine-btn" class="mine-btn">Mi Cuenta</button>
       </div>
     </div>
   </div>
@@ -172,7 +173,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=59"></script>
+  <script type="module" src="app.js?v=60"></script>
 </body>
 
 </html>
