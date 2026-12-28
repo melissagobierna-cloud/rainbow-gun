@@ -20,6 +20,9 @@ const hudCodeEl = document.getElementById('hud-code');
 const hudAuraEl = document.getElementById('hud-aura');
 const hudOfferingsEl = document.getElementById('hud-offerings');
 const hudTierEl = document.getElementById('hud-tier');
+const hudAuraChip = document.getElementById('hud-aura-chip');
+const hudOfferingsChip = document.getElementById('hud-offerings-chip');
+const hudTierChip = document.getElementById('hud-tier-chip');
 const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
@@ -27,8 +30,12 @@ const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
 const viralModal = document.getElementById('viral-modal');
 const closeViralModal = document.getElementById('close-viral-modal');
-const customCodeInput = document.getElementById('custom-code-input');
-const saveCodeBtn = document.getElementById('save-code-btn');
+const authView = document.getElementById('auth-view');
+const accountView = document.getElementById('account-view');
+const authUserInput = document.getElementById('auth-user');
+const authPassInput = document.getElementById('auth-pass');
+const authSubmitBtn = document.getElementById('auth-submit-btn');
+const logoutBtn = document.getElementById('logout-btn');
 const cardCodeEl = document.getElementById('card-code');
 const cardAuraEl = document.getElementById('card-aura');
 const cardOfferingsEl = document.getElementById('card-offerings');
@@ -37,42 +44,29 @@ const cardGreetEl = document.getElementById('card-greet');
 const shareUrlPreview = document.getElementById('share-url-preview');
 const copyViralBtn = document.getElementById('copy-viral-btn');
 
-// ---------- Tu Propio Meowl: Código, Ofrendas y Magia del Mundo ----------
-const MEOWL_STORE_KEY = 'meowl_propio_v1';
-function loadMeowlState() {
-  try {
-    return JSON.parse(localStorage.getItem(MEOWL_STORE_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-const savedMeowl = loadMeowlState();
+// ---------- Sesión Secreta en Memoria (NO se crea Meowl ni se guarda en el navegador) ----------
 const urlParams = new URLSearchParams(window.location.search);
 const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
-const incomingOffering = urlParams.get('ofrenda');
+let pendingUrlGift = urlParams.get('ofrenda');
 
-const OFFERING_CATALOG = [
-  { id: 'cuete', label: '🧨 Cuete Arcoíris', hue: 0.92, aura: 120 },
-  { id: 'dorado', label: '🎆 Fuego Dorado 2027', hue: 0.13, aura: 180 },
-  { id: 'regalo', label: '🎁 Regalo Mágico', hue: 0.52, aura: 150 },
-  { id: 'estrella', label: '🌟 Estrella Fugaz', hue: 0.78, aura: 160 },
-  { id: 'corazon', label: '💖 Corazón Neón', hue: 0.86, aura: 140 },
+const ROCKET_TYPES = [
+  { id: 'red', label: '🧨 Cuete Rojo', model: 'red', hue: 0.96, aura: 150, color: '#ff3b5c' },
+  { id: 'v2', label: '🚀 Cohete V2 Super Poderes', model: 'v2', hue: 0.56, aura: 300, color: '#00f5d4' },
+  { id: 'gold', label: '✨ Cohete Super Gold', model: 'v2', hue: 0.13, aura: 450, color: '#ffd700' },
+  { id: 'bright', label: '💎 Cohete Super Brillante', model: 'red', hue: 0.78, aura: 380, color: '#7ce8ff' },
+  { id: 'meowl', label: '🐱 Cohete con Meowl', model: 'v2', hue: 0.88, aura: 500, color: '#ff5ec4' },
 ];
 
-const meowlState = {
-  code: savedMeowl.code || `MEOWL-${Math.floor(1000 + Math.random() * 8999)}`,
-  aura: Number(savedMeowl.aura) || 0,
-  offeringsTotal: Number(savedMeowl.offeringsTotal) || 0,
-  pendingOfferings: Number(savedMeowl.pendingOfferings) || 0,
-  greet: savedMeowl.greet || '🎆 ¡Feliz 2027! Dejame un cuete de ofrenda 🧨✨',
-};
+// La cuenta solo vive en RAM mientras la sesión está abierta con usuario + contraseña secreta
+let activeAccount = null;
 
-function saveMeowlState() {
-  try {
-    localStorage.setItem(MEOWL_STORE_KEY, JSON.stringify(meowlState));
-  } catch {
-    // ignore
+async function hashSecret(user, pass) {
+  const raw = `${user}:${pass}`;
+  if (window.crypto && window.crypto.subtle) {
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
   }
+  return btoa(raw);
 }
 
 function getMagicTier(count) {
@@ -91,22 +85,39 @@ function showSkyToast(msg) {
   skyToastEl.textContent = msg;
   skyToastEl.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 3400);
+  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 3600);
 }
 
 function updateMeowlHUD() {
-  const tier = getMagicTier(meowlState.offeringsTotal);
-  const auraLv = getAuraLevel(meowlState.aura);
-  hudCodeEl.textContent = meowlState.code;
-  hudAuraEl.textContent = `Nv.${auraLv} · ${meowlState.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `🧨 ${meowlState.offeringsTotal}${meowlState.pendingOfferings > 0 ? ` (${meowlState.pendingOfferings} listos!)` : ''}`;
+  if (!activeAccount) {
+    hudCodeEl.textContent = 'Invitado (Sin Meowl)';
+    hudAuraChip.style.display = 'none';
+    hudOfferingsChip.style.display = 'none';
+    hudTierChip.style.display = 'none';
+    authView.style.display = 'flex';
+    accountView.style.display = 'none';
+    return;
+  }
+
+  authView.style.display = 'none';
+  accountView.style.display = 'flex';
+  hudAuraChip.style.display = 'flex';
+  hudOfferingsChip.style.display = 'flex';
+  hudTierChip.style.display = 'flex';
+
+  const tier = getMagicTier(activeAccount.offeringsTotal);
+  const auraLv = getAuraLevel(activeAccount.aura);
+  hudCodeEl.textContent = activeAccount.user;
+  hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
+  hudOfferingsEl.textContent = `🚀 ${activeAccount.offeringsTotal}${
+    activeAccount.pendingRockets.length > 0 ? ` (${activeAccount.pendingRockets.length} listos!)` : ''
+  }`;
   hudTierEl.textContent = tier.name;
 
-  cardCodeEl.textContent = meowlState.code;
-  cardAuraEl.textContent = `Nv.${auraLv} (${meowlState.aura})`;
-  cardOfferingsEl.textContent = `🧨 ${meowlState.offeringsTotal}`;
+  cardCodeEl.textContent = activeAccount.user;
+  cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
+  cardOfferingsEl.textContent = `🚀 ${activeAccount.offeringsTotal}`;
   cardTierEl.textContent = tier.name;
-  cardGreetEl.textContent = meowlState.greet;
 }
 
 // ---------- State ----------
@@ -586,32 +597,49 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Ofrendas 3D (Cuetes & Regalos orbitando que explotan al girar!) ----------
+// ---------- Cohetes 3D Reales (firework_red_rocket.glb & v2_rocket.glb) ----------
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
-const orbitingOfferings = [];
-const boxGeo = new THREE.BoxGeometry(0.48, 0.48, 0.48);
-const rocketGeo = new THREE.ConeGeometry(0.22, 0.68, 8);
-for (let i = 0; i < 8; i++) {
-  const isRocket = i % 2 === 0;
-  const col = new THREE.Color().setHSL((i * 0.14) % 1, 0.95, 0.6);
-  const mat = new THREE.MeshStandardMaterial({
-    color: col,
-    emissive: col,
-    emissiveIntensity: 0.45,
-    metalness: 0.4,
-    roughness: 0.3,
-  });
-  const mesh = new THREE.Mesh(isRocket ? rocketGeo : boxGeo, mat);
-  mesh.visible = false;
-  offerings3DGroup.add(mesh);
-  orbitingOfferings.push({ mesh, angle: (i / 8) * Math.PI * 2, radius: 3.1 + (i % 2) * 0.6, phase: i * 0.9 });
-}
+const rocketTemplates = { red: null, v2: null, meowl: null };
+const launchingRockets = [];
 
 function syncOrbitingOfferings() {
-  const showCount = Math.min(orbitingOfferings.length, meowlState.pendingOfferings);
-  for (let i = 0; i < orbitingOfferings.length; i++) {
-    orbitingOfferings[i].mesh.visible = i < showCount;
+  while (offerings3DGroup.children.length > 0) {
+    offerings3DGroup.remove(offerings3DGroup.children[0]);
+  }
+  if (!activeAccount || activeAccount.pendingRockets.length === 0) return;
+
+  const list = activeAccount.pendingRockets.slice(0, 8);
+  for (let i = 0; i < list.length; i++) {
+    const rType = ROCKET_TYPES.find((r) => r.id === list[i]) || ROCKET_TYPES[0];
+    const tpl = rocketTemplates[rType.model] || rocketTemplates.red || rocketTemplates.v2;
+    if (!tpl) continue;
+
+    const rocket = tpl.clone();
+    if (rType.id === 'gold' || rType.id === 'bright') {
+      const tint = new THREE.Color(rType.color);
+      rocket.traverse((c) => {
+        if (c.isMesh && c.material) {
+          c.material = c.material.clone();
+          c.material.emissive = tint;
+          c.material.emissiveIntensity = rType.id === 'bright' ? 1.1 : 0.65;
+          if (rType.id === 'gold') c.material.metalness = 0.85;
+        }
+      });
+    }
+    if (rType.id === 'meowl' && rocketTemplates.meowl) {
+      const mini = rocketTemplates.meowl.clone();
+      mini.scale.multiplyScalar(0.18);
+      mini.position.set(0, 0.75, 0);
+      rocket.add(mini);
+    }
+
+    const ang = (i / Math.max(1, list.length)) * Math.PI * 2;
+    const rad = 3.2 + (i % 2) * 0.65;
+    rocket.position.set(Math.cos(ang) * rad, 0.8 + (i % 2) * 0.5, Math.sin(ang) * rad);
+    rocket.userData.phase = i * 0.9;
+    rocket.userData.baseY = rocket.position.y;
+    offerings3DGroup.add(rocket);
   }
 }
 
@@ -1089,6 +1117,8 @@ loader.load(
     });
 
     meowlSpinGroup.add(model);
+    rocketTemplates.meowl = model;
+    syncOrbitingOfferings();
 
     // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
     for (let i = 0; i < 10; i++) {
@@ -1185,6 +1215,33 @@ loader.load(
   }
 );
 
+// Load 3D Rocket Models (firework_red_rocket.glb & v2_rocket.glb)
+function loadRocketTemplate(url, key, targetHeight) {
+  loader.load(
+    url,
+    (gltf) => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = new THREE.Vector3();
+      const ctr = new THREE.Vector3();
+      box.getSize(sz);
+      box.getCenter(ctr);
+      const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+      const sc = targetHeight / maxDim;
+      m.scale.setScalar(sc);
+      m.position.copy(ctr).multiplyScalar(-sc);
+      const wrap = new THREE.Group();
+      wrap.add(m);
+      rocketTemplates[key] = wrap;
+      syncOrbitingOfferings();
+    },
+    undefined,
+    (err) => console.warn(`No se pudo cargar ${url}:`, err)
+  );
+}
+loadRocketTemplate('./firework_red_rocket.glb', 'red', 1.45);
+loadRocketTemplate('./v2_rocket.glb', 'v2', 1.65);
+
 // ---------- Web Audio Sparkle & Beat Synth ----------
 function ensureAudio() {
   if (!audioCtx) {
@@ -1244,9 +1301,10 @@ function fireShot(multiplier = 1) {
   updateMuzzleTransform();
 
   shotCount++;
-  meowlState.aura += Math.round((15 + meowlState.offeringsTotal * 3) * (multiplier > 1 ? 2 : 1));
-  saveMeowlState();
-  updateMeowlHUD();
+  if (activeAccount) {
+    activeAccount.aura += Math.round((15 + activeAccount.offeringsTotal * 3) * (multiplier > 1 ? 2 : 1));
+    updateMeowlHUD();
+  }
   // Cada 100 disparos: efecto 67 + aumenta rapidez del aura + modo loco!
   if (shotCount % 100 === 0) {
     auraSpeedMultiplier = Math.min(4.0, auraSpeedMultiplier + 0.6);
@@ -1402,14 +1460,16 @@ themeBtn.addEventListener('click', () => {
   applySkyMode();
 });
 
-// ---------- Modal Viral, Código Propio & Ofrendas ----------
+// ---------- Modal Auth Secreto (Usuario + Contraseña) & Cohetes sin cuenta ----------
 function getMyShareUrl() {
-  return `${window.location.origin}${window.location.pathname}?code=${meowlState.code}`;
+  if (!activeAccount) return window.location.origin + window.location.pathname;
+  return `${window.location.origin}${window.location.pathname}?code=${activeAccount.user}`;
 }
 
 function openViralModal() {
-  customCodeInput.value = meowlState.code;
-  shareUrlPreview.textContent = getMyShareUrl();
+  if (activeAccount) {
+    shareUrlPreview.textContent = getMyShareUrl();
+  }
   updateMeowlHUD();
   viralModal.classList.add('open');
 }
@@ -1421,82 +1481,108 @@ viralModal.addEventListener('click', (e) => {
   if (e.target === viralModal) viralModal.classList.remove('open');
 });
 
-saveCodeBtn.addEventListener('click', () => {
-  const clean = customCodeInput.value.toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
-  if (clean) {
-    meowlState.code = clean;
-    saveMeowlState();
-    shareUrlPreview.textContent = getMyShareUrl();
-    updateMeowlHUD();
-    showSkyToast(`✨ ¡Código actualizado a ${clean}!`);
+authSubmitBtn.addEventListener('click', async () => {
+  const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
+  const pass = authPassInput.value;
+  if (!user || pass.length < 3) {
+    showSkyToast('🔐 Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres)');
+    return;
   }
+  const passHash = await hashSecret(user, pass);
+  activeAccount = {
+    user,
+    passHash,
+    aura: 0,
+    offeringsTotal: 0,
+    pendingRockets: [],
+  };
+  authPassInput.value = '';
+
+  // Si entró con un cohete en el link para su usuario, acreditarlo al loguearse!
+  if (pendingUrlGift && (!visitedCode || visitedCode === user)) {
+    const rType = ROCKET_TYPES.find((r) => r.id === pendingUrlGift) || ROCKET_TYPES[0];
+    activeAccount.offeringsTotal += 1;
+    activeAccount.pendingRockets.push(rType.id);
+    activeAccount.aura += rType.aura;
+    pendingUrlGift = null;
+    showSkyToast(`🚀 ¡Recibiste ${rType.label} en tu Meowl! Giralo para lanzarlo`);
+  } else {
+    showSkyToast(`🐱 ¡Bienvenido ${user}! Ya podés recibir cohetes con superpoderes`);
+  }
+
+  shareUrlPreview.textContent = getMyShareUrl();
+  syncOrbitingOfferings();
+  updateMeowlHUD();
 });
 
-document.querySelectorAll('.greet-chip[data-greet]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    meowlState.greet = btn.dataset.greet;
-    saveMeowlState();
-    updateMeowlHUD();
-  });
+logoutBtn.addEventListener('click', () => {
+  activeAccount = null;
+  syncOrbitingOfferings();
+  updateMeowlHUD();
+  showSkyToast('🚪 Sesión cerrada. Ningún dato quedó guardado en el navegador');
 });
 
 copyViralBtn.addEventListener('click', async () => {
+  if (!activeAccount) return;
   const url = getMyShareUrl();
-  const viralText = `${meowlState.greet}\n🐱 Mi Meowl (${meowlState.code}) ya tiene ${meowlState.offeringsTotal} cuetes!\nDejame una ofrenda acá 👉 ${url}`;
+  const viralText = `🎆 ¡Feliz 2027! Mandale un cohete con superpoderes a mi Meowl (${activeAccount.user}) 🚀✨\nNo necesitás cuenta 👉 ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = '✅ ¡Mensaje y link copiados! Pegalo en tus redes';
-    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link + Mensaje para Redes'), 2200);
+    copyViralBtn.textContent = '✅ ¡Link copiado para compartir!';
+    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link para recibir Cohetes'), 2200);
   } catch {
     showSkyToast('📋 Copiá el link de arriba para compartir');
   }
 });
 
-// Canjear ofrenda entrante (?ofrenda=...)
-if (incomingOffering) {
-  const found = OFFERING_CATALOG.find((o) => o.id === incomingOffering) || OFFERING_CATALOG[0];
-  meowlState.offeringsTotal += 1;
-  meowlState.pendingOfferings += 1;
-  meowlState.aura += found.aura;
-  saveMeowlState();
-  showSkyToast(`🎁 ¡Recibiste ${found.label}! Girá a tu Meowl para hacerlo explotar`);
+// Si entró con ?ofrenda=... sin iniciar sesión, avisar que necesita su contraseña secreta para recibirlo
+if (pendingUrlGift) {
+  showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu cohete');
 }
 
-// Visitante por link (?code=FRIEND)
-if (visitedCode && visitedCode !== meowlState.code) {
-  visitorTitleEl.textContent = `Visitando el Meowl de ${visitedCode}`;
+// Cualquier persona (sin tener Meowl) puede dejar un cohete aleatorio al usuario visitado (o probar lanzar uno)
+if (visitedCode) {
+  visitorTitleEl.textContent = `Meowl de ${visitedCode}`;
   visitorBar.style.display = 'flex';
+} else {
+  visitorTitleEl.textContent = '¿Querés regalar un cohete?';
+  visitorBar.style.display = 'flex';
+}
 
-  sendOfferingBtn.addEventListener('click', async () => {
-    const pick = OFFERING_CATALOG[Math.floor(Math.random() * OFFERING_CATALOG.length)];
-    const giftLink = `${window.location.origin}${window.location.pathname}?code=${visitedCode}&ofrenda=${pick.id}`;
-    // Celebración visual en pantalla
-    spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), pick.hue);
-    spawnShockRing(pick.hue);
-    ensureAudio();
-    playPrizeFanfare();
+sendOfferingBtn.addEventListener('click', async () => {
+  const pick = ROCKET_TYPES[Math.floor(Math.random() * ROCKET_TYPES.length)];
+  const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
+  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${pick.id}`;
 
-    // También premiar el cielo actual con +1 ofrenda mágica
-    meowlState.offeringsTotal += 1;
-    meowlState.pendingOfferings += 1;
-    meowlState.aura += pick.aura;
-    saveMeowlState();
+  ensureAudio();
+  playPrizeFanfare();
+  spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), pick.hue);
+  spawnShockRing(pick.hue);
+
+  if (pick.id === 'meowl') {
+    triggerFallingMeowls();
+  }
+
+  // Si el dueño ya está logueado con su contraseña secreta en esta sesión, lo recibe directo
+  if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
+    activeAccount.offeringsTotal += 1;
+    activeAccount.pendingRockets.push(pick.id);
+    activeAccount.aura += pick.aura;
     syncOrbitingOfferings();
     updateMeowlHUD();
+    showSkyToast(`🚀 ¡Recibiste ${pick.label}! Girá a tu Meowl para lanzarlo`);
+    return;
+  }
 
-    try {
-      await navigator.clipboard.writeText(`🎆 ¡Te dejé un ${pick.label} de ofrenda para tu Meowl (${visitedCode})!\nAbrilo acá 👉 ${giftLink}`);
-      showSkyToast(`🧨 ¡Enviaste ${pick.label}! Link de ofrenda copiado para mandárselo`);
-    } catch {
-      showSkyToast(`🧨 ¡Ofrenda ${pick.label} activada para ${visitedCode}!`);
-    }
-  });
+  try {
+    await navigator.clipboard.writeText(`🚀 ¡Te mandé un ${pick.label} para tu Meowl (${targetUser})!\nAbrilo con tu clave 👉 ${giftLink}`);
+    showSkyToast(`🚀 ¡Lanzaste ${pick.label}! Link copiado para mandárselo a ${targetUser}`);
+  } catch {
+    showSkyToast(`🚀 ¡Lanzaste ${pick.label} para ${targetUser}!`);
+  }
+});
 
-  createMineBtn.addEventListener('click', () => {
-    visitorBar.style.display = 'none';
-    openViralModal();
-  });
-}
+createMineBtn.addEventListener('click', openViralModal);
 
 syncOrbitingOfferings();
 updateMeowlHUD();
@@ -1693,37 +1779,44 @@ function animate() {
     meowlRig.scale.set(1, 1, 1);
   }
 
-  // Animar ofrendas 3D (cuetes & regalos) que explotan cuando Meowl gira!
+  // Animar cohetes 3D reales orbitando y explotando con superpoderes al girar!
   offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.8 : 0.45);
-  for (const ob of orbitingOfferings) {
-    if (!ob.mesh.visible) continue;
-    ob.mesh.position.set(
-      Math.cos(ob.angle) * ob.radius,
-      1.0 + Math.sin(elapsed * 3.0 + ob.phase) * 0.45,
-      Math.sin(ob.angle) * ob.radius
-    );
-    ob.mesh.rotation.y = elapsed * 2.4;
-    ob.mesh.rotation.x = Math.sin(elapsed * 2.0 + ob.phase) * 0.3;
+  for (const rocket of offerings3DGroup.children) {
+    rocket.position.y = rocket.userData.baseY + Math.sin(elapsed * 3.0 + rocket.userData.phase) * 0.35;
+    rocket.rotation.y = elapsed * 2.0;
   }
 
-  if ((isFiring || turboSpin > 0.5) && meowlState.pendingOfferings > 0) {
+  if (activeAccount && (isFiring || turboSpin > 0.5) && activeAccount.pendingRockets.length > 0) {
     offeringExplodeCooldown -= dt;
     if (offeringExplodeCooldown <= 0) {
-      offeringExplodeCooldown = 0.95;
-      meowlState.pendingOfferings -= 1;
-      meowlState.aura += 250;
-      saveMeowlState();
+      offeringExplodeCooldown = 1.05;
+      const rId = activeAccount.pendingRockets.shift();
+      const rType = ROCKET_TYPES.find((r) => r.id === rId) || ROCKET_TYPES[0];
+      activeAccount.aura += rType.aura;
       syncOrbitingOfferings();
       updateMeowlHUD();
-      const fxPos = new THREE.Vector3((Math.random() - 0.5) * 8, 3.2 + Math.random() * 4.5, (Math.random() - 0.5) * 5);
-      spawnSkyFirework(fxPos, Math.random());
-      spawnShockRing(Math.random());
+
+      const fxPos = new THREE.Vector3((Math.random() - 0.5) * 7, 4.5 + Math.random() * 4.0, (Math.random() - 0.5) * 4);
+      spawnSkyFirework(fxPos, rType.hue);
+      spawnShockRing(rType.hue);
       playPrizeFanfare();
+
+      if (rType.id === 'v2') {
+        turboSpin = 10.0;
+        for (let k = 0; k < 3; k++) spawnSkyFirework(fxPos.clone().add(new THREE.Vector3((k - 1) * 2.5, 1, 0)), (rType.hue + k * 0.2) % 1);
+      } else if (rType.id === 'bright') {
+        skyPulse = 1.0;
+        spawnShockRing((rType.hue + 0.5) % 1);
+      } else if (rType.id === 'meowl') {
+        triggerFallingMeowls();
+      }
+      showSkyToast(`💥 ¡Explotó ${rType.label}! +${rType.aura} Aura`);
     }
   }
 
-  // Embellecer mundo y aura de Meowl según cantidad de cuetes/regalos recibidos
-  const tier = getMagicTier(meowlState.offeringsTotal);
+  // Embellecer mundo y aura según los cohetes recibidos por tu Meowl
+  const totalOff = activeAccount ? activeAccount.offeringsTotal : 0;
+  const tier = getMagicTier(totalOff);
   const orbVisibleCount = tier.level === 1 ? 0 : tier.level === 2 ? 4 : tier.level === 3 ? 9 : 14;
   magicOrbsGroup.rotation.y = elapsed * 0.18;
   for (let i = 0; i < magicOrbs.length; i++) {
