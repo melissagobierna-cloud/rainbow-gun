@@ -38,6 +38,9 @@ const visitorTitleEl = document.getElementById('visitor-title');
 const giftNameInput = document.getElementById('gift-name-input');
 const giftMsgInput = document.getElementById('gift-msg-input');
 const photoBtn = document.getElementById('photo-btn');
+const debugGiftPanel = document.getElementById('debug-gift-panel');
+const debugGiftSlider = document.getElementById('debug-gift-slider');
+const debugGiftVal = document.getElementById('debug-gift-val');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
@@ -1050,6 +1053,19 @@ function syncFlyingMeowlGifs(totalGifts) {
       });
     }
     activeSpaceGifCount = desiredGif;
+  }
+
+  let pngIdx = 0;
+  let gifIdx = 0;
+  for (let i = 0; i < spaceGifSprites.length; i++) {
+    const item = spaceGifSprites[i];
+    if (item.isPng) {
+      item.sprite.visible = pngIdx < desiredPng;
+      pngIdx++;
+    } else {
+      item.sprite.visible = gifIdx < desiredGif;
+      gifIdx++;
+    }
   }
 }
 
@@ -2241,6 +2257,46 @@ function takeFramedPhoto() {
 }
 
 if (photoBtn) photoBtn.addEventListener('click', takeFramedPhoto);
+
+// ---------- Slider de cantidad de regalos (Tecla P) ----------
+function setGiftCountTo(targetCount) {
+  const n = Math.max(0, Math.min(1000, parseInt(targetCount, 10) || 0));
+  const list = getIslandRockets();
+  while (list.length < n) {
+    list.push(createRandomRocketData(`Regalo #${list.length + 1} · ¡Feliz Año Nuevo 2027!`, (list.length + 1) * 7919, `Meowl ${list.length + 1}`));
+  }
+  if (list.length > n) {
+    list.length = n;
+  }
+  if (activeAccount) {
+    activeAccount.offeringsTotal = n;
+    updateMeowlHUD();
+  }
+  if (debugGiftVal) debugGiftVal.textContent = String(n);
+  if (debugGiftSlider) debugGiftSlider.value = String(n);
+  syncOrbitingOfferings();
+}
+
+window.addEventListener('keydown', (e) => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.key === 'p' || e.key === 'P') {
+    if (!debugGiftPanel) return;
+    const isOpen = debugGiftPanel.classList.toggle('open');
+    debugGiftPanel.setAttribute('aria-hidden', String(!isOpen));
+    if (isOpen) {
+      const current = getIslandRockets().length;
+      if (debugGiftSlider) debugGiftSlider.value = String(current);
+      if (debugGiftVal) debugGiftVal.textContent = String(current);
+    }
+  }
+});
+
+if (debugGiftSlider) {
+  debugGiftSlider.addEventListener('input', (e) => {
+    setGiftCountTo(e.target.value);
+  });
+}
 
 sendOfferingBtn.addEventListener('click', async () => {
   const giftName = giftNameInput ? giftNameInput.value.trim() : '';
