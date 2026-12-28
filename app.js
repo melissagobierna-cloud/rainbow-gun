@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// ---------- Error Guard para pantalla de carga ----------
+window.addEventListener('error', (ev) => {
+  const lp = document.getElementById('loading-percent');
+  if (lp && lp.textContent === '0%') {
+    lp.textContent = `Error: ${ev.message || 'al iniciar'}`;
+  }
+});
+
 // ---------- DOM Elements ----------
 const canvas = document.getElementById('scene');
 const loadingOverlay = document.getElementById('loading-overlay');
@@ -1362,11 +1370,8 @@ loader.load(
     updateLoadingUI();
   },
   (xhr) => {
-    if (xhr.lengthComputable && xhr.total > 0) {
-      loadProgress.meowl = Math.min(0.99, xhr.loaded / xhr.total);
-    } else {
-      loadProgress.meowl = 0.5;
-    }
+    const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
+    loadProgress.meowl = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
     updateLoadingUI();
   },
   (err) => {
@@ -1422,11 +1427,8 @@ loader.load(
     updateLoadingUI();
   },
   (xhr) => {
-    if (xhr.lengthComputable && xhr.total > 0) {
-      loadProgress.gun = Math.min(0.99, xhr.loaded / xhr.total);
-    } else {
-      loadProgress.gun = 0.5;
-    }
+    const totalBytes = xhr.total > 0 ? xhr.total : 11465808;
+    loadProgress.gun = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
     updateLoadingUI();
   },
   (err) => {
