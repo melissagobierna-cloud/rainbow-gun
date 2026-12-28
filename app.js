@@ -649,22 +649,25 @@ const miniMeowlPool = [];
 const flyingRocketPool = [];
 let nextFlyingIdx = 0;
 
-// Pre-crear 20 pares de materiales compartidos para rendir a 60 FPS incluso con 50 Meowls
+// Pre-crear 20 materiales de moño/aura compartidos + conservar textura original en Meowl y Cohete!
+const bowGeoLoop = new THREE.TorusGeometry(0.14, 0.04, 6, 14);
+const bowGeoKnot = new THREE.SphereGeometry(0.08, 8, 8);
 const variationMats = MEOWL_VARIATIONS.map((v) => ({
-  meowl: new THREE.MeshStandardMaterial({
-    color: v.mCol,
-    emissive: v.mCol,
-    emissiveIntensity: v.em * 0.45,
-    metalness: v.metal,
-    roughness: v.metal > 0.7 ? 0.2 : 0.45,
-  }),
-  rocket: new THREE.MeshStandardMaterial({
+  bow: new THREE.MeshStandardMaterial({
     color: v.rCol,
     emissive: v.rCol,
-    emissiveIntensity: v.em * 0.65,
-    metalness: 0.45,
-    roughness: 0.3,
+    emissiveIntensity: 0.55,
+    metalness: 0.5,
+    roughness: 0.25,
   }),
+  rocketGlow: new THREE.MeshStandardMaterial({
+    color: v.rCol,
+    emissive: v.rCol,
+    emissiveIntensity: 0.65,
+  }),
+  tint: new THREE.Color(v.mCol),
+  metal: v.metal,
+  em: v.em,
 }));
 
 function buildMiniMeowlSlot(idx) {
@@ -678,9 +681,24 @@ function buildMiniMeowlSlot(idx) {
   const rad = 3.1 + ring * 1.45;
   wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
 
+  // Moño de regalo 3D arriba del mini Meowl para que se vea como un regalo!
+  const bowGroup = new THREE.Group();
+  bowGroup.position.set(0, 0.92, 0);
+  const matBow = variationMats[idx % 20].bow;
+  const loopL = new THREE.Mesh(bowGeoLoop, matBow);
+  loopL.position.set(-0.12, 0.04, 0);
+  loopL.rotation.set(0.3, 0, 0.45);
+  const loopR = new THREE.Mesh(bowGeoLoop, matBow);
+  loopR.position.set(0.12, 0.04, 0);
+  loopR.rotation.set(0.3, 0, -0.45);
+  const knot = new THREE.Mesh(bowGeoKnot, matBow);
+  bowGroup.add(loopL, loopR, knot);
+  wrap.add(bowGroup);
+
   offerings3DGroup.add(wrap);
   return {
     wrap,
+    bowGroup,
     baseY: wrap.position.y,
     phase: idx * 0.53,
     varIdx: idx % 20,
@@ -700,15 +718,22 @@ function hydrateMiniMeowlPool() {
     const slot = miniMeowlPool[i];
     if (rocketTemplates.meowl && !slot.meowlNode) {
       const m = rocketTemplates.meowl.clone();
-      m.scale.multiplyScalar(0.27);
+      m.scale.multiplyScalar(0.3);
+      // Clonar materiales propios para conservar la textura original y poder teñir variaciones (ej. Oro)
+      m.traverse((c) => {
+        if (c.isMesh && c.material) {
+          c.material = c.material.clone();
+        }
+      });
       slot.wrap.add(m);
       slot.meowlNode = m;
     }
     if (rocketTemplates.red && !slot.rocketNode) {
       const r = rocketTemplates.red.clone();
-      r.scale.multiplyScalar(0.58);
-      r.position.set(0.38, 0.25, -0.2);
-      r.rotation.z = -0.28;
+      // Pegado al cuerpo/espalda del mini Meowl y conservando su textura original de cohete!
+      r.scale.multiplyScalar(1.05);
+      r.position.set(0.28, 0.25, -0.14);
+      r.rotation.set(0.1, 0, -0.22);
       slot.wrap.add(r);
       slot.rocketNode = r;
     }
@@ -717,17 +742,22 @@ function hydrateMiniMeowlPool() {
 }
 
 function applyVariationMaterial(slot) {
-  const mats = variationMats[slot.varIdx % 20];
+  const vInfo = variationMats[slot.varIdx % 20];
+  slot.bowGroup.children.forEach((c) => {
+    c.material = vInfo.bow;
+  });
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
-      if (c.isMesh) c.material = mats.meowl;
+      if (c.isMesh && c.material) {
+        // Conservar textura original (map) y aplicar tinte suave o dorado
+        c.material.color.set('#ffffff').lerp(vInfo.tint, slot.varIdx === 0 || slot.varIdx === 16 ? 0.65 : 0.35);
+        c.material.emissive.copy(vInfo.tint);
+        c.material.emissiveIntensity = vInfo.em * 0.22;
+        c.material.metalness = vInfo.metal * 0.55;
+      }
     });
   }
-  if (slot.rocketNode) {
-    slot.rocketNode.traverse((c) => {
-      if (c.isMesh) c.material = mats.rocket;
-    });
-  }
+  // El cohete conserva 100% su textura original para que se entienda que es un cohete!
 }
 
 function buildFlyingRocketPool() {
@@ -741,8 +771,8 @@ function buildFlyingRocketPool() {
   for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
     const mesh = rocketTemplates.red
       ? rocketTemplates.red.clone()
-      : new THREE.Mesh(fallbackGeo, variationMats[i % 20].rocket);
-    if (rocketTemplates.red) mesh.scale.multiplyScalar(0.65);
+      : new THREE.Mesh(fallbackGeo, variationMats[i % 20].rocketGlow);
+    if (rocketTemplates.red) mesh.scale.multiplyScalar(0.95);
     mesh.visible = false;
     flyingRocketsGroup.add(mesh);
     flyingRocketPool.push({
@@ -774,13 +804,46 @@ function launchInfiniteRocketFrom(slot) {
   fr.vz = (Math.random() - 0.5) * 3.0;
   fr.varIdx = slot.varIdx;
 
-  const mats = variationMats[fr.varIdx % 20];
-  fr.mesh.traverse((c) => {
-    if (c.isMesh) c.material = mats.rocket;
-  });
+  // Conserva la textura original del cohete al volar!
   fr.mesh.position.copy(worldPos);
   fr.mesh.visible = true;
 }
+
+// ---------- Dragón 3D de Año Nuevo (aparece al conseguir 10+ Meowls!) ----------
+const newYearDragonGroup = new THREE.Group();
+newYearDragonGroup.visible = false;
+scene.add(newYearDragonGroup);
+
+const dragonSegments = [];
+const dragonHeadMat = new THREE.MeshStandardMaterial({ color: '#ff2a4b', emissive: '#ffae00', emissiveIntensity: 0.45, metalness: 0.5, roughness: 0.3 });
+const dragonGoldMat = new THREE.MeshStandardMaterial({ color: '#ffd700', emissive: '#ff9900', emissiveIntensity: 0.5, metalness: 0.85, roughness: 0.2 });
+
+const dHead = new THREE.Group();
+const dSnout = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 1.3), dragonHeadMat);
+const dHornL = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.75, 6), dragonGoldMat);
+dHornL.position.set(-0.35, 0.65, -0.2);
+dHornL.rotation.z = 0.25;
+const dHornR = dHornL.clone();
+dHornR.position.x = 0.35;
+dHornR.rotation.z = -0.25;
+const dEyeMat = new THREE.MeshBasicMaterial({ color: '#00f5d4' });
+const dEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), dEyeMat);
+dEyeL.position.set(-0.42, 0.2, 0.45);
+const dEyeR = dEyeL.clone();
+dEyeR.position.x = 0.42;
+dHead.add(dSnout, dHornL, dHornR, dEyeL, dEyeR);
+newYearDragonGroup.add(dHead);
+dragonSegments.push(dHead);
+
+const bodySegGeo = new THREE.SphereGeometry(0.55, 10, 10);
+for (let i = 1; i <= 14; i++) {
+  const seg = new THREE.Mesh(bodySegGeo, i % 2 === 0 ? dragonGoldMat : dragonHeadMat);
+  const sc = Math.max(0.32, 1.0 - i * 0.048);
+  seg.scale.setScalar(sc);
+  newYearDragonGroup.add(seg);
+  dragonSegments.push(seg);
+}
+let dragonNotified = false;
 
 function triggerSurpriseExplosion(pos, variation) {
   const hue = variation.hue;
@@ -859,6 +922,15 @@ function syncOrbitingOfferings() {
       slot.active = false;
       slot.wrap.visible = false;
     }
+  }
+
+  // Si lográs conseguir 10 Meowls, aparece el Dragón de Año Nuevo volando por el cielo!
+  const dragonOn = activeCount >= 10;
+  newYearDragonGroup.visible = dragonOn;
+  if (dragonOn && !dragonNotified) {
+    dragonNotified = true;
+    showSkyToast('🐉 ¡CONSEGUISTE 10 MEOWLS! ¡EL DRAGÓN DE AÑO NUEVO APARECIÓ EN EL CIELO!');
+    playPrizeFanfare();
   }
 }
 
@@ -2040,6 +2112,22 @@ function animate() {
       fr.mesh.visible = false;
       const v = MEOWL_VARIATIONS[fr.varIdx % 20];
       triggerSurpriseExplosion(fr.mesh.position.clone(), v);
+    }
+  }
+
+  // Animar Dragón 3D de Año Nuevo volando en el cielo (cuando tenés 10+ Meowls)
+  if (newYearDragonGroup.visible) {
+    const orbitR = 11.5;
+    for (let i = 0; i < dragonSegments.length; i++) {
+      const seg = dragonSegments[i];
+      const tSeg = elapsed * 0.75 - i * 0.14;
+      const x = Math.cos(tSeg) * orbitR;
+      const z = Math.sin(tSeg) * orbitR - 3.0;
+      const y = 7.2 + Math.sin(tSeg * 2.5 + i * 0.3) * 1.4;
+      seg.position.set(x, y, z);
+      if (i === 0) {
+        seg.rotation.y = -tSeg + Math.PI;
+      }
     }
   }
 
