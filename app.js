@@ -14,10 +14,6 @@ const soundBtn = document.getElementById('sound-btn');
 const soundIcon = document.getElementById('sound-icon');
 const themeBtn = document.getElementById('theme-btn');
 const themeIcon = document.getElementById('theme-icon');
-const safeBtn = document.getElementById('safe-btn');
-const safeIcon = document.getElementById('safe-icon');
-
-let isSafeMode = localStorage.getItem('rainbow_safe_mode') === '1';
 
 // ---------- State ----------
 let isFiring = false;
@@ -460,13 +456,15 @@ const sixtySevenShaderMat = new THREE.ShaderMaterial({
 
       vec4 merged = mix(yCol, sCol, mergeT);
       float fade = sin(clamp(uProg, 0.0, 1.0) * 3.14159265);
-      // Dorado Año Nuevo brillante con destello metálico suave
+      // 2026/2027 en dorado Año Nuevo -> al juntarse en 67 se vuelve arcoíris vibrante!
       float shimmer = 0.85 + 0.25 * sin(vUv.x * 16.0 - uTime * 3.2);
-      vec3 goldBase = mix(vec3(1.0, 0.72, 0.12), vec3(1.0, 0.94, 0.58), 0.5 + 0.5 * sin(vUv.x * 5.0 + uTime * 1.5));
+      vec3 goldBase = mix(vec3(1.0, 0.72, 0.12), vec3(1.0, 0.94, 0.58), 0.5 + 0.5 * sin(vUv.x * 5.0 + uTime * 1.5)) * shimmer;
+      vec3 rainbow67 = hsl2rgb(vec3(fract(vUv.x * 1.15 - uTime * 0.55), 1.0, 0.54)) * 1.15;
+      vec3 colorBase = mix(goldBase, rainbow67, mergeT);
 
-      // Conservar el rojo intenso de la tachadura y teñir el resto con dorado Año Nuevo
+      // Conservar el rojo intenso de la tachadura
       float isRedSlash = clamp((merged.r - merged.g) * 2.0, 0.0, 1.0);
-      vec3 finalRgb = mix(goldBase * shimmer, vec3(1.0, 0.08, 0.32), isRedSlash);
+      vec3 finalRgb = mix(colorBase, vec3(1.0, 0.08, 0.32), isRedSlash);
       float alpha = merged.a * fade;
       if (alpha < 0.02) discard;
       gl_FragColor = vec4(finalRgb, alpha);
@@ -489,35 +487,8 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Arcoíris 3D en el mundo (aparece cuando caen los mini Meowls!) ----------
-const rainbowArchGroup = new THREE.Group();
-rainbowArchGroup.position.set(0, -1.5, -14);
-rainbowArchGroup.visible = false;
-scene.add(rainbowArchGroup);
-
-const RAINBOW_BANDS = ['#ff2a6d', '#ff8c00', '#ffe600', '#00f5a0', '#00d2ff', '#9b5de5'];
-const rainbowMats = [];
-for (let i = 0; i < RAINBOW_BANDS.length; i++) {
-  const mat = new THREE.MeshBasicMaterial({
-    color: RAINBOW_BANDS[i],
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  rainbowMats.push(mat);
-  const arch = new THREE.Mesh(
-    new THREE.TorusGeometry(13.5 - i * 0.68, 0.32, 8, 48, Math.PI),
-    mat
-  );
-  rainbowArchGroup.add(arch);
-}
-let rainbowTimer = 0;
-
 function triggerFallingMeowls() {
   playPrizeFanfare();
-  rainbowTimer = 7.5;
-  rainbowArchGroup.visible = true;
   for (const fm of fallingMeowls) {
     fm.active = true;
     fm.life = 0;
@@ -1281,20 +1252,6 @@ themeBtn.addEventListener('click', () => {
   applySkyMode();
 });
 
-function syncSafeModeUI() {
-  safeIcon.textContent = isSafeMode ? '🛡️' : '⚡';
-  safeBtn.title = isSafeMode
-    ? 'Modo Fotosensible ACTIVO (sin destellos ni vibración)'
-    : 'Activar Modo Fotosensible (reducir destellos y movimiento)';
-  safeBtn.style.borderColor = isSafeMode ? '#00f5a0' : '';
-}
-syncSafeModeUI();
-safeBtn.addEventListener('click', () => {
-  isSafeMode = !isSafeMode;
-  localStorage.setItem('rainbow_safe_mode', isSafeMode ? '1' : '0');
-  syncSafeModeUI();
-});
-
 applySkyMode();
 
 window.addEventListener('resize', () => {
@@ -1371,34 +1328,19 @@ function animate() {
     }
   }
 
-  // Modo loco cada 100 disparos (suavizado en Modo Fotosensible!)
+  // Modo loco cada 100 disparos!
   const inCrazyMode = Date.now() < crazyModeUntil;
   if (inCrazyMode) {
-    if (isSafeMode) {
-      skyPulse = Math.min(skyPulse, 0.25);
-      skyHueShift = (skyHueShift + dt * 0.25) % 1;
-      shakeAmount = 0;
-    } else {
-      skyPulse = 1.0;
-      skyHueShift = (skyHueShift + dt * 1.8) % 1;
-      danceMove = 3; // Tornado Turbo!
-      shakeAmount = Math.max(shakeAmount, 0.14);
-      if (Math.random() < 0.14) {
-        spawnSkyFirework(
-          new THREE.Vector3((Math.random() - 0.5) * 16, 4 + Math.random() * 7, (Math.random() - 0.5) * 10),
-          Math.random()
-        );
-      }
+    skyPulse = 1.0;
+    skyHueShift = (skyHueShift + dt * 1.8) % 1;
+    danceMove = 3; // Tornado Turbo!
+    shakeAmount = Math.max(shakeAmount, 0.14);
+    if (Math.random() < 0.14) {
+      spawnSkyFirework(
+        new THREE.Vector3((Math.random() - 0.5) * 16, 4 + Math.random() * 7, (Math.random() - 0.5) * 10),
+        Math.random()
+      );
     }
-  }
-
-  // Animar Arcoíris 3D en el mundo
-  if (rainbowTimer > 0) {
-    rainbowTimer -= dt;
-    const rProg = 1 - Math.max(0, rainbowTimer / 7.5);
-    const rAlpha = Math.sin(rProg * Math.PI) * (isSafeMode ? 0.55 : 0.85);
-    for (const mat of rainbowMats) mat.opacity = rAlpha;
-    if (rainbowTimer <= 0) rainbowArchGroup.visible = false;
   }
 
   // Animar shader 2026 tachado + 2027 -> se juntan en 67 en lo alto del cielo
@@ -1520,13 +1462,13 @@ function animate() {
     muzzleLight.position.copy(worldMuzzlePos);
   }
 
-  // Dynamic FOV beat pulse & tiny energetic camera shake (desactivado en Modo Fotosensible)
-  const nextFov = isSafeMode ? BASE_FOV : BASE_FOV - danceBeat * 1.8 - skyPulse * 1.2;
+  // Dynamic FOV beat pulse & tiny energetic camera shake
+  const nextFov = BASE_FOV - danceBeat * 1.8 - skyPulse * 1.2;
   if (Math.abs(camera.fov - nextFov) > 0.01) {
     camera.fov = nextFov;
     camera.updateProjectionMatrix();
   }
-  shakeAmount = isSafeMode ? 0 : THREE.MathUtils.lerp(shakeAmount, 0, Math.min(1, dt * 9));
+  shakeAmount = THREE.MathUtils.lerp(shakeAmount, 0, Math.min(1, dt * 9));
 
   // Muzzle flash & dynamic rainbow point light
   muzzleFlashStrength = Math.max(0, muzzleFlashStrength - dt * 6.0);
@@ -1578,7 +1520,7 @@ function animate() {
       });
     }
 
-    const twinkle = isSafeMode ? 0.85 : 0.72 + 0.28 * Math.sin(elapsed * pTwinkle[i] + i);
+    const twinkle = 0.72 + 0.28 * Math.sin(elapsed * pTwinkle[i] + i);
     pAlphas[i] = (1 - t * t) * twinkle;
     pSizes[i] = pBaseSize[i] * (pIsComet[i] ? 1.0 - t * 0.18 : 1.0 - t * 0.48) * (0.88 + 0.22 * twinkle);
 
