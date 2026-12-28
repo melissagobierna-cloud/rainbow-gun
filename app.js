@@ -71,7 +71,7 @@ let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
 const MEOWL_VARIATIONS = [
   { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ff004c', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
   { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#ff2a85', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
-  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#00f5d4', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
+  { id: 2, name: '💖 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#00f5d4', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
   { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#ff6d00', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
   { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#ffe600', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
   { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#00d2ff', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
@@ -129,8 +129,8 @@ async function hashSecret(user, pass) {
 function getMagicTier(count) {
   if (count >= 15) return { level: 4, name: '👑 Leyenda · Paraíso 2027 ✨' };
   if (count >= 7) return { level: 3, name: '🌟 Ídolo · Mundo Mágico 💖' };
-  if (count >= 3) return { level: 2, name: '🎀 Popular · Cielo Encantado 🌸' };
-  return { level: 1, name: '🌸 Nuevo · Cielo Dulce ✨' };
+  if (count >= 3) return { level: 2, name: '🎀 Popular · Cielo Encantado' };
+  return { level: 1, name: '✨ Nuevo · Cielo Dulce' };
 }
 
 function getAuraLevel(aura) {
@@ -2172,6 +2172,8 @@ if (toggleGiftPanelBtn) {
 // ---------- Foto con Marco Dorado (Solo Usuario Logueado) ----------
 const frameOverlayImg = new Image();
 frameOverlayImg.src = './frame-gold.png';
+const meowlPhotoBadgeImg = new Image();
+meowlPhotoBadgeImg.src = './meowl-sprite.png';
 
 function drawFramedPhotoWithImg() {
   renderer.render(scene, camera);
@@ -2224,14 +2226,14 @@ function drawFramedPhotoWithImg() {
     }
   }
 
-  // Título principal + info de la cuenta abajo (sin decir MEOWL AURA) + marca MEOWL AURA rosa en la esquina
+  // Título principal (40% más grande, sin paréntesis, con brillos) + info abajo (sin MEOWL AURA)
   const auraLv = getAuraLevel(activeAccount.aura);
-  const pillW = Math.min(820, innerW - 48);
-  const pillH = 74;
+  const pillW = Math.min(920, innerW - 36);
+  const pillH = 88;
   const pillX = (outW - pillW) / 2;
   const pillY = innerY + innerH - pillH - 22;
   ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#F274E9';
+  ctx.strokeStyle = '#E04FD5';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 18);
@@ -2240,27 +2242,56 @@ function drawFramedPhotoWithImg() {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.save();
+  ctx.shadowColor = '#F274E9';
+  ctx.shadowBlur = 12;
   ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 22px Outfit, sans-serif';
+  ctx.font = '800 31px Outfit, sans-serif';
   ctx.fillText(
-    `¡MIS MEOWL REGALOS DE FIN DE AÑO (${activeAccount.user})!`,
+    `✦ ¡MIS MEOWL REGALOS DE FIN DE AÑO ${activeAccount.user}! ✦`,
     outW / 2,
-    pillY + 25
+    pillY + 31
   );
+  ctx.restore();
 
   ctx.fillStyle = '#3d0a38';
-  ctx.font = '700 18px Outfit, sans-serif';
+  ctx.font = '700 19px Outfit, sans-serif';
   ctx.fillText(
     `Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos · 2027`,
     outW / 2,
-    pillY + 51
+    pillY + 64
   );
 
-  // Marca "MEOWL AURA" en un extremo en rosa
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#F274E9';
-  ctx.font = '800 20px Outfit, sans-serif';
-  ctx.fillText('MEOWL AURA', innerX + innerW - 22, innerY + 28);
+  // Badge visible "MEOWL AURA" junto al PNG de Meowl + regalo rosa en la esquina superior izquierda interior
+  const bx = innerX + 24;
+  const by = innerY + 22;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#E04FD5';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, 250, 66, 14);
+  ctx.fill();
+  ctx.stroke();
+
+  if (meowlPhotoBadgeImg.complete && meowlPhotoBadgeImg.naturalWidth > 0) {
+    ctx.drawImage(meowlPhotoBadgeImg, bx + 10, by + 6, 40, 54);
+  }
+  // Mini regalo rosa dibujado junto a Meowl
+  const gx = bx + 54;
+  const gy = by + 32;
+  ctx.fillStyle = '#ffb8f4';
+  ctx.fillRect(gx, gy + 6, 22, 18);
+  ctx.fillStyle = '#ff9ef0';
+  ctx.fillRect(gx - 2, gy + 2, 26, 6);
+  ctx.fillStyle = '#ffe6fb';
+  ctx.fillRect(gx + 9, gy + 2, 4, 22);
+  ctx.fillRect(gx, gy + 13, 22, 3);
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#E04FD5';
+  ctx.font = '800 23px Outfit, sans-serif';
+  ctx.fillText('MEOWL AURA', bx + 86, by + 34);
 
   const link = document.createElement('a');
   link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
@@ -2329,7 +2360,7 @@ sendOfferingBtn.addEventListener('click', async () => {
     return;
   }
   if (!userMsg) {
-    showSkyToast('💌 ¡Escribí una dedicatoria cute para dejar tu regalo! 🌸');
+    showSkyToast('Escribí una dedicatoria cute para dejar tu regalo.');
     if (giftMsgInput) giftMsgInput.focus();
     return;
   }
@@ -2360,10 +2391,10 @@ sendOfferingBtn.addEventListener('click', async () => {
   syncOrbitingOfferings();
 
   try {
-    await navigator.clipboard.writeText(`🌸 ¡Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser})! 🐱💖\n"${rData.msg}"\nAbrilo aquí 👉 ${giftLink}`);
-    showSkyToast(`🎁✨ ¡"${rData.giftName}" visible en el cielo! Link copiado para ${targetUser} 💖`);
+    await navigator.clipboard.writeText(`Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser}) -> "${rData.msg}" ${giftLink}`);
+    showSkyToast(`"${rData.giftName}" visible en el cielo. Link copiado para ${targetUser}.`);
   } catch {
-    showSkyToast(`🎁🌸 ¡"${rData.giftName}" agregado al cielo! ✨`);
+    showSkyToast(`"${rData.giftName}" agregado al cielo.`);
   }
 });
 
