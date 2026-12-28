@@ -36,9 +36,9 @@ const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
 const giftColorInput = document.getElementById('gift-color-input');
-const giftGlitterInput = document.getElementById('gift-glitter-input');
-const giftSparkleSelect = document.getElementById('gift-sparkle-select');
-const giftGraffitiSelect = document.getElementById('gift-graffiti-select');
+const giftColorPill = document.getElementById('gift-color-pill');
+const giftModeSelect = document.getElementById('gift-mode-select');
+const giftPreviewCanvas = document.getElementById('gift-preview-canvas');
 const dedicationsBox = document.getElementById('dedications-box');
 const dedicationsList = document.getElementById('dedications-list');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
@@ -1431,6 +1431,7 @@ loader.load(
     meowlLoaded = true;
     loadProgress.meowl = 1;
     updateLoadingUI();
+    initGiftPreviewMeowl();
     syncOrbitingOfferings();
   },
   (xhr) => {
@@ -1824,158 +1825,161 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
-// ---------- Dibujo 3D en vivo sobre el Totem desde el mismo panel de la esquina ----------
-let isDrawMode = false;
-let isDrawingOnTotem = false;
-let hasCustomDrawing = false;
-const studioRaycaster = new THREE.Raycaster();
-const studioPointer = new THREE.Vector2();
+// ---------- Mini Meowl Propio en su Panel 360° (distinto al original; 3 modos: Pintar libre, Color sólido, Textura original) ----------
+let giftRenderer = null;
+let giftScene = null;
+let giftCamera = null;
+let giftMiniMeowl = null;
+let giftRotY = 0.3;
+let isDrawMode = true;
+let isDrawingOnMini = false;
+let isRotatingMini = false;
+let miniLastX = 0;
 
-const studioPaintCanvas = document.createElement('canvas');
-studioPaintCanvas.width = 512;
-studioPaintCanvas.height = 512;
-const spCtx = studioPaintCanvas.getContext('2d');
-const studioPaintTex = new THREE.CanvasTexture(studioPaintCanvas);
-studioPaintTex.encoding = THREE.sRGBEncoding;
-let studioCustomMat = null;
+const giftRaycaster = new THREE.Raycaster();
+const giftPointer = new THREE.Vector2();
 
-function resetStudioCanvas() {
-  hasCustomDrawing = false;
-  spCtx.fillStyle = giftColorInput.value || '#ff5ec4';
-  spCtx.fillRect(0, 0, 512, 512);
-  const grf = giftGraffitiSelect.value;
-  if (grf && grf !== 'none') {
-    const symMap = { '67': '67', hearts: '💖', bolts: '⚡', stars: '⭐', '2027': '2027' };
-    const sym = symMap[grf] || '67';
-    spCtx.textAlign = 'center';
-    spCtx.textBaseline = 'middle';
-    spCtx.font = '900 78px Outfit, sans-serif';
-    spCtx.lineWidth = 10;
-    spCtx.strokeStyle = '#0b0820';
-    spCtx.fillStyle = '#ffe600';
-    for (const [gx, gy, rot] of [[150, 170, -0.25], [355, 320, 0.22], [256, 256, -0.1]]) {
-      spCtx.save();
-      spCtx.translate(gx, gy);
-      spCtx.rotate(rot);
-      spCtx.strokeText(sym, 0, 0);
-      spCtx.fillText(sym, 0, 0);
-      spCtx.restore();
-    }
+const giftPaintCanvas = document.createElement('canvas');
+giftPaintCanvas.width = 512;
+giftPaintCanvas.height = 512;
+const gpCtx = giftPaintCanvas.getContext('2d');
+const giftPaintTex = new THREE.CanvasTexture(giftPaintCanvas);
+giftPaintTex.encoding = THREE.sRGBEncoding;
+
+const giftFreeMat = new THREE.MeshStandardMaterial({
+  map: giftPaintTex,
+  color: '#ffffff',
+  roughness: 0.4,
+  metalness: 0.2,
+});
+const giftSolidMat = new THREE.MeshStandardMaterial({
+  color: '#ff5ec4',
+  emissive: '#ff5ec4',
+  emissiveIntensity: 0.35,
+  roughness: 0.35,
+  metalness: 0.25,
+});
+
+function clearGiftPaintCanvas() {
+  gpCtx.fillStyle = '#ffffff';
+  gpCtx.fillRect(0, 0, 512, 512);
+  giftPaintTex.needsUpdate = true;
+}
+clearGiftPaintCanvas();
+
+function initGiftPreviewMeowl() {
+  if (!giftRenderer && giftPreviewCanvas) {
+    giftRenderer = new THREE.WebGLRenderer({ canvas: giftPreviewCanvas, antialias: true, alpha: true });
+    giftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    giftRenderer.setSize(280, 148, false);
+    giftRenderer.outputEncoding = THREE.sRGBEncoding;
+
+    giftScene = new THREE.Scene();
+    giftCamera = new THREE.PerspectiveCamera(40, 280 / 148, 0.1, 30);
+    giftCamera.position.set(0, 0.15, 4.4);
+
+    giftScene.add(new THREE.HemisphereLight('#ffffff', '#ffd6f0', 1.45));
+    const dLight = new THREE.DirectionalLight('#fffdf6', 1.65);
+    dLight.position.set(4, 6, 5);
+    giftScene.add(dLight);
   }
-  studioPaintTex.needsUpdate = true;
+
+  if (giftScene && rocketTemplates.meowl && !giftMiniMeowl) {
+    giftMiniMeowl = rocketTemplates.meowl.clone();
+    giftMiniMeowl.scale.setScalar(0.5);
+    giftMiniMeowl.traverse((c) => {
+      if (c.isMesh && c.material) c.userData.origMat = c.material;
+    });
+    giftScene.add(giftMiniMeowl);
+    syncGiftPreviewMode();
+  }
 }
 
-function applyStudioMatToMainMeowl() {
-  if (!rocketTemplates.meowl) return;
-  const brk = giftSparkleSelect.value;
-  const emInt = brk === 'ultra' ? 0.9 : brk === 'glitter' ? 0.5 : 0.12;
-  if (!studioCustomMat) {
-    studioCustomMat = new THREE.MeshStandardMaterial({
-      map: studioPaintTex,
-      color: '#ffffff',
-      emissive: giftColorInput.value,
-      emissiveIntensity: emInt,
-      metalness: 0.3,
-      roughness: 0.35,
+function syncGiftPreviewMode() {
+  const mode = giftModeSelect ? giftModeSelect.value : 'free';
+  if (giftColorPill) giftColorPill.style.display = mode === 'original' ? 'none' : 'inline-flex';
+  if (drawToggleBtn) {
+    drawToggleBtn.style.display = mode === 'free' ? 'inline-block' : 'none';
+    drawToggleBtn.classList.toggle('active', isDrawMode);
+    drawToggleBtn.textContent = isDrawMode ? '🔄 Girar 360°' : '✏️ Pintar libre';
+  }
+  if (drawClearBtn) {
+    drawClearBtn.style.display = mode === 'free' ? 'inline-block' : 'none';
+  }
+  if (giftPreviewCanvas) {
+    giftPreviewCanvas.style.cursor = mode === 'free' && isDrawMode ? 'crosshair' : 'grab';
+  }
+
+  if (!giftMiniMeowl) return;
+  if (mode === 'original') {
+    giftMiniMeowl.traverse((c) => {
+      if (c.isMesh && c.userData.origMat) c.material = c.userData.origMat;
+    });
+  } else if (mode === 'solid') {
+    giftSolidMat.color.set(giftColorInput.value);
+    giftSolidMat.emissive.set(giftColorInput.value);
+    giftMiniMeowl.traverse((c) => {
+      if (c.isMesh) c.material = giftSolidMat;
     });
   } else {
-    studioCustomMat.emissive.set(giftColorInput.value);
-    studioCustomMat.emissiveIntensity = emInt;
-  }
-  rocketTemplates.meowl.traverse((c) => {
-    if (c.isMesh) c.material = studioCustomMat;
-  });
-}
-
-function restoreMainMeowlOriginal() {
-  if (!rocketTemplates.meowl) return;
-  rocketTemplates.meowl.traverse((c) => {
-    if (c.isMesh && c.userData.origMat) c.material = c.userData.origMat;
-  });
-}
-
-function setInPanelDrawMode(on) {
-  isDrawMode = on;
-  controls.enabled = !on;
-  drawToggleBtn.classList.toggle('active', on);
-  drawToggleBtn.textContent = on ? '🔄 Volver a Girar 360°' : '✏️ Dibujar en Meowl';
-  drawClearBtn.style.display = on ? 'inline-block' : 'none';
-  canvas.style.cursor = on ? 'crosshair' : 'grab';
-  if (on) {
-    if (!hasCustomDrawing) resetStudioCanvas();
-    applyStudioMatToMainMeowl();
+    giftMiniMeowl.traverse((c) => {
+      if (c.isMesh) c.material = giftFreeMat;
+    });
   }
 }
 
-drawToggleBtn.addEventListener('click', () => setInPanelDrawMode(!isDrawMode));
-drawClearBtn.addEventListener('click', () => {
-  resetStudioCanvas();
-  applyStudioMatToMainMeowl();
+giftModeSelect.addEventListener('change', syncGiftPreviewMode);
+giftColorInput.addEventListener('input', syncGiftPreviewMode);
+drawToggleBtn.addEventListener('click', () => {
+  isDrawMode = !isDrawMode;
+  syncGiftPreviewMode();
 });
+drawClearBtn.addEventListener('click', clearGiftPaintCanvas);
 
-[giftColorInput, giftSparkleSelect, giftGraffitiSelect].forEach((el) => {
-  el.addEventListener('input', () => {
-    if (isDrawMode || hasCustomDrawing) {
-      if (el === giftGraffitiSelect) resetStudioCanvas();
-      applyStudioMatToMainMeowl();
-    }
-  });
-});
+function paintMiniMeowlAt(clientX, clientY) {
+  if (!giftMiniMeowl || !giftCamera || !giftPreviewCanvas) return;
+  const rect = giftPreviewCanvas.getBoundingClientRect();
+  giftPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  giftPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  giftRaycaster.setFromCamera(giftPointer, giftCamera);
 
-function paintTotemAtPointer(clientX, clientY) {
-  if (!isDrawMode || !rocketTemplates.meowl) return;
-  const rect = canvas.getBoundingClientRect();
-  studioPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  studioPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  studioRaycaster.setFromCamera(studioPointer, camera);
-
-  const hits = studioRaycaster.intersectObject(rocketTemplates.meowl, true);
+  const hits = giftRaycaster.intersectObject(giftMiniMeowl, true);
   if (hits.length > 0 && hits[0].uv) {
-    hasCustomDrawing = true;
-    const uv = hits[0].uv;
-    const px = uv.x * 512;
-    const py = (1 - uv.y) * 512;
-    spCtx.fillStyle = giftColorInput.value;
-    spCtx.beginPath();
-    spCtx.arc(px, py, 16, 0, Math.PI * 2);
-    spCtx.fill();
-
-    if (giftSparkleSelect.value !== 'none') {
-      spCtx.fillStyle = giftGlitterInput.value;
-      for (let g = 0; g < 3; g++) {
-        spCtx.beginPath();
-        spCtx.arc(px + (Math.random() - 0.5) * 34, py + (Math.random() - 0.5) * 34, 4, 0, Math.PI * 2);
-        spCtx.fill();
-      }
-      const gCol = new THREE.Color(giftGlitterInput.value);
-      const hsl = { h: 0, s: 0, l: 0 };
-      gCol.getHSL(hsl);
-      spawnParticle({
-        pos: hits[0].point,
-        vel: new THREE.Vector3((Math.random() - 0.5) * 2.5, 1.8 + Math.random() * 2.0, (Math.random() - 0.5) * 2.5),
-        hue: hsl.h,
-        size: 1.0,
-        life: 0.7,
-        isComet: 0,
-        gravity: 0.8,
-      });
-    }
-    studioPaintTex.needsUpdate = true;
+    const px = hits[0].uv.x * 512;
+    const py = (1 - hits[0].uv.y) * 512;
+    gpCtx.fillStyle = giftColorInput.value;
+    gpCtx.beginPath();
+    gpCtx.arc(px, py, 20, 0, Math.PI * 2);
+    gpCtx.fill();
+    giftPaintTex.needsUpdate = true;
   }
 }
 
-canvas.addEventListener('pointerdown', (e) => {
-  if (!isDrawMode) return;
-  isDrawingOnTotem = true;
-  paintTotemAtPointer(e.clientX, e.clientY);
+giftPreviewCanvas.addEventListener('pointerdown', (e) => {
+  const mode = giftModeSelect.value;
+  if (mode === 'free' && isDrawMode) {
+    isDrawingOnMini = true;
+    paintMiniMeowlAt(e.clientX, e.clientY);
+  } else {
+    isRotatingMini = true;
+    miniLastX = e.clientX;
+  }
 });
 window.addEventListener('pointermove', (e) => {
-  if (!isDrawingOnTotem) return;
-  paintTotemAtPointer(e.clientX, e.clientY);
+  if (isDrawingOnMini) {
+    paintMiniMeowlAt(e.clientX, e.clientY);
+  } else if (isRotatingMini) {
+    const dx = e.clientX - miniLastX;
+    miniLastX = e.clientX;
+    giftRotY += dx * 0.02;
+  }
 });
 window.addEventListener('pointerup', () => {
-  isDrawingOnTotem = false;
+  isDrawingOnMini = false;
+  isRotatingMini = false;
 });
+
+syncGiftPreviewMode();
 
 toggleGiftPanelBtn.addEventListener('click', () => {
   const minimized = visitorBar.classList.toggle('minimized');
@@ -1984,16 +1988,13 @@ toggleGiftPanelBtn.addEventListener('click', () => {
 
 sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
-  const style = {
-    paintColor: giftColorInput ? giftColorInput.value : '#ff5ec4',
-    glitterColor: giftGlitterInput ? giftGlitterInput.value : '#00f5d4',
-    sparkleMode: giftSparkleSelect ? giftSparkleSelect.value : 'glitter',
-    graffitiStyle: giftGraffitiSelect ? giftGraffitiSelect.value : '67',
-    drawnDataUrl: hasCustomDrawing ? studioPaintCanvas.toDataURL('image/png') : null,
-  };
-  if (isDrawMode) setInPanelDrawMode(false);
-  restoreMainMeowlOriginal();
-  hasCustomDrawing = false;
+  const mode = giftModeSelect ? giftModeSelect.value : 'free';
+  const style =
+    mode === 'original'
+      ? { paintColor: null, glitterColor: '#ffffff', sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: null }
+      : mode === 'solid'
+      ? { paintColor: giftColorInput.value, glitterColor: giftColorInput.value, sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: null }
+      : { paintColor: '#ffffff', glitterColor: giftColorInput.value, sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: giftPaintCanvas.toDataURL('image/png') };
   const rData = createRandomRocketData(userMsg, null, style);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&col=${encodeURIComponent(style.paintColor)}&brk=${style.sparkleMode}&grf=${style.graffitiStyle}&msg=${encodeURIComponent(rData.msg)}`;
@@ -2428,6 +2429,13 @@ function animate() {
     camera.position.y = savedY;
   } else {
     renderer.render(scene, camera);
+  }
+
+  // Renderizar el Mini Meowl de regalo en su propio panel 360°
+  if (giftRenderer && giftMiniMeowl && !visitorBar.classList.contains('minimized')) {
+    if (!isDrawingOnMini && !isRotatingMini) giftRotY += dt * 0.7;
+    giftMiniMeowl.rotation.y = giftRotY;
+    giftRenderer.render(giftScene, giftCamera);
   }
 }
 
