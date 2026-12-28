@@ -683,6 +683,55 @@ const variationMats = MEOWL_VARIATIONS.map((v) => ({
   hue: v.hue,
 }));
 
+// ---------- Accesorios 3D aleatorios compartidos para Mini Meowls Raros (60 FPS!) ----------
+const accGoldMat = new THREE.MeshStandardMaterial({ color: '#ffd700', emissive: '#ffaa00', emissiveIntensity: 0.55, metalness: 0.9, roughness: 0.2 });
+const accNeonMat = new THREE.MeshStandardMaterial({ color: '#00f5d4', emissive: '#00f5d4', emissiveIntensity: 0.85, roughness: 0.2 });
+const accPinkMat = new THREE.MeshStandardMaterial({ color: '#ff2a85', emissive: '#ff2a85', emissiveIntensity: 0.75, roughness: 0.25 });
+const accCrownGeo = new THREE.CylinderGeometry(0.18, 0.14, 0.16, 6);
+const accConeGeo = new THREE.ConeGeometry(0.16, 0.36, 8);
+const accGlassesGeo = new THREE.BoxGeometry(0.36, 0.1, 0.12);
+const accHaloGeo = new THREE.TorusGeometry(0.22, 0.035, 6, 16);
+const accStarGeo = new THREE.OctahedronGeometry(0.14, 0);
+const accHornGeo = new THREE.ConeGeometry(0.055, 0.22, 6);
+
+function buildRandomAccessoryGroup() {
+  const accWrap = new THREE.Group();
+  // 1: Corona Real
+  const crown = new THREE.Mesh(accCrownGeo, accGoldMat);
+  crown.position.set(0, 0.78, 0);
+  crown.visible = false;
+  // 2: Gorro de Fiesta
+  const partyHat = new THREE.Mesh(accConeGeo, accPinkMat);
+  partyHat.position.set(0, 0.88, 0);
+  partyHat.visible = false;
+  // 3: Gafas Neón 2027
+  const glasses = new THREE.Mesh(accGlassesGeo, accNeonMat);
+  glasses.position.set(0, 0.42, 0.28);
+  glasses.visible = false;
+  // 4: Halo Angelical
+  const halo = new THREE.Mesh(accHaloGeo, accGoldMat);
+  halo.rotation.x = Math.PI / 2;
+  halo.position.set(0, 0.92, 0);
+  halo.visible = false;
+  // 5: Estrella en la cabeza
+  const star = new THREE.Mesh(accStarGeo, accNeonMat);
+  star.position.set(0, 0.9, 0);
+  star.visible = false;
+  // 6: Cuernitos Traviesos
+  const horns = new THREE.Group();
+  const h1 = new THREE.Mesh(accHornGeo, accPinkMat);
+  h1.position.set(-0.15, 0.78, 0.05);
+  h1.rotation.z = 0.35;
+  const h2 = new THREE.Mesh(accHornGeo, accPinkMat);
+  h2.position.set(0.15, 0.78, 0.05);
+  h2.rotation.z = -0.35;
+  horns.add(h1, h2);
+  horns.visible = false;
+
+  accWrap.add(crown, partyHat, glasses, halo, star, horns);
+  return { accWrap, items: [crown, partyHat, glasses, halo, star, horns] };
+}
+
 function buildMiniMeowlSlot(idx) {
   const wrap = new THREE.Group();
   wrap.visible = false;
@@ -694,10 +743,16 @@ function buildMiniMeowlSlot(idx) {
   const rad = 3.1 + ring * 1.45;
   wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
 
+  const { accWrap, items: accItems } = buildRandomAccessoryGroup();
+  wrap.add(accWrap);
+
   offerings3DGroup.add(wrap);
   return {
     wrap,
+    accItems,
+    accType: 0,
     hasColorAura: false,
+    auraStyle: 0,
     isOriginalTex: false,
     baseY: wrap.position.y,
     phase: idx * 0.53,
@@ -730,10 +785,10 @@ function hydrateMiniMeowlPool() {
     }
     if (rocketTemplates.red && !slot.rocketNode) {
       const r = rocketTemplates.red.clone();
-      // 60% más abajo, bien pegado al cuerpo del mini Meowl!
-      r.scale.multiplyScalar(0.62);
-      r.position.set(0.32, -0.58, 0.14);
-      r.rotation.set(0.08, 0, -0.22);
+      // Bien pegado en la PANZA del mini Meowl, nunca arriba!
+      r.scale.multiplyScalar(0.36);
+      r.position.set(0.18, -0.82, 0.22);
+      r.rotation.set(0.15, 0, -0.18);
       slot.wrap.add(r);
       slot.rocketNode = r;
     }
@@ -743,6 +798,9 @@ function hydrateMiniMeowlPool() {
 
 function applyVariationMaterial(slot) {
   const mats = variationMats[slot.varIdx % 20];
+  for (let a = 0; a < slot.accItems.length; a++) {
+    slot.accItems[a].visible = a === slot.accType - 1;
+  }
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
       if (c.isMesh) {
@@ -887,6 +945,8 @@ function syncOrbitingOfferings() {
       slot.varIdx = islandList[i].varIdx % 20;
       slot.isOriginalTex = (seed % 4 === 0);
       slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
+      slot.auraStyle = (seed >> 2) % 4;
+      slot.accType = seed % 7; // 0 = ninguno, 1..6 = corona, gorro, gafas, halo, estrella, cuernitos
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
@@ -2050,19 +2110,55 @@ function animate() {
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
 
-    // Aura de colores emanando suavemente de los Meowls aleatorios (más intensa en modo loco)
+    // Aura de colores DISTINTA y aleatoria emanando de algunos Meowls chikitos (más intensa en modo loco)
     if (slot.hasColorAura) {
-      slot.auraTick -= dt * (inCrazyMode ? 3.2 : 1.0);
+      slot.auraTick -= dt * (inCrazyMode ? 3.4 : 1.1);
       if (slot.auraTick <= 0) {
-        slot.auraTick = 0.28 + Math.random() * 0.25;
+        slot.auraTick = 0.24 + Math.random() * 0.24;
         slot.wrap.getWorldPosition(tmpPos);
-        spawnGlow({
-          pos: tmpPos,
-          vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.6),
-          hue: (variationMats[slot.varIdx % 20].hue + Math.random() * 0.25) % 1,
-          size: inCrazyMode ? 2.6 : 1.7,
-          life: 0.65,
-        });
+        const baseHue = variationMats[slot.varIdx % 20].hue;
+        if (slot.auraStyle === 0) {
+          // Estilo 0: Neblina glow suave de su color
+          spawnGlow({
+            pos: tmpPos,
+            vel: new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.9 + Math.random() * 0.6, (Math.random() - 0.5) * 0.5),
+            hue: (baseHue + Math.random() * 0.15) % 1,
+            size: inCrazyMode ? 2.8 : 1.8,
+            life: 0.7,
+          });
+        } else if (slot.auraStyle === 1) {
+          // Estilo 1: Chispas arcoíris ascendentes
+          spawnParticle({
+            pos: tmpPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, -0.2, (Math.random() - 0.5) * 0.6)),
+            vel: new THREE.Vector3((Math.random() - 0.5) * 1.2, 2.2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.2),
+            hue: Math.random(),
+            size: inCrazyMode ? 1.1 : 0.75,
+            life: 0.75,
+            isComet: 0,
+            gravity: -0.4,
+          });
+        } else if (slot.auraStyle === 2) {
+          // Estilo 2: Destellos dorados/neón en espiral
+          const angA = elapsed * 6.0 + slot.phase;
+          spawnParticle({
+            pos: tmpPos,
+            vel: new THREE.Vector3(Math.cos(angA) * 1.8, 1.1, Math.sin(angA) * 1.8),
+            hue: (baseHue + 0.35) % 1,
+            size: inCrazyMode ? 1.2 : 0.85,
+            life: 0.6,
+            isComet: 0,
+            gravity: 0.2,
+          });
+        } else {
+          // Estilo 3: Doble pulso bicolor
+          spawnGlow({
+            pos: tmpPos,
+            vel: new THREE.Vector3(0, 1.3, 0),
+            hue: (elapsed * 0.4 + slot.phase) % 1,
+            size: inCrazyMode ? 2.5 : 1.6,
+            life: 0.55,
+          });
+        }
       }
     }
 
