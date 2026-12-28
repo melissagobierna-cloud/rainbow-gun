@@ -27,6 +27,7 @@ const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
+const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
 const viralModal = document.getElementById('viral-modal');
@@ -87,6 +88,12 @@ function createRandomRocketData(customMsg = '', forcedSeed = null) {
 
 // La cuenta solo vive en RAM mientras la sesión está abierta con usuario + contraseña secreta
 let activeAccount = null;
+// Regalos visibles en la isla aunque el visitante esté en modo invitado
+const guestIslandRockets = [];
+
+function getIslandRockets() {
+  return activeAccount ? activeAccount.islandRockets : guestIslandRockets;
+}
 
 async function hashSecret(user, pass) {
   const raw = `${user}:${pass}`;
@@ -629,48 +636,94 @@ scene.add(offerings3DGroup);
 const rocketTemplates = { red: null, v2: null, meowl: null };
 const launchingRockets = [];
 
+function makeRocketLabelSprite(text) {
+  const c = document.createElement('canvas');
+  c.width = 384;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(12, 14, 38, 0.72)';
+  ctx.strokeStyle = 'rgba(255, 215, 0, 0.75)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(10, 14, c.width - 20, c.height - 28, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '700 26px Outfit, system-ui, sans-serif';
+  ctx.fillStyle = '#fff5b8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const clean = text.length > 22 ? text.slice(0, 21) + '…' : text;
+  ctx.fillText(clean, c.width / 2, c.height / 2);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(2.5, 0.62, 1);
+  sp.position.set(0, 1.35, 0);
+  return sp;
+}
+
+function buildFallbackRocket(color) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.22, 1.25, 10),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.3 })
+  );
+  const cone = new THREE.Mesh(
+    new THREE.ConeGeometry(0.24, 0.5, 10),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: color, emissiveIntensity: 0.5 })
+  );
+  cone.position.y = 0.85;
+  g.add(body, cone);
+  return g;
+}
+
 function buildRocketMesh(rData) {
   const tpl = rocketTemplates[rData.model] || rocketTemplates.red || rocketTemplates.v2;
-  if (!tpl) return null;
-
-  const rocket = tpl.clone();
-  rocket.scale.multiplyScalar(rData.scaleMod || 1);
-
   const tint = new THREE.Color().setHSL(rData.hue, 0.95, 0.56);
   const goldColor = new THREE.Color('#ffd700');
 
-  rocket.traverse((c) => {
-    if (c.isMesh && c.material) {
-      c.material = c.material.clone();
-      if (rData.powerId === 'gold') {
-        c.material.color.lerp(goldColor, 0.78);
-        c.material.emissive = goldColor;
-        c.material.emissiveIntensity = 0.75;
-        c.material.metalness = 0.9;
-        c.material.roughness = 0.2;
-      } else if (rData.powerId === 'bright') {
-        c.material.color.lerp(tint, 0.65);
-        c.material.emissive = tint;
-        c.material.emissiveIntensity = 1.35;
-      } else {
-        c.material.color.lerp(tint, 0.45);
-        c.material.emissive = tint;
-        c.material.emissiveIntensity = 0.5;
+  let rocket;
+  if (tpl) {
+    rocket = tpl.clone();
+    rocket.scale.multiplyScalar(rData.scaleMod || 1);
+    rocket.traverse((c) => {
+      if (c.isMesh && c.material) {
+        c.material = c.material.clone();
+        if (rData.powerId === 'gold') {
+          c.material.color.lerp(goldColor, 0.78);
+          c.material.emissive = goldColor;
+          c.material.emissiveIntensity = 0.75;
+          c.material.metalness = 0.9;
+          c.material.roughness = 0.2;
+        } else if (rData.powerId === 'bright') {
+          c.material.color.lerp(tint, 0.65);
+          c.material.emissive = tint;
+          c.material.emissiveIntensity = 1.35;
+        } else {
+          c.material.color.lerp(tint, 0.45);
+          c.material.emissive = tint;
+          c.material.emissiveIntensity = 0.5;
+        }
       }
-    }
-  });
+    });
+  } else {
+    rocket = buildFallbackRocket(rData.powerId === 'gold' ? goldColor : tint);
+  }
 
   if (rData.powerId === 'meowl' && rocketTemplates.meowl) {
     const mini = rocketTemplates.meowl.clone();
-    mini.scale.multiplyScalar(0.2);
-    mini.position.set(0, 0.82, 0);
+    mini.scale.multiplyScalar(0.22);
+    mini.position.set(0, 0.95, 0);
     rocket.add(mini);
   }
 
   if (rData.powerId === 'v2power' || rData.powerId === 'royal') {
     const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.55, 0.05, 8, 24),
-      new THREE.MeshBasicMaterial({ color: rData.powerId === 'royal' ? '#ffd700' : '#00f5d4', transparent: true, opacity: 0.85 })
+      new THREE.TorusGeometry(0.62, 0.05, 8, 24),
+      new THREE.MeshBasicMaterial({ color: rData.powerId === 'royal' ? '#ffd700' : '#00f5d4', transparent: true, opacity: 0.88 })
     );
     halo.rotation.x = Math.PI / 2;
     rocket.add(halo);
@@ -682,17 +735,20 @@ function syncOrbitingOfferings() {
   while (offerings3DGroup.children.length > 0) {
     offerings3DGroup.remove(offerings3DGroup.children[0]);
   }
-  if (!activeAccount || activeAccount.islandRockets.length === 0) return;
+  const islandList = getIslandRockets();
+  if (islandList.length === 0) return;
 
-  const list = activeAccount.islandRockets.slice(0, 10);
+  const list = islandList.slice(0, 10);
   for (let i = 0; i < list.length; i++) {
     const rData = list[i];
     const rocket = buildRocketMesh(rData);
-    if (!rocket) continue;
+    if (rData.msg) {
+      rocket.add(makeRocketLabelSprite(rData.msg));
+    }
 
     const ang = (i / Math.max(1, list.length)) * Math.PI * 2;
-    const rad = 3.1 + (i % 2) * 0.75;
-    rocket.position.set(Math.cos(ang) * rad, 0.5 + (i % 2) * 0.45, Math.sin(ang) * rad);
+    const rad = 3.2 + (i % 2) * 0.75;
+    rocket.position.set(Math.cos(ang) * rad, 0.55 + (i % 2) * 0.45, Math.sin(ang) * rad);
     rocket.userData.phase = i * 0.9;
     rocket.userData.baseY = rocket.position.y;
     offerings3DGroup.add(rocket);
@@ -1295,8 +1351,8 @@ function loadRocketTemplate(url, key, targetHeight) {
     (err) => console.warn(`No se pudo cargar ${url}:`, err)
   );
 }
-loadRocketTemplate('./firework_red_rocket.glb', 'red', 1.45);
-loadRocketTemplate('./v2_rocket.glb', 'v2', 1.65);
+loadRocketTemplate('./firework_red_rocket.glb', 'red', 2.05);
+loadRocketTemplate('./v2_rocket.glb', 'v2', 2.25);
 
 // ---------- Web Audio Sparkle & Beat Synth ----------
 function ensureAudio() {
@@ -1607,6 +1663,11 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
+toggleGiftPanelBtn.addEventListener('click', () => {
+  const minimized = visitorBar.classList.toggle('minimized');
+  toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
+});
+
 sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
   const rData = createRandomRocketData(userMsg);
@@ -1618,22 +1679,26 @@ sendOfferingBtn.addEventListener('click', async () => {
   spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
   spawnShockRing(rData.hue);
 
-  // Si el dueño está logueado en esta sesión, el cohete + mensaje se queda en su isla hasta darle a START!
+  // Siempre dejar el cohete + mensaje visible en la isla!
   if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
     activeAccount.offeringsTotal += 1;
     activeAccount.islandRockets.push(rData);
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`🎁 ¡${rData.label} dejado en tu isla! "${rData.msg}" — Dale a START`);
+    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
     return;
   }
 
+  guestIslandRockets.push(rData);
+  if (giftMsgInput) giftMsgInput.value = '';
+  syncOrbitingOfferings();
+
   try {
     await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
-    showSkyToast(`🚀 ¡${rData.label} creado! Link con tu mensaje copiado para ${targetUser}`);
+    showSkyToast(`🎁 ¡${rData.label} visible en la isla! Link copiado para ${targetUser}`);
   } catch {
-    showSkyToast(`🚀 ¡${rData.label} creado para ${targetUser}!`);
+    showSkyToast(`🎁 ¡${rData.label} agregado a la isla!`);
   }
 });
 
@@ -1841,22 +1906,23 @@ function animate() {
     rocket.rotation.y = elapsed * 2.0;
   }
 
-  if (activeAccount && isFiring && activeAccount.islandRockets.length > 0) {
+  const islandList = getIslandRockets();
+  if (isFiring && islandList.length > 0) {
     offeringExplodeCooldown -= dt;
     if (offeringExplodeCooldown <= 0) {
       offeringExplodeCooldown = 1.15;
-      const rData = activeAccount.islandRockets.shift();
-      activeAccount.aura += rData.aura;
+      const rData = islandList.shift();
+      if (activeAccount) {
+        activeAccount.aura += rData.aura;
+      }
       syncOrbitingOfferings();
       updateMeowlHUD();
 
       // Lanzar el cohete hacia el cielo y hacerlo explotar
       const launchMesh = buildRocketMesh(rData);
-      if (launchMesh) {
-        launchMesh.position.set((Math.random() - 0.5) * 4, 1.2, (Math.random() - 0.5) * 2);
-        scene.add(launchMesh);
-        launchingRockets.push({ mesh: launchMesh, data: rData, life: 0 });
-      }
+      launchMesh.position.set((Math.random() - 0.5) * 4, 1.2, (Math.random() - 0.5) * 2);
+      scene.add(launchMesh);
+      launchingRockets.push({ mesh: launchMesh, data: rData, life: 0 });
       playPrizeFanfare();
       showSkyToast(`💥 ${rData.label}: "${rData.msg}" (+${rData.aura} Aura)`);
     }
