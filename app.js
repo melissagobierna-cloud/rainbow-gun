@@ -647,8 +647,8 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Pool Optimizado: 35 Mini Meowls 3D + 2.000 Puntos Meowl + GIFs/Imágenes Volando ----------
-const MAX_MINI_MEOWLS = 35;
+// ---------- Pool Optimizado: 100 Mini Meowls 3D + 2.000 Puntos Meowl + GIFs/Imágenes Volando (2D + 3D) ----------
+const MAX_MINI_MEOWLS = 100;
 const MAX_FLYING_ROCKETS = 24;
 
 const offerings3DGroup = new THREE.Group();
@@ -691,11 +691,11 @@ function buildMiniMeowlSlot(idx) {
   const wrap = new THREE.Group();
   wrap.visible = false;
 
-  // Anillo orbital base para distribución limpia de hasta 50 Meowls chikitos
-  const ring = Math.floor(idx / 12);
-  const slotInRing = idx % 12;
-  const ang = (slotInRing / 12) * Math.PI * 2 + ring * 0.35;
-  const rad = 3.1 + ring * 1.45;
+  // Anillos orbitales de 20 para distribución limpia de hasta 100 Meowls chikitos
+  const ring = Math.floor(idx / 20);
+  const slotInRing = idx % 20;
+  const ang = (slotInRing / 20) * Math.PI * 2 + ring * 0.35;
+  const rad = 3.2 + ring * 1.45;
   wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
 
   offerings3DGroup.add(wrap);
@@ -703,6 +703,7 @@ function buildMiniMeowlSlot(idx) {
     wrap,
     hasColorAura: false,
     isOriginalTex: false,
+    lastSeed: -1,
     baseY: wrap.position.y,
     phase: idx * 0.53,
     varIdx: idx % 20,
@@ -718,31 +719,60 @@ for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
   miniMeowlPool.push(buildMiniMeowlSlot(i));
 }
 
+function ensureMiniMeowlSlot(idx) {
+  const slot = miniMeowlPool[idx];
+  if (!slot) return null;
+  if (rocketTemplates.meowl && !slot.meowlNode) {
+    const m = rocketTemplates.meowl.clone();
+    m.scale.multiplyScalar(0.24);
+    m.traverse((c) => {
+      if (c.isMesh && c.material) {
+        c.userData.origMat = c.material;
+      }
+    });
+    slot.wrap.add(m);
+    slot.meowlNode = m;
+  }
+  if (rocketTemplates.red && !slot.rocketNode) {
+    const r = rocketTemplates.red.clone();
+    // 60% más abajo, bien pegado al cuerpo del mini Meowl!
+    r.scale.multiplyScalar(0.62);
+    r.position.set(0.32, -0.58, 0.14);
+    r.rotation.set(0.08, 0, -0.22);
+    slot.wrap.add(r);
+    slot.rocketNode = r;
+  }
+  return slot;
+}
+
 function hydrateMiniMeowlPool() {
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
-    if (rocketTemplates.meowl && !slot.meowlNode) {
-      const m = rocketTemplates.meowl.clone();
-      m.scale.multiplyScalar(0.27);
-      m.traverse((c) => {
-        if (c.isMesh && c.material) {
-          c.userData.origMat = c.material;
-        }
-      });
-      slot.wrap.add(m);
-      slot.meowlNode = m;
+    if (slot.active || slot.meowlNode) {
+      ensureMiniMeowlSlot(i);
+      applyVariationMaterial(slot);
     }
-    if (rocketTemplates.red && !slot.rocketNode) {
-      const r = rocketTemplates.red.clone();
-      // 60% más abajo, bien pegado al cuerpo del mini Meowl!
-      r.scale.multiplyScalar(0.62);
-      r.position.set(0.32, -0.58, 0.14);
-      r.rotation.set(0.08, 0, -0.22);
-      slot.wrap.add(r);
-      slot.rocketNode = r;
-    }
-    applyVariationMaterial(slot);
   }
+}
+
+let warmupTimer = null;
+let warmupIdx = 0;
+function startBackgroundPoolWarmup() {
+  if (warmupTimer) return;
+  const step = () => {
+    if (!rocketTemplates.meowl) return;
+    while (warmupIdx < MAX_MINI_MEOWLS && miniMeowlPool[warmupIdx].meowlNode) {
+      warmupIdx++;
+    }
+    if (warmupIdx >= MAX_MINI_MEOWLS) {
+      warmupTimer = null;
+      return;
+    }
+    ensureMiniMeowlSlot(warmupIdx);
+    warmupIdx++;
+    warmupTimer = setTimeout(step, 35);
+  };
+  warmupTimer = setTimeout(step, 200);
 }
 
 function applyVariationMaterial(slot) {
@@ -886,13 +916,16 @@ function syncOrbitingOfferings() {
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (i < activeCount) {
-      slot.active = true;
       const seed = islandList[i].seed || i;
+      const needsApply = !slot.active || slot.lastSeed !== seed || !slot.meowlNode;
+      slot.active = true;
+      slot.lastSeed = seed;
       slot.varIdx = itemIndexSafe(islandList, i);
       slot.isOriginalTex = (seed % 4 === 0);
       slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
+      ensureMiniMeowlSlot(i);
       slot.wrap.visible = true;
-      applyVariationMaterial(slot);
+      if (needsApply) applyVariationMaterial(slot);
     } else {
       slot.active = false;
       slot.wrap.visible = false;
@@ -927,23 +960,59 @@ const MEOWL_GIF_FILES = [
 ];
 
 let activeFlyingGifCount = 0;
+const spaceGifGroup = new THREE.Group();
+scene.add(spaceGifGroup);
+const spaceGifSprites = [];
+const spaceGifTexLoader = new THREE.TextureLoader();
+
 function syncFlyingMeowlGifs(totalGifts) {
-  if (!flyingGifsLayer) return;
   const overflow = Math.max(0, totalGifts - MAX_MINI_MEOWLS);
-  const desired = Math.min(24, overflow);
+  const desired = Math.min(30, overflow);
   if (desired <= activeFlyingGifCount) return;
 
   for (let i = activeFlyingGifCount; i < desired; i++) {
-    const img = document.createElement('img');
-    img.className = 'flying-meowl-img';
-    img.loading = 'lazy';
-    img.src = `./meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
-    img.style.setProperty('--y0', `${10 + ((i * 19) % 72)}vh`);
-    img.style.setProperty('--y1', `${8 + ((i * 31) % 74)}vh`);
-    img.style.setProperty('--y2', `${12 + ((i * 23) % 72)}vh`);
-    img.style.setProperty('--dur', `${9 + (i % 6) * 2}s`);
-    img.style.animationDelay = `-${(i * 1.3) % 10}s`;
-    flyingGifsLayer.appendChild(img);
+    const fileUrl = `./meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
+    if (flyingGifsLayer && i < 20) {
+      const img = document.createElement('img');
+      img.className = 'flying-meowl-img';
+      img.loading = 'lazy';
+      img.src = fileUrl;
+      img.style.setProperty('--y0', `${10 + ((i * 19) % 72)}vh`);
+      img.style.setProperty('--y1', `${8 + ((i * 31) % 74)}vh`);
+      img.style.setProperty('--y2', `${12 + ((i * 23) % 72)}vh`);
+      img.style.setProperty('--dur', `${9 + (i % 6) * 2}s`);
+      img.style.animationDelay = `-${(i * 1.3) % 10}s`;
+      flyingGifsLayer.appendChild(img);
+    }
+
+    const mat = new THREE.SpriteMaterial({
+      transparent: true,
+      depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    const tex = spaceGifTexLoader.load(fileUrl, (loadedTex) => {
+      loadedTex.colorSpace = THREE.SRGBColorSpace;
+      mat.map = loadedTex;
+      mat.needsUpdate = true;
+      const aspect = (loadedTex.image?.width || 1) / (loadedTex.image?.height || 1);
+      sprite.scale.set(2.4 * aspect, 2.4, 1);
+    });
+    mat.map = tex;
+    const angle = (i / Math.max(1, desired)) * Math.PI * 2 + i * 0.41;
+    const radius = 10 + (i % 5) * 3.4;
+    const baseY = -3 + ((i * 1.9) % 13);
+    sprite.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
+    sprite.scale.set(2.4, 2.4, 1);
+    spaceGifGroup.add(sprite);
+    spaceGifSprites.push({
+      sprite,
+      angle,
+      radius,
+      baseY,
+      speed: 0.25 + (i % 4) * 0.11,
+      bobAmp: 0.7 + (i % 3) * 0.35,
+      phase: i * 0.9,
+    });
   }
   activeFlyingGifCount = desired;
 }
@@ -1504,8 +1573,8 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
-    hydrateMiniMeowlPool();
     syncOrbitingOfferings();
+    startBackgroundPoolWarmup();
 
     // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
     for (let i = 0; i < 10; i++) {
@@ -2209,9 +2278,9 @@ function animate() {
     variationMats[i].meowlAura.emissiveIntensity = auraBoost;
   }
 
-  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+  for (let i = 0; i < miniMeowlPool.length; i++) {
     const slot = miniMeowlPool[i];
-    if (!slot.active) continue;
+    if (!slot.active || !slot.meowlNode) continue;
 
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
@@ -2240,6 +2309,15 @@ function animate() {
         activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
       }
     }
+  }
+
+  // Animar imágenes/GIFs de Meowls volando dentro del espacio 3D
+  for (let i = 0; i < spaceGifSprites.length; i++) {
+    const sg = spaceGifSprites[i];
+    const a = sg.angle + elapsed * sg.speed;
+    sg.sprite.position.x = Math.cos(a) * sg.radius;
+    sg.sprite.position.z = Math.sin(a) * sg.radius;
+    sg.sprite.position.y = sg.baseY + Math.sin(elapsed * 1.4 + sg.phase) * sg.bobAmp;
   }
 
   // Animar los 35 cuetes infinitos volando hacia el cielo y explotando con efectos distintos!
