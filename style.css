@@ -792,3 +792,44 @@ body {
   color: #140826;
   border-color: transparent;
 }
+
+/* Capa de imágenes & GIFs de Meowls flotando al superar el límite 3D */
+.flying-gifs-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.flying-meowl-img {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(255, 94, 196, 0.42);
+  will-change: transform, opacity;
+  animation: floatMeowlSky var(--dur, 12s) linear infinite;
+}
+
+@keyframes floatMeowlSky {
+  0% {
+    transform: translate3d(-120px, var(--y0, 40vh), 0) rotate(-10deg) scale(0.85);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(50vw, var(--y1, 22vh), 0) rotate(8deg) scale(1.05);
+  }
+  90% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 120px), var(--y2, 55vh), 0) rotate(-8deg) scale(0.9);
+    opacity: 0;
+  }
+}
