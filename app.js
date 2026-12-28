@@ -41,6 +41,15 @@ const giftGraffitiSelect = document.getElementById('gift-graffiti-select');
 const dedicationsBox = document.getElementById('dedications-box');
 const dedicationsList = document.getElementById('dedications-list');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
+const openPreview360Btn = document.getElementById('open-preview-360-btn');
+const preview360Modal = document.getElementById('preview-360-modal');
+const closePreview360 = document.getElementById('close-preview-360');
+const preview360Canvas = document.getElementById('preview-360-canvas');
+const p360Color = document.getElementById('p360-color');
+const p360Sparkle = document.getElementById('p360-sparkle');
+const p360Graffiti = document.getElementById('p360-graffiti');
+const p360Msg = document.getElementById('p360-msg');
+const p360SendBtn = document.getElementById('p360-send-btn');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
 const viralModal = document.getElementById('viral-modal');
@@ -1905,6 +1914,127 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
+// ---------- Previsualización 360° Interactiva para Personalizar Regalo ----------
+let previewRenderer = null;
+let previewScene = null;
+let previewCamera = null;
+let previewGroup = null;
+let previewMeowlNode = null;
+let previewRocketNode = null;
+let previewOpen = false;
+let previewDragging = false;
+let previewLastX = 0;
+let previewRotY = 0;
+
+function ensurePreview360() {
+  if (previewRenderer) return;
+  previewRenderer = new THREE.WebGLRenderer({ canvas: preview360Canvas, antialias: true, alpha: true });
+  previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  previewRenderer.setSize(390, 220, false);
+  previewRenderer.outputEncoding = THREE.sRGBEncoding;
+
+  previewScene = new THREE.Scene();
+  previewCamera = new THREE.PerspectiveCamera(42, 390 / 220, 0.1, 50);
+  previewCamera.position.set(0, 0.35, 5.2);
+
+  previewScene.add(new THREE.HemisphereLight('#ffffff', '#ffb3e6', 1.5));
+  const dir = new THREE.DirectionalLight('#fffdf6', 1.8);
+  dir.position.set(4, 7, 6);
+  previewScene.add(dir);
+
+  previewGroup = new THREE.Group();
+  previewScene.add(previewGroup);
+
+  if (rocketTemplates.meowl) {
+    previewMeowlNode = rocketTemplates.meowl.clone();
+    previewMeowlNode.scale.multiplyScalar(0.48);
+    previewGroup.add(previewMeowlNode);
+  }
+  if (rocketTemplates.red) {
+    previewRocketNode = rocketTemplates.red.clone();
+    previewRocketNode.scale.multiplyScalar(0.85);
+    previewRocketNode.position.set(0.48, -0.75, 0.22);
+    previewRocketNode.rotation.set(0.08, 0, -0.22);
+    previewGroup.add(previewRocketNode);
+  }
+}
+
+function updatePreview360Appearance() {
+  if (!previewMeowlNode) return;
+  const col = p360Color.value;
+  const brk = p360Sparkle.value;
+  const grf = p360Graffiti.value;
+  const mat = getPaintedMeowlMaterial(col, brk, grf);
+  previewMeowlNode.traverse((c) => {
+    if (c.isMesh) c.material = mat;
+  });
+}
+
+function openPreview360() {
+  p360Color.value = giftColorInput.value;
+  p360Sparkle.value = giftSparkleSelect.value;
+  p360Graffiti.value = giftGraffitiSelect.value;
+  p360Msg.value = giftMsgInput.value;
+  ensurePreview360();
+  if (!previewMeowlNode && rocketTemplates.meowl) {
+    previewMeowlNode = rocketTemplates.meowl.clone();
+    previewMeowlNode.scale.multiplyScalar(0.48);
+    previewGroup.add(previewMeowlNode);
+  }
+  updatePreview360Appearance();
+  previewOpen = true;
+  preview360Modal.classList.add('open');
+}
+
+openPreview360Btn.addEventListener('click', openPreview360);
+closePreview360.addEventListener('click', () => {
+  previewOpen = false;
+  preview360Modal.classList.remove('open');
+});
+preview360Modal.addEventListener('click', (e) => {
+  if (e.target === preview360Modal) {
+    previewOpen = false;
+    preview360Modal.classList.remove('open');
+  }
+});
+
+[p360Color, p360Sparkle, p360Graffiti].forEach((el) => {
+  el.addEventListener('input', () => {
+    giftColorInput.value = p360Color.value;
+    giftSparkleSelect.value = p360Sparkle.value;
+    giftGraffitiSelect.value = p360Graffiti.value;
+    updatePreview360Appearance();
+  });
+});
+
+p360Msg.addEventListener('input', () => {
+  giftMsgInput.value = p360Msg.value;
+});
+
+p360SendBtn.addEventListener('click', () => {
+  giftColorInput.value = p360Color.value;
+  giftSparkleSelect.value = p360Sparkle.value;
+  giftGraffitiSelect.value = p360Graffiti.value;
+  giftMsgInput.value = p360Msg.value;
+  previewOpen = false;
+  preview360Modal.classList.remove('open');
+  sendOfferingBtn.click();
+});
+
+preview360Canvas.addEventListener('pointerdown', (e) => {
+  previewDragging = true;
+  previewLastX = e.clientX;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!previewDragging || !previewOpen) return;
+  const dx = e.clientX - previewLastX;
+  previewLastX = e.clientX;
+  previewRotY += dx * 0.015;
+});
+window.addEventListener('pointerup', () => {
+  previewDragging = false;
+});
+
 toggleGiftPanelBtn.addEventListener('click', () => {
   const minimized = visitorBar.classList.toggle('minimized');
   toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
@@ -2364,6 +2494,14 @@ function animate() {
     camera.position.y = savedY;
   } else {
     renderer.render(scene, camera);
+  }
+
+  // Renderizar Previsualización 360° solo cuando está abierto el modal
+  if (previewOpen && previewRenderer && previewGroup) {
+    if (!previewDragging) previewRotY += dt * 1.1;
+    previewGroup.rotation.y = previewRotY;
+    previewGroup.position.y = Math.sin(elapsed * 2.5) * 0.12;
+    previewRenderer.render(previewScene, previewCamera);
   }
 }
 
