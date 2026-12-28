@@ -256,7 +256,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 5.0;
-controls.maxDistance = 30.0;
+controls.maxDistance = 60.0;
 controls.target.set(0.2, 1.4, 0);
 controls.update();
 
@@ -887,7 +887,7 @@ function syncOrbitingOfferings() {
     if (i < activeCount) {
       slot.active = true;
       const seed = islandList[i].seed || i;
-      slot.varIdx = islandList[i].varIdx % 20;
+      slot.varIdx = itemIndexSafe(islandList, i);
       slot.isOriginalTex = (seed % 4 === 0);
       slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
       slot.wrap.visible = true;
@@ -897,23 +897,83 @@ function syncOrbitingOfferings() {
       slot.wrap.visible = false;
     }
   }
+  syncSkyMeowlPoints(islandList);
 }
 
-// ---------- Cristales Mágicos del Mundo (se desbloquean con más cuetes!) ----------
-const magicOrbsGroup = new THREE.Group();
-scene.add(magicOrbsGroup);
-const magicOrbs = [];
-const orbGeo = new THREE.OctahedronGeometry(0.32, 0);
-for (let i = 0; i < 14; i++) {
-  const col = new THREE.Color().setHSL(i / 14, 0.9, 0.68);
-  const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 });
-  const mesh = new THREE.Mesh(orbGeo, mat);
-  const ang = (i / 14) * Math.PI * 2;
-  const rad = 6.5 + (i % 3) * 2.1;
-  mesh.position.set(Math.cos(ang) * rad, 0.8 + (i % 4) * 1.1, Math.sin(ang) * rad - 2.0);
-  mesh.visible = false;
-  magicOrbsGroup.add(mesh);
-  magicOrbs.push({ mesh, baseY: mesh.position.y, phase: i * 0.6 });
+function itemIndexSafe(list, i) {
+  return (list[i]?.varIdx ?? i) % 20;
+}
+
+// ---------- Capa de hasta 1.000 Meowls visibles en el cielo (1 sola llamada GPU, sin rombos!) ----------
+function createMeowlSpriteTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  // Orejas + cuerpo Meowl
+  ctx.beginPath();
+  ctx.moveTo(16, 28); ctx.lineTo(22, 8); ctx.lineTo(30, 22);
+  ctx.moveTo(48, 28); ctx.lineTo(42, 8); ctx.lineTo(34, 22);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(32, 36, 18, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Ojitos oscuros
+  ctx.fillStyle = '#181030';
+  ctx.beginPath();
+  ctx.arc(25, 31, 3.5, 0, Math.PI * 2);
+  ctx.arc(39, 31, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+const MAX_SKY_MEOWLS = 1000;
+const skyMeowlPos = new Float32Array(MAX_SKY_MEOWLS * 3);
+const skyMeowlCol = new Float32Array(MAX_SKY_MEOWLS * 3);
+const skyMeowlGeo = new THREE.BufferGeometry();
+skyMeowlGeo.setAttribute('position', new THREE.BufferAttribute(skyMeowlPos, 3));
+skyMeowlGeo.setAttribute('color', new THREE.BufferAttribute(skyMeowlCol, 3));
+skyMeowlGeo.setDrawRange(0, 0);
+
+const skyMeowlPoints = new THREE.Points(
+  skyMeowlGeo,
+  new THREE.PointsMaterial({
+    size: 1.85,
+    map: createMeowlSpriteTexture(),
+    vertexColors: true,
+    transparent: true,
+    alphaTest: 0.25,
+    sizeAttenuation: true,
+  })
+);
+skyMeowlPoints.frustumCulled = false;
+scene.add(skyMeowlPoints);
+
+function syncSkyMeowlPoints(islandList) {
+  const extraCount = Math.max(0, Math.min(MAX_SKY_MEOWLS, islandList.length - MAX_MINI_MEOWLS));
+  const cTmp = new THREE.Color();
+  for (let i = 0; i < extraCount; i++) {
+    const item = islandList[MAX_MINI_MEOWLS + i];
+    const v = MEOWL_VARIATIONS[(item.varIdx || i) % 20];
+    const ring = Math.floor(i / 24);
+    const ang = ((i % 24) / 24) * Math.PI * 2 + ring * 0.28;
+    const rad = 11.5 + ring * 2.1;
+    skyMeowlPos[i * 3] = Math.cos(ang) * rad;
+    skyMeowlPos[i * 3 + 1] = -1.5 + ((i % 7) - 3) * 1.45 + ring * 0.35;
+    skyMeowlPos[i * 3 + 2] = Math.sin(ang) * rad - 2.0;
+    cTmp.set(v.mCol);
+    skyMeowlCol[i * 3] = cTmp.r;
+    skyMeowlCol[i * 3 + 1] = cTmp.g;
+    skyMeowlCol[i * 3 + 2] = cTmp.b;
+  }
+  skyMeowlGeo.setDrawRange(0, extraCount);
+  if (extraCount > 0) {
+    skyMeowlGeo.attributes.position.needsUpdate = true;
+    skyMeowlGeo.attributes.color.needsUpdate = true;
+  }
 }
 
 let offeringExplodeCooldown = 0;
@@ -2151,19 +2211,10 @@ function animate() {
     }
   }
 
-  // Embellecer mundo, estrellas y aura según la popularidad / cantidad de cohetes recibidos
+  // Embellecer mundo, estrellas, capa de hasta 1.000 Meowls y aura según popularidad
   const totalOff = activeAccount ? activeAccount.offeringsTotal : 0;
   const tier = getMagicTier(totalOff);
-  const orbVisibleCount = tier.level === 1 ? 0 : tier.level === 2 ? 5 : tier.level === 3 ? 10 : 14;
-  magicOrbsGroup.rotation.y = elapsed * 0.22;
-  for (let i = 0; i < magicOrbs.length; i++) {
-    const o = magicOrbs[i];
-    o.mesh.visible = i < orbVisibleCount;
-    if (o.mesh.visible) {
-      o.mesh.position.y = o.baseY + Math.sin(elapsed * 2.0 + o.phase) * 0.55;
-      o.mesh.rotation.y = elapsed * 1.8;
-    }
-  }
+  skyMeowlPoints.rotation.y = elapsed * (isFiring ? 0.35 : 0.12);
   starField.material.size = 0.52 + (tier.level - 1) * 0.16;
   meowlAuraLight.intensity = 0.4 + tier.level * 0.55 + Math.sin(elapsed * 2.5) * 0.18;
   meowlAuraLight.color.setHSL((elapsed * 0.14) % 1, 0.95, 0.65);
