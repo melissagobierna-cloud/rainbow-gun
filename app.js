@@ -36,26 +36,15 @@ const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
 const giftColorInput = document.getElementById('gift-color-input');
+const giftGlitterInput = document.getElementById('gift-glitter-input');
 const giftSparkleSelect = document.getElementById('gift-sparkle-select');
 const giftGraffitiSelect = document.getElementById('gift-graffiti-select');
 const dedicationsBox = document.getElementById('dedications-box');
 const dedicationsList = document.getElementById('dedications-list');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
-const openPreview360Btn = document.getElementById('open-preview-360-btn');
-const studio360Bar = document.getElementById('studio-360-bar');
-const studioModeBtn = document.getElementById('studio-mode-btn');
-const studioRotateBtn = document.getElementById('studio-rotate-btn');
-const studioClearBtn = document.getElementById('studio-clear-btn');
-const studioCloseBtn = document.getElementById('studio-close-btn');
-const hudControlsEl = document.querySelector('.hud-controls');
-const p360Color = document.getElementById('p360-color');
-const p360GlitterColor = document.getElementById('p360-glitter-color');
-const p360Sparkle = document.getElementById('p360-sparkle');
-const p360Graffiti = document.getElementById('p360-graffiti');
-const p360Msg = document.getElementById('p360-msg');
-const p360SendBtn = document.getElementById('p360-send-btn');
+const drawToggleBtn = document.getElementById('draw-toggle-btn');
+const drawClearBtn = document.getElementById('draw-clear-btn');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
-const createMineBtn = document.getElementById('create-mine-btn');
 const viralModal = document.getElementById('viral-modal');
 const closeViralModal = document.getElementById('close-viral-modal');
 const authView = document.getElementById('auth-view');
@@ -1848,10 +1837,10 @@ if (visitedCode) {
   visitorBar.style.display = 'flex';
 }
 
-// ---------- Estudio 360° en el Espacio Original (Dibujo real sobre el Totem + Glitter Fireworks) ----------
-let isStudioOpen = false;
-let studioDrawMode = true;
+// ---------- Dibujo 3D en vivo sobre el Totem desde el mismo panel de la esquina ----------
+let isDrawMode = false;
 let isDrawingOnTotem = false;
+let hasCustomDrawing = false;
 const studioRaycaster = new THREE.Raycaster();
 const studioPointer = new THREE.Vector2();
 
@@ -1864,9 +1853,10 @@ studioPaintTex.encoding = THREE.sRGBEncoding;
 let studioCustomMat = null;
 
 function resetStudioCanvas() {
-  spCtx.fillStyle = p360Color.value || '#ff5ec4';
+  hasCustomDrawing = false;
+  spCtx.fillStyle = giftColorInput.value || '#ff5ec4';
   spCtx.fillRect(0, 0, 512, 512);
-  const grf = p360Graffiti.value;
+  const grf = giftGraffitiSelect.value;
   if (grf && grf !== 'none') {
     const symMap = { '67': '67', hearts: '💖', bolts: '⚡', stars: '⭐', '2027': '2027' };
     const sym = symMap[grf] || '67';
@@ -1890,19 +1880,19 @@ function resetStudioCanvas() {
 
 function applyStudioMatToMainMeowl() {
   if (!rocketTemplates.meowl) return;
-  const brk = p360Sparkle.value;
+  const brk = giftSparkleSelect.value;
   const emInt = brk === 'ultra' ? 0.9 : brk === 'glitter' ? 0.5 : 0.12;
   if (!studioCustomMat) {
     studioCustomMat = new THREE.MeshStandardMaterial({
       map: studioPaintTex,
       color: '#ffffff',
-      emissive: p360Color.value,
+      emissive: giftColorInput.value,
       emissiveIntensity: emInt,
       metalness: 0.3,
       roughness: 0.35,
     });
   } else {
-    studioCustomMat.emissive.set(p360Color.value);
+    studioCustomMat.emissive.set(giftColorInput.value);
     studioCustomMat.emissiveIntensity = emInt;
   }
   rocketTemplates.meowl.traverse((c) => {
@@ -1910,75 +1900,43 @@ function applyStudioMatToMainMeowl() {
   });
 }
 
-function setStudioDrawMode(drawOn) {
-  studioDrawMode = drawOn;
-  controls.enabled = !drawOn;
-  studioModeBtn.classList.toggle('active', drawOn);
-  studioRotateBtn.classList.toggle('active', !drawOn);
-  canvas.style.cursor = drawOn ? 'crosshair' : 'grab';
+function restoreMainMeowlOriginal() {
+  if (!rocketTemplates.meowl) return;
+  rocketTemplates.meowl.traverse((c) => {
+    if (c.isMesh && c.userData.origMat) c.material = c.userData.origMat;
+  });
 }
 
-function openStudio360() {
-  isFiring = false;
-  startBtn.classList.remove('active');
-  startLabel.textContent = 'START';
-
-  p360Color.value = giftColorInput.value;
-  p360Sparkle.value = giftSparkleSelect.value;
-  p360Graffiti.value = giftGraffitiSelect.value;
-  p360Msg.value = giftMsgInput.value;
-
-  isStudioOpen = true;
-  gunRig.visible = false;
-  offerings3DGroup.visible = false;
-  if (hudControlsEl) hudControlsEl.style.display = 'none';
-  visitorBar.style.display = 'none';
-  studio360Bar.style.display = 'flex';
-
-  resetStudioCanvas();
-  applyStudioMatToMainMeowl();
-  setStudioDrawMode(true);
-}
-
-function closeStudio360() {
-  isStudioOpen = false;
-  isDrawingOnTotem = false;
-  controls.enabled = true;
-  canvas.style.cursor = 'grab';
-  gunRig.visible = true;
-  offerings3DGroup.visible = true;
-  if (hudControlsEl) hudControlsEl.style.display = 'flex';
-  visitorBar.style.display = 'flex';
-  studio360Bar.style.display = 'none';
-
-  if (rocketTemplates.meowl) {
-    rocketTemplates.meowl.traverse((c) => {
-      if (c.isMesh && c.userData.origMat) c.material = c.userData.origMat;
-    });
+function setInPanelDrawMode(on) {
+  isDrawMode = on;
+  controls.enabled = !on;
+  drawToggleBtn.classList.toggle('active', on);
+  drawToggleBtn.textContent = on ? '🔄 Volver a Girar 360°' : '✏️ Dibujar en Meowl';
+  drawClearBtn.style.display = on ? 'inline-block' : 'none';
+  canvas.style.cursor = on ? 'crosshair' : 'grab';
+  if (on) {
+    if (!hasCustomDrawing) resetStudioCanvas();
+    applyStudioMatToMainMeowl();
   }
 }
 
-openPreview360Btn.addEventListener('click', openStudio360);
-studioCloseBtn.addEventListener('click', closeStudio360);
-studioModeBtn.addEventListener('click', () => setStudioDrawMode(true));
-studioRotateBtn.addEventListener('click', () => setStudioDrawMode(false));
-studioClearBtn.addEventListener('click', resetStudioCanvas);
-
-[p360Color, p360Sparkle, p360Graffiti].forEach((el) => {
-  el.addEventListener('input', () => {
-    giftColorInput.value = p360Color.value;
-    giftSparkleSelect.value = p360Sparkle.value;
-    giftGraffitiSelect.value = p360Graffiti.value;
-    if (el === p360Graffiti) resetStudioCanvas();
-    applyStudioMatToMainMeowl();
-  });
+drawToggleBtn.addEventListener('click', () => setInPanelDrawMode(!isDrawMode));
+drawClearBtn.addEventListener('click', () => {
+  resetStudioCanvas();
+  applyStudioMatToMainMeowl();
 });
-p360Msg.addEventListener('input', () => {
-  giftMsgInput.value = p360Msg.value;
+
+[giftColorInput, giftSparkleSelect, giftGraffitiSelect].forEach((el) => {
+  el.addEventListener('input', () => {
+    if (isDrawMode || hasCustomDrawing) {
+      if (el === giftGraffitiSelect) resetStudioCanvas();
+      applyStudioMatToMainMeowl();
+    }
+  });
 });
 
 function paintTotemAtPointer(clientX, clientY) {
-  if (!isStudioOpen || !studioDrawMode || !rocketTemplates.meowl) return;
+  if (!isDrawMode || !rocketTemplates.meowl) return;
   const rect = canvas.getBoundingClientRect();
   studioPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   studioPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1986,22 +1944,23 @@ function paintTotemAtPointer(clientX, clientY) {
 
   const hits = studioRaycaster.intersectObject(rocketTemplates.meowl, true);
   if (hits.length > 0 && hits[0].uv) {
+    hasCustomDrawing = true;
     const uv = hits[0].uv;
     const px = uv.x * 512;
     const py = (1 - uv.y) * 512;
-    spCtx.fillStyle = p360Color.value;
+    spCtx.fillStyle = giftColorInput.value;
     spCtx.beginPath();
     spCtx.arc(px, py, 16, 0, Math.PI * 2);
     spCtx.fill();
 
-    if (p360Sparkle.value !== 'none') {
-      spCtx.fillStyle = p360GlitterColor.value;
+    if (giftSparkleSelect.value !== 'none') {
+      spCtx.fillStyle = giftGlitterInput.value;
       for (let g = 0; g < 3; g++) {
         spCtx.beginPath();
         spCtx.arc(px + (Math.random() - 0.5) * 34, py + (Math.random() - 0.5) * 34, 4, 0, Math.PI * 2);
         spCtx.fill();
       }
-      const gCol = new THREE.Color(p360GlitterColor.value);
+      const gCol = new THREE.Color(giftGlitterInput.value);
       const hsl = { h: 0, s: 0, l: 0 };
       gCol.getHSL(hsl);
       spawnParticle({
@@ -2019,7 +1978,7 @@ function paintTotemAtPointer(clientX, clientY) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (!isStudioOpen || !studioDrawMode) return;
+  if (!isDrawMode) return;
   isDrawingOnTotem = true;
   paintTotemAtPointer(e.clientX, e.clientY);
 });
@@ -2031,18 +1990,6 @@ window.addEventListener('pointerup', () => {
   isDrawingOnTotem = false;
 });
 
-p360SendBtn.addEventListener('click', () => {
-  const drawnUrl = studioPaintCanvas.toDataURL('image/png');
-  giftColorInput.value = p360Color.value;
-  giftSparkleSelect.value = p360Sparkle.value;
-  giftGraffitiSelect.value = p360Graffiti.value;
-  giftMsgInput.value = p360Msg.value;
-  window.__pendingDrawnDataUrl = drawnUrl;
-  window.__pendingGlitterColor = p360GlitterColor.value;
-  closeStudio360();
-  sendOfferingBtn.click();
-});
-
 toggleGiftPanelBtn.addEventListener('click', () => {
   const minimized = visitorBar.classList.toggle('minimized');
   toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
@@ -2052,13 +1999,14 @@ sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
   const style = {
     paintColor: giftColorInput ? giftColorInput.value : '#ff5ec4',
-    glitterColor: window.__pendingGlitterColor || (p360GlitterColor ? p360GlitterColor.value : '#00f5d4'),
+    glitterColor: giftGlitterInput ? giftGlitterInput.value : '#00f5d4',
     sparkleMode: giftSparkleSelect ? giftSparkleSelect.value : 'glitter',
     graffitiStyle: giftGraffitiSelect ? giftGraffitiSelect.value : '67',
-    drawnDataUrl: window.__pendingDrawnDataUrl || null,
+    drawnDataUrl: hasCustomDrawing ? studioPaintCanvas.toDataURL('image/png') : null,
   };
-  window.__pendingDrawnDataUrl = null;
-  window.__pendingGlitterColor = null;
+  if (isDrawMode) setInPanelDrawMode(false);
+  restoreMainMeowlOriginal();
+  hasCustomDrawing = false;
   const rData = createRandomRocketData(userMsg, null, style);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&col=${encodeURIComponent(style.paintColor)}&brk=${style.sparkleMode}&grf=${style.graffitiStyle}&msg=${encodeURIComponent(rData.msg)}`;
@@ -2100,8 +2048,6 @@ sendOfferingBtn.addEventListener('click', async () => {
     showSkyToast(`🎨 ¡Meowl pintado con brillos y graffiti agregado a la isla!`);
   }
 });
-
-createMineBtn.addEventListener('click', openViralModal);
 
 syncOrbitingOfferings();
 updateMeowlHUD();
