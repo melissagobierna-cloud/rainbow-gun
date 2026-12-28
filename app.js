@@ -31,6 +31,7 @@ const hudTierEl = document.getElementById('hud-tier');
 const hudAuraChip = document.getElementById('hud-aura-chip');
 const hudOfferingsChip = document.getElementById('hud-offerings-chip');
 const hudTierChip = document.getElementById('hud-tier-chip');
+const ownerAccBar = document.getElementById('owner-acc-bar');
 const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
@@ -142,6 +143,7 @@ function updateMeowlHUD() {
     hudAuraChip.style.display = 'none';
     hudOfferingsChip.style.display = 'none';
     hudTierChip.style.display = 'none';
+    if (ownerAccBar) ownerAccBar.style.display = 'none';
     authView.style.display = 'flex';
     accountView.style.display = 'none';
     return;
@@ -152,6 +154,7 @@ function updateMeowlHUD() {
   hudAuraChip.style.display = 'flex';
   hudOfferingsChip.style.display = 'flex';
   hudTierChip.style.display = 'flex';
+  if (ownerAccBar) ownerAccBar.style.display = 'flex';
 
   const tier = getMagicTier(activeAccount.offeringsTotal);
   const auraLv = getAuraLevel(activeAccount.aura);
@@ -1307,6 +1310,28 @@ meowlSpinGroup.add(gunRig);
 const gunRecoilGroup = new THREE.Group();
 gunRig.add(gunRecoilGroup);
 
+// Accesorios alternativos del dueño (solo 1 activo a la vez: pistola, violín, cerveza o ninguno)
+const violinRig = new THREE.Group();
+violinRig.position.set(1.75, 0.25, 0.85);
+violinRig.visible = false;
+meowlSpinGroup.add(violinRig);
+
+const beerRig = new THREE.Group();
+beerRig.position.set(1.75, 0.1, 0.85);
+beerRig.visible = false;
+meowlSpinGroup.add(beerRig);
+
+let activeAccessory = 'gun';
+function setActiveAccessory(accId) {
+  activeAccessory = accId;
+  gunRig.visible = accId === 'gun';
+  violinRig.visible = accId === 'violin';
+  beerRig.visible = accId === 'beer';
+  document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.acc === accId);
+  });
+}
+
 const muzzleAnchor = new THREE.Object3D();
 const muzzleDirAnchor = new THREE.Object3D();
 
@@ -1462,6 +1487,31 @@ loader.load(
     loadingPercent.textContent = 'Error al cargar walther_p88_gun.glb';
   }
 );
+
+// Cargar accesorios opcionales del dueño (Violín y Cerveza) sin bloquear la carga inicial
+function loadOwnerAccessory(url, targetGroup, targetSize, rotZ = 0) {
+  loader.load(
+    url,
+    (gltf) => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = new THREE.Vector3();
+      const ctr = new THREE.Vector3();
+      box.getSize(sz);
+      box.getCenter(ctr);
+      const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+      const sc = targetSize / maxDim;
+      m.scale.setScalar(sc);
+      m.position.copy(ctr).multiplyScalar(-sc);
+      m.rotation.z = rotZ;
+      targetGroup.add(m);
+    },
+    undefined,
+    (err) => console.warn(`No se pudo cargar ${url}:`, err)
+  );
+}
+loadOwnerAccessory('./violin.glb', violinRig, 2.7, -0.35);
+loadOwnerAccessory('./beer_mug.glb', beerRig, 1.9, -0.15);
 
 // Load 3D Rocket Accessory Model (firework_red_rocket.glb)
 loader.load(
@@ -1765,9 +1815,17 @@ authSubmitBtn.addEventListener('click', async () => {
 
 logoutBtn.addEventListener('click', () => {
   activeAccount = null;
+  setActiveAccessory('gun');
   syncOrbitingOfferings();
   updateMeowlHUD();
   showSkyToast('🚪 Sesión cerrada. Ningún dato quedó guardado en el navegador');
+});
+
+document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!activeAccount) return;
+    setActiveAccessory(btn.dataset.acc);
+  });
 });
 
 copyViralBtn.addEventListener('click', async () => {
@@ -2138,7 +2196,7 @@ function animate() {
 
   // Muzzle flash & dynamic rainbow point light
   muzzleFlashStrength = Math.max(0, muzzleFlashStrength - dt * 6.0);
-  muzzleFlashMat.opacity = muzzleFlashStrength;
+  muzzleFlashMat.opacity = activeAccessory === 'gun' ? muzzleFlashStrength : 0;
   const flashScale = 1.6 + (1.0 - muzzleFlashStrength) * 2.2;
   muzzleFlashSprite.scale.set(flashScale, flashScale, 1);
   muzzleLight.intensity = muzzleFlashStrength * 7.0;
