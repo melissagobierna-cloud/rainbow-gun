@@ -123,10 +123,10 @@ async function hashSecret(user, pass) {
 }
 
 function getMagicTier(count) {
-  if (count >= 15) return { level: 4, name: 'Leyenda · Paraíso 2027' };
-  if (count >= 7) return { level: 3, name: 'Ídolo · Mundo Mágico' };
-  if (count >= 3) return { level: 2, name: 'Popular · Cielo Encantado' };
-  return { level: 1, name: 'Nuevo · Cielo Base' };
+  if (count >= 15) return { level: 4, name: '👑 Leyenda · Paraíso 2027 ✨' };
+  if (count >= 7) return { level: 3, name: '🌟 Ídolo · Mundo Mágico 💖' };
+  if (count >= 3) return { level: 2, name: '🎀 Popular · Cielo Encantado 🌸' };
+  return { level: 1, name: '🌸 Nuevo · Cielo Dulce ✨' };
 }
 
 function getAuraLevel(aura) {
@@ -166,12 +166,12 @@ function updateMeowlHUD() {
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
+  hudOfferingsEl.textContent = `🎁 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
   hudTierEl.textContent = tier.name;
 
   cardCodeEl.textContent = activeAccount.user;
   cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
-  cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
+  cardOfferingsEl.textContent = `🎀 ${activeAccount.offeringsTotal}`;
   cardTierEl.textContent = tier.name;
 }
 
@@ -1558,7 +1558,7 @@ function applySkyMode() {
     cloudGroup.visible = false;
     hemiLight.intensity = 1.25;
     sunLight.intensity = 1.7;
-    themeIcon.textContent = 'Noche';
+    themeIcon.textContent = '🌙';
   } else {
     baseSkyTop.copy(dayBaseTop);
     baseSkyMid.copy(dayBaseMid);
@@ -1570,7 +1570,7 @@ function applySkyMode() {
     cloudGroup.visible = true;
     hemiLight.intensity = 1.6;
     sunLight.intensity = 2.0;
-    themeIcon.textContent = 'Día';
+    themeIcon.textContent = '☀️';
   }
   targetSkyTop.copy(baseSkyTop);
   targetSkyMid.copy(baseSkyMid);
@@ -2035,7 +2035,7 @@ burstBtn.addEventListener('click', () => {
 soundBtn.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
   if (soundEnabled) ensureAudio();
-  soundIcon.textContent = soundEnabled ? 'Audio' : 'Mute';
+  soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
 });
 
 themeBtn.addEventListener('click', () => {
@@ -2068,7 +2068,7 @@ authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
   if (!user || pass.length < 3) {
-    showSkyToast('Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres)');
+    showSkyToast('🔐 Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres) ✨');
     return;
   }
   const passHash = await hashSecret(user, pass);
@@ -2088,9 +2088,9 @@ authSubmitBtn.addEventListener('click', async () => {
     activeAccount.islandRockets.push(rData);
     pendingUrlGift = null;
     pendingUrlMsg = '';
-    showSkyToast(`Regalo "${rData.label}" en tu isla: "${rData.msg}"`);
+    showSkyToast(`🎁✨ "${rData.label}" en tu isla: "${rData.msg}" 💖`);
   } else {
-    showSkyToast(`Bienvenido ${user}. Consigue más regalos para elevar tu Aura y tu Cielo de Meowl.`);
+    showSkyToast(`🐱🌸 ¡Bienvenido ${user}! Conseguí más regalitos para elevar tu Aura y tu Cielo Meowl ✨`);
   }
 
   shareUrlPreview.textContent = getMyShareUrl();
@@ -2103,7 +2103,7 @@ logoutBtn.addEventListener('click', () => {
   setActiveAccessory('gun');
   syncOrbitingOfferings();
   updateMeowlHUD();
-  showSkyToast('Sesión cerrada. Ningún dato quedó guardado en el navegador.');
+  showSkyToast('🚪 Sesión cerrada. Ningún dato quedó guardado en el navegador 🌸');
 });
 
 document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
@@ -2116,19 +2116,19 @@ document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
 copyViralBtn.addEventListener('click', async () => {
   if (!activeAccount) return;
   const url = getMyShareUrl();
-  const viralText = `Dejame un regalo con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) -> ${url}`;
+  const viralText = `🌸 ¡Dejame un regalito cute con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user})! 🐱💖 -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = 'Link copiado para compartir';
-    setTimeout(() => (copyViralBtn.textContent = 'Copiar Link para recibir Regalos'), 2200);
+    copyViralBtn.textContent = '💖 ¡Link copiado para compartir! ✨';
+    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link para recibir Regalitos 🎁'), 2200);
   } catch {
-    showSkyToast('Copiá el link de arriba para compartir');
+    showSkyToast('📋 Copiá el link de arriba para compartir ✨');
   }
 });
 
 // Si entró con ?ofrenda=... sin iniciar sesión, avisar que necesita su contraseña secreta para recibirlo
 if (pendingUrlGift) {
-  showSkyToast('Entrá con tu usuario y contraseña secreta para recibir tu regalo');
+  showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu regalito 🎁');
 }
 
 // Cualquier persona (sin tener Meowl) puede dejar un cohete aleatorio con su mensaje
@@ -2214,7 +2214,7 @@ function drawFramedPhotoWithImg() {
   link.download = `meowl-aura-${activeAccount.user.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
   link.click();
-  showSkyToast('Foto con marco descargada.');
+  showSkyToast('📷✨ ¡Foto con marco dorado descargada! 💖');
 }
 
 function takeFramedPhoto() {
@@ -2232,12 +2232,12 @@ sendOfferingBtn.addEventListener('click', async () => {
   const giftName = giftNameInput ? giftNameInput.value.trim() : '';
   const userMsg = giftMsgInput ? giftMsgInput.value.trim() : '';
   if (!giftName) {
-    showSkyToast('Escribí el nombre del Meowl regalo para poder enviarlo.');
+    showSkyToast('🐱 ¡Escribí el nombre del Meowl regalo para poder enviarlo! ✨');
     if (giftNameInput) giftNameInput.focus();
     return;
   }
   if (!userMsg) {
-    showSkyToast('Escribí una dedicatoria para dejar tu regalo.');
+    showSkyToast('💌 ¡Escribí una dedicatoria cute para dejar tu regalo! 🌸');
     if (giftMsgInput) giftMsgInput.focus();
     return;
   }
@@ -2258,7 +2258,7 @@ sendOfferingBtn.addEventListener('click', async () => {
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`"${rData.giftName}" sumado a tu cielo: "${rData.msg}"`);
+    showSkyToast(`🎁💖 ¡"${rData.giftName}" sumado a tu cielo! "${rData.msg}" ✨`);
     return;
   }
 
@@ -2268,10 +2268,10 @@ sendOfferingBtn.addEventListener('click', async () => {
   syncOrbitingOfferings();
 
   try {
-    await navigator.clipboard.writeText(`Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser}): "${rData.msg}" -> ${giftLink}`);
-    showSkyToast(`"${rData.giftName}" visible en el cielo. Link copiado para ${targetUser}.`);
+    await navigator.clipboard.writeText(`🌸 ¡Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser})! 🐱💖\n"${rData.msg}"\nAbrilo aquí 👉 ${giftLink}`);
+    showSkyToast(`🎁✨ ¡"${rData.giftName}" visible en el cielo! Link copiado para ${targetUser} 💖`);
   } catch {
-    showSkyToast(`"${rData.giftName}" agregado al cielo.`);
+    showSkyToast(`🎁🌸 ¡"${rData.giftName}" agregado al cielo! ✨`);
   }
 });
 
