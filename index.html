@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -34,9 +34,6 @@
       </div>
     </div>
     <div class="header-actions">
-      <button id="gift-btn" class="icon-btn" title="Invitar amigos y Regalos" aria-label="Invitar y regalos">
-        <span>🎁</span>
-      </button>
       <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Nocturno / Claro)" aria-label="Cambiar modo de cielo">
         <span id="theme-icon">🌙</span>
       </button>
@@ -46,48 +43,15 @@
     </div>
   </header>
 
-  <!-- Aura & Eventos HUD -->
-  <section class="aura-hud" aria-live="polite">
-    <div class="aura-pill">
-      <span class="pill-kicker">AURA</span>
-      <strong id="aura-value">0</strong>
-    </div>
-    <div class="aura-pill">
-      <span class="pill-kicker">RÁFAGAS</span>
-      <strong id="shots-value">25 / 25</strong>
-    </div>
-    <div class="aura-pill">
-      <span class="pill-kicker">MEOWLS</span>
-      <strong id="meowls-value">x1</strong>
-    </div>
-    <div id="shrek-pill" class="aura-pill rare-pill" style="display: none;">
-      <span class="pill-kicker">EVENTO 1 MIN</span>
-      <strong id="shrek-timer-label">🕺 Shrek x100 (60s)</strong>
-    </div>
-  </section>
-
-  <!-- Banner de Eventos / Drops Raros -->
-  <div id="event-toast" class="event-toast"></div>
-
-  <!-- Banner Visitante por Link (?u=apodo) -->
-  <div id="visitor-gift-bar" class="visitor-gift-bar" style="display: none;">
-    <div class="visitor-gift-text">
-      <strong id="visitor-owner-label">Visitando el cielo de amigo</strong>
-      <span>Dejale un regalo y creá tu cuenta viral:</span>
-    </div>
-    <div class="visitor-gift-actions">
-      <button class="gift-chip" data-send-gift="meowl">🐱 +Meowl</button>
-      <button class="gift-chip" data-send-gift="limit">⚡ +15 Límite</button>
-      <button class="gift-chip rare" data-send-gift="sherk">🕺 Shrek</button>
-    </div>
-  </div>
-
   <!-- Bottom Controls -->
   <main class="hud-controls">
     <div class="control-row">
       <button id="start-btn" class="start-btn" disabled>
         <span class="btn-glow"></span>
-        <span class="btn-label">✨ FARMEAR AURA ✨</span>
+        <span class="btn-label">START</span>
+      </button>
+      <button id="burst-btn" class="burst-btn" title="Disparar ráfaga gigante" disabled>
+        <span>✨ Ráfaga</span>
       </button>
     </div>
     <p class="hud-hint">Arrastra para rotar • Rueda para acercar</p>
@@ -101,35 +65,6 @@
       }
     }
   </script>
-  <!-- Modal Compartir Cuenta & Regalos -->
-  <div id="gift-modal" class="modal-backdrop">
-    <div class="modal-card">
-      <button id="close-gift-modal" class="modal-close" aria-label="Cerrar">✕</button>
-      <h2>🎁 Tu Cuenta Viral &amp; Regalos</h2>
-      <p class="modal-sub">Compartí tu link con conocidos. Cuando entran, expanden tu límite de ráfagas y te dejan regalos (¡más Meowls o a Shrek bailando!).</p>
-
-      <div class="modal-field">
-        <label for="account-slug">Tu apodo</label>
-        <input id="account-slug" type="text" maxlength="20" placeholder="ej. meowl-67" />
-      </div>
-
-      <div id="share-link-box" class="share-link-box"></div>
-
-      <div class="modal-actions">
-        <button id="copy-link-btn" class="modal-primary-btn">🔗 Copiar mi Link</button>
-      </div>
-
-      <div class="gift-stats-grid">
-        <div><span>Invitados</span><strong id="stat-invites">0</strong></div>
-        <div><span>Límite Ráfagas</span><strong id="stat-limit">25</strong></div>
-        <div><span>Meowls Activos</span><strong id="stat-meowls">1</strong></div>
-        <div><span>Shrek Bailando</span><strong id="stat-shrek">Bloqueado</strong></div>
-      </div>
-
-      <p class="modal-hint">Cada amigo que entra por tu link te da <strong>+15 de límite de ráfagas</strong> y puede enviarte un regalo directo.</p>
-    </div>
-  </div>
-
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>
