@@ -52,37 +52,42 @@ const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-
 let pendingUrlGift = urlParams.get('ofrenda');
 let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
 
-const ROCKET_POWERS = [
-  { id: 'gold', label: '✨ Cohete Super Gold', aura: 650 },
-  { id: 'bright', label: '💎 Cohete Super Brillante', aura: 520 },
-  { id: 'v2power', label: '🚀 Cohete Super Poderes', aura: 480 },
-  { id: 'meowl', label: '🐱 Cohete con Meowl', aura: 800 },
-  { id: 'cosmic', label: '🌈 Cohete Arcoíris Cósmico', aura: 420 },
-  { id: 'royal', label: '👑 Cohete Real 2027', aura: 700 },
+// 20 Variaciones distintas de Meowls + Cuetes con efectos sorprendentes!
+const MEOWL_VARIATIONS = [
+  { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ffae00', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
+  { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#00e5ff', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
+  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#ff99cc', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
+  { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#00bbf9', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
+  { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#c77dff', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
+  { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#ffbe0b', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
+  { id: 6, name: '💚 Meowl Esmeralda', mCol: '#00f5a0', rCol: '#38b000', metal: 0.6, em: 0.75, hue: 0.38, pattern: 'doubleRing', aura: 600 },
+  { id: 7, name: '🌈 Meowl Arcoíris 67', mCol: '#ff5ec4', rCol: '#ffe600', metal: 0.35, em: 0.95, hue: 0.83, pattern: 'supernova', aura: 1000 },
+  { id: 8, name: '👻 Meowl Fantasma', mCol: '#e0fbfc', rCol: '#98c1d9', metal: 0.2, em: 1.0, hue: 0.55, pattern: 'fountain', aura: 520 },
+  { id: 9, name: '❤️ Meowl Rubí', mCol: '#ff004c', rCol: '#ff4d6d', metal: 0.75, em: 0.8, hue: 0.97, pattern: 'fan', aura: 680 },
+  { id: 10, name: '🔮 Meowl Amatista', mCol: '#9b5de5', rCol: '#f15bb5', metal: 0.65, em: 0.8, hue: 0.79, pattern: 'spiral', aura: 640 },
+  { id: 11, name: '❄️ Meowl Hielo Ártico', mCol: '#90e0ef', rCol: '#caf0f8', metal: 0.5, em: 0.85, hue: 0.54, pattern: 'doubleRing', aura: 560 },
+  { id: 12, name: '🌋 Meowl Lava', mCol: '#d00000', rCol: '#ffba08', metal: 0.35, em: 0.95, hue: 0.04, pattern: 'supernova', aura: 670 },
+  { id: 13, name: '🍭 Meowl Pastel Dream', mCol: '#ffafcc', rCol: '#bde0fe', metal: 0.15, em: 0.75, hue: 0.89, pattern: 'fountain', aura: 490 },
+  { id: 14, name: '🔋 Meowl Turbo Verde', mCol: '#80ffdb', rCol: '#56cfe1', metal: 0.4, em: 0.9, hue: 0.44, pattern: 'fan', aura: 540 },
+  { id: 15, name: '🌠 Meowl Estelar', mCol: '#3a0ca3', rCol: '#4cc9f0', metal: 0.6, em: 0.85, hue: 0.65, pattern: 'spiral', aura: 690 },
+  { id: 16, name: '🪩 Meowl Platino', mCol: '#e5e5e5', rCol: '#ffffff', metal: 0.95, em: 0.75, hue: 0.15, pattern: 'goldRain', aura: 880 },
+  { id: 17, name: '🌅 Meowl Sunset', mCol: '#f72585', rCol: '#ff9e00', metal: 0.35, em: 0.85, hue: 0.93, pattern: 'fountain', aura: 590 },
+  { id: 18, name: '🌿 Meowl Menta', mCol: '#72efdd', rCol: '#80ffdb', metal: 0.25, em: 0.8, hue: 0.46, pattern: 'doubleRing', aura: 510 },
+  { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#ff006e', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
 ];
 
 function createRandomRocketData(customMsg = '', forcedSeed = null) {
   const seed = forcedSeed !== null ? Number(forcedSeed) || Math.floor(Math.random() * 999999) : Math.floor(Math.random() * 999999);
-  const s1 = (seed * 9301 + 49297) % 233280;
-  const s2 = (s1 * 9301 + 49297) % 233280;
-  const s3 = (s2 * 9301 + 49297) % 233280;
-  const r1 = s1 / 233280;
-  const r2 = s2 / 233280;
-  const r3 = s3 / 233280;
-
-  const power = ROCKET_POWERS[Math.floor(r1 * ROCKET_POWERS.length)];
-  const modelKey = r2 > 0.48 ? 'v2' : 'red';
-  const hue = r3;
-  const scaleMod = 0.85 + (r1 * 0.45);
+  const varIdx = Math.abs(seed) % MEOWL_VARIATIONS.length;
+  const v = MEOWL_VARIATIONS[varIdx];
   return {
     seed,
-    powerId: power.id,
-    label: power.label,
-    model: modelKey,
-    hue,
-    scaleMod,
-    aura: power.aura,
-    msg: (customMsg || '').trim() || '¡Feliz 2027! Te dejo este cohete mágico 🎆',
+    varIdx,
+    powerId: v.pattern,
+    label: v.name,
+    hue: v.hue,
+    aura: v.aura,
+    msg: (customMsg || '').trim() || '¡Feliz 2027! Te regalo este Mini Meowl con cuetes 🎆',
   };
 }
 
@@ -630,128 +635,230 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Cohetes 3D Reales con Variantes Aleatorias (firework_red_rocket.glb & v2_rocket.glb) ----------
+// ---------- Pool de 50 Mini Meowls con Cohete Accesorio + 35 Cuetes Infinitos Volando ----------
+const MAX_MINI_MEOWLS = 50;
+const MAX_FLYING_ROCKETS = 35;
+
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
-const rocketTemplates = { red: null, v2: null, meowl: null };
-const launchingRockets = [];
+const flyingRocketsGroup = new THREE.Group();
+scene.add(flyingRocketsGroup);
 
-function makeRocketLabelSprite(text) {
-  const c = document.createElement('canvas');
-  c.width = 384;
-  c.height = 96;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(12, 14, 38, 0.72)';
-  ctx.strokeStyle = 'rgba(255, 215, 0, 0.75)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(10, 14, c.width - 20, c.height - 28, 22);
-  ctx.fill();
-  ctx.stroke();
+const rocketTemplates = { red: null, meowl: null };
+const miniMeowlPool = [];
+const flyingRocketPool = [];
+let nextFlyingIdx = 0;
 
-  ctx.font = '700 26px Outfit, system-ui, sans-serif';
-  ctx.fillStyle = '#fff5b8';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const clean = text.length > 22 ? text.slice(0, 21) + '…' : text;
-  ctx.fillText(clean, c.width / 2, c.height / 2);
+// Pre-crear 20 pares de materiales compartidos para rendir a 60 FPS incluso con 50 Meowls
+const variationMats = MEOWL_VARIATIONS.map((v) => ({
+  meowl: new THREE.MeshStandardMaterial({
+    color: v.mCol,
+    emissive: v.mCol,
+    emissiveIntensity: v.em * 0.45,
+    metalness: v.metal,
+    roughness: v.metal > 0.7 ? 0.2 : 0.45,
+  }),
+  rocket: new THREE.MeshStandardMaterial({
+    color: v.rCol,
+    emissive: v.rCol,
+    emissiveIntensity: v.em * 0.65,
+    metalness: 0.45,
+    roughness: 0.3,
+  }),
+}));
 
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
-  const sp = new THREE.Sprite(mat);
-  sp.scale.set(2.5, 0.62, 1);
-  sp.position.set(0, 1.35, 0);
-  return sp;
+function buildMiniMeowlSlot(idx) {
+  const wrap = new THREE.Group();
+  wrap.visible = false;
+
+  // Anillo orbital base para distribución limpia de hasta 50 Meowls chikitos
+  const ring = Math.floor(idx / 12);
+  const slotInRing = idx % 12;
+  const ang = (slotInRing / 12) * Math.PI * 2 + ring * 0.35;
+  const rad = 3.1 + ring * 1.45;
+  wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
+
+  offerings3DGroup.add(wrap);
+  return {
+    wrap,
+    baseY: wrap.position.y,
+    phase: idx * 0.53,
+    varIdx: idx % 20,
+    active: false,
+    fireTimer: 0.4 + Math.random() * 1.6,
+    meowlNode: null,
+    rocketNode: null,
+  };
 }
 
-function buildFallbackRocket(color) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.22, 1.25, 10),
-    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.3 })
-  );
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(0.24, 0.5, 10),
-    new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: color, emissiveIntensity: 0.5 })
-  );
-  cone.position.y = 0.85;
-  g.add(body, cone);
-  return g;
+for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+  miniMeowlPool.push(buildMiniMeowlSlot(i));
 }
 
-function buildRocketMesh(rData) {
-  const tpl = rocketTemplates[rData.model] || rocketTemplates.red || rocketTemplates.v2;
-  const tint = new THREE.Color().setHSL(rData.hue, 0.95, 0.56);
-  const goldColor = new THREE.Color('#ffd700');
+function hydrateMiniMeowlPool() {
+  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+    const slot = miniMeowlPool[i];
+    if (rocketTemplates.meowl && !slot.meowlNode) {
+      const m = rocketTemplates.meowl.clone();
+      m.scale.multiplyScalar(0.27);
+      slot.wrap.add(m);
+      slot.meowlNode = m;
+    }
+    if (rocketTemplates.red && !slot.rocketNode) {
+      const r = rocketTemplates.red.clone();
+      r.scale.multiplyScalar(0.58);
+      r.position.set(0.38, 0.25, -0.2);
+      r.rotation.z = -0.28;
+      slot.wrap.add(r);
+      slot.rocketNode = r;
+    }
+    applyVariationMaterial(slot);
+  }
+}
 
-  let rocket;
-  if (tpl) {
-    rocket = tpl.clone();
-    rocket.scale.multiplyScalar(rData.scaleMod || 1);
-    rocket.traverse((c) => {
-      if (c.isMesh && c.material) {
-        c.material = c.material.clone();
-        if (rData.powerId === 'gold') {
-          c.material.color.lerp(goldColor, 0.78);
-          c.material.emissive = goldColor;
-          c.material.emissiveIntensity = 0.75;
-          c.material.metalness = 0.9;
-          c.material.roughness = 0.2;
-        } else if (rData.powerId === 'bright') {
-          c.material.color.lerp(tint, 0.65);
-          c.material.emissive = tint;
-          c.material.emissiveIntensity = 1.35;
-        } else {
-          c.material.color.lerp(tint, 0.45);
-          c.material.emissive = tint;
-          c.material.emissiveIntensity = 0.5;
-        }
-      }
+function applyVariationMaterial(slot) {
+  const mats = variationMats[slot.varIdx % 20];
+  if (slot.meowlNode) {
+    slot.meowlNode.traverse((c) => {
+      if (c.isMesh) c.material = mats.meowl;
     });
+  }
+  if (slot.rocketNode) {
+    slot.rocketNode.traverse((c) => {
+      if (c.isMesh) c.material = mats.rocket;
+    });
+  }
+}
+
+function buildFlyingRocketPool() {
+  if (flyingRocketPool.length > 0) {
+    while (flyingRocketsGroup.children.length > 0) {
+      flyingRocketsGroup.remove(flyingRocketsGroup.children[0]);
+    }
+    flyingRocketPool.length = 0;
+  }
+  const fallbackGeo = new THREE.ConeGeometry(0.14, 0.65, 7);
+  for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
+    const mesh = rocketTemplates.red
+      ? rocketTemplates.red.clone()
+      : new THREE.Mesh(fallbackGeo, variationMats[i % 20].rocket);
+    if (rocketTemplates.red) mesh.scale.multiplyScalar(0.65);
+    mesh.visible = false;
+    flyingRocketsGroup.add(mesh);
+    flyingRocketPool.push({
+      mesh,
+      active: false,
+      life: 0,
+      maxLife: 0.9,
+      vy: 12,
+      vx: 0,
+      vz: 0,
+      varIdx: 0,
+    });
+  }
+}
+buildFlyingRocketPool();
+
+function launchInfiniteRocketFrom(slot) {
+  const fr = flyingRocketPool[nextFlyingIdx];
+  nextFlyingIdx = (nextFlyingIdx + 1) % MAX_FLYING_ROCKETS;
+
+  const worldPos = new THREE.Vector3();
+  slot.wrap.getWorldPosition(worldPos);
+
+  fr.active = true;
+  fr.life = 0;
+  fr.maxLife = 0.65 + Math.random() * 0.45;
+  fr.vy = 11.5 + Math.random() * 6.5;
+  fr.vx = (Math.random() - 0.5) * 3.0;
+  fr.vz = (Math.random() - 0.5) * 3.0;
+  fr.varIdx = slot.varIdx;
+
+  const mats = variationMats[fr.varIdx % 20];
+  fr.mesh.traverse((c) => {
+    if (c.isMesh) c.material = mats.rocket;
+  });
+  fr.mesh.position.copy(worldPos);
+  fr.mesh.visible = true;
+}
+
+function triggerSurpriseExplosion(pos, variation) {
+  const hue = variation.hue;
+  spawnShockRing(hue);
+  const pattern = variation.pattern;
+
+  if (pattern === 'goldRain') {
+    for (let i = 0; i < 24; i++) {
+      spawnParticle({
+        pos,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 9, 2 + Math.random() * 5, (Math.random() - 0.5) * 9),
+        hue: 0.12 + Math.random() * 0.04,
+        size: 1.3,
+        life: 1.4,
+        isComet: i % 6 === 0 ? 1 : 0,
+        gravity: 3.2,
+      });
+    }
+  } else if (pattern === 'doubleRing') {
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * Math.PI * 2;
+      const spd = i % 2 === 0 ? 7.5 : 4.2;
+      spawnParticle({
+        pos,
+        vel: new THREE.Vector3(Math.cos(a) * spd, Math.sin(a) * spd * 0.6 + 1.5, Math.sin(a) * spd),
+        hue: (hue + (i % 2) * 0.35) % 1,
+        size: 1.15,
+        life: 1.0,
+        isComet: 0,
+        gravity: 1.2,
+      });
+    }
+  } else if (pattern === 'spiral') {
+    for (let i = 0; i < 20; i++) {
+      const a = i * 0.55;
+      const spd = 2.0 + i * 0.35;
+      spawnParticle({
+        pos,
+        vel: new THREE.Vector3(Math.cos(a) * spd, 2.5 + (i % 5) * 0.8, Math.sin(a) * spd),
+        hue: (hue + i / 20) % 1,
+        size: 1.1,
+        life: 1.15,
+        isComet: 0,
+        gravity: 1.4,
+      });
+    }
+  } else if (pattern === 'fan') {
+    for (let i = 0; i < 16; i++) {
+      const spread = (i / 15 - 0.5) * 1.8;
+      spawnParticle({
+        pos,
+        vel: new THREE.Vector3(spread * 7, 6.5 + Math.random() * 3, (Math.random() - 0.5) * 3),
+        hue: (hue + i / 16) % 1,
+        size: 1.25,
+        life: 1.0,
+        isComet: i % 4 === 0 ? 1 : 0,
+        gravity: 2.2,
+      });
+    }
   } else {
-    rocket = buildFallbackRocket(rData.powerId === 'gold' ? goldColor : tint);
+    spawnSkyFirework(pos, hue);
   }
-
-  if (rData.powerId === 'meowl' && rocketTemplates.meowl) {
-    const mini = rocketTemplates.meowl.clone();
-    mini.scale.multiplyScalar(0.22);
-    mini.position.set(0, 0.95, 0);
-    rocket.add(mini);
-  }
-
-  if (rData.powerId === 'v2power' || rData.powerId === 'royal') {
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.62, 0.05, 8, 24),
-      new THREE.MeshBasicMaterial({ color: rData.powerId === 'royal' ? '#ffd700' : '#00f5d4', transparent: true, opacity: 0.88 })
-    );
-    halo.rotation.x = Math.PI / 2;
-    rocket.add(halo);
-  }
-  return rocket;
 }
 
 function syncOrbitingOfferings() {
-  while (offerings3DGroup.children.length > 0) {
-    offerings3DGroup.remove(offerings3DGroup.children[0]);
-  }
   const islandList = getIslandRockets();
-  if (islandList.length === 0) return;
-
-  const list = islandList.slice(0, 10);
-  for (let i = 0; i < list.length; i++) {
-    const rData = list[i];
-    const rocket = buildRocketMesh(rData);
-    if (rData.msg) {
-      rocket.add(makeRocketLabelSprite(rData.msg));
+  const activeCount = Math.min(MAX_MINI_MEOWLS, islandList.length);
+  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+    const slot = miniMeowlPool[i];
+    if (i < activeCount) {
+      slot.active = true;
+      slot.varIdx = islandList[i].varIdx % 20;
+      slot.wrap.visible = true;
+      applyVariationMaterial(slot);
+    } else {
+      slot.active = false;
+      slot.wrap.visible = false;
     }
-
-    const ang = (i / Math.max(1, list.length)) * Math.PI * 2;
-    const rad = 3.2 + (i % 2) * 0.75;
-    rocket.position.set(Math.cos(ang) * rad, 0.55 + (i % 2) * 0.45, Math.sin(ang) * rad);
-    rocket.userData.phase = i * 0.9;
-    rocket.userData.baseY = rocket.position.y;
-    offerings3DGroup.add(rocket);
   }
 }
 
@@ -1230,6 +1337,7 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
+    hydrateMiniMeowlPool();
     syncOrbitingOfferings();
 
     // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
@@ -1327,32 +1435,30 @@ loader.load(
   }
 );
 
-// Load 3D Rocket Models (firework_red_rocket.glb & v2_rocket.glb)
-function loadRocketTemplate(url, key, targetHeight) {
-  loader.load(
-    url,
-    (gltf) => {
-      const m = gltf.scene;
-      const box = new THREE.Box3().setFromObject(m);
-      const sz = new THREE.Vector3();
-      const ctr = new THREE.Vector3();
-      box.getSize(sz);
-      box.getCenter(ctr);
-      const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
-      const sc = targetHeight / maxDim;
-      m.scale.setScalar(sc);
-      m.position.copy(ctr).multiplyScalar(-sc);
-      const wrap = new THREE.Group();
-      wrap.add(m);
-      rocketTemplates[key] = wrap;
-      syncOrbitingOfferings();
-    },
-    undefined,
-    (err) => console.warn(`No se pudo cargar ${url}:`, err)
-  );
-}
-loadRocketTemplate('./firework_red_rocket.glb', 'red', 2.05);
-loadRocketTemplate('./v2_rocket.glb', 'v2', 2.25);
+// Load 3D Rocket Accessory Model (firework_red_rocket.glb)
+loader.load(
+  './firework_red_rocket.glb',
+  (gltf) => {
+    const m = gltf.scene;
+    const box = new THREE.Box3().setFromObject(m);
+    const sz = new THREE.Vector3();
+    const ctr = new THREE.Vector3();
+    box.getSize(sz);
+    box.getCenter(ctr);
+    const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+    const sc = 1.65 / maxDim;
+    m.scale.setScalar(sc);
+    m.position.copy(ctr).multiplyScalar(-sc);
+    const wrap = new THREE.Group();
+    wrap.add(m);
+    rocketTemplates.red = wrap;
+    hydrateMiniMeowlPool();
+    buildFlyingRocketPool();
+    syncOrbitingOfferings();
+  },
+  undefined,
+  (err) => console.warn('No se pudo cargar firework_red_rocket.glb:', err)
+);
 
 // ---------- Web Audio Sparkle & Beat Synth ----------
 function ensureAudio() {
@@ -1899,56 +2005,41 @@ function animate() {
     meowlRig.scale.set(1, 1, 1);
   }
 
-  // Animar cohetes 3D en tu isla de Meowl y lanzarlos al darle a START!
-  offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.8 : 0.45);
-  for (const rocket of offerings3DGroup.children) {
-    rocket.position.y = rocket.userData.baseY + Math.sin(elapsed * 3.0 + rocket.userData.phase) * 0.35;
-    rocket.rotation.y = elapsed * 2.0;
-  }
+  // Animar hasta 50 Mini Meowls chikitos con cohete accesorio disparando cuetes infinitos al cielo!
+  offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.4 : 0.35);
+  const fireRateMult = isFiring ? 2.2 : 1.0;
 
-  const islandList = getIslandRockets();
-  if (isFiring && islandList.length > 0) {
-    offeringExplodeCooldown -= dt;
-    if (offeringExplodeCooldown <= 0) {
-      offeringExplodeCooldown = 1.15;
-      const rData = islandList.shift();
+  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+    const slot = miniMeowlPool[i];
+    if (!slot.active) continue;
+
+    slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
+    slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+
+    slot.fireTimer -= dt * fireRateMult;
+    if (slot.fireTimer <= 0) {
+      slot.fireTimer = 1.4 + Math.random() * 1.8;
+      launchInfiniteRocketFrom(slot);
       if (activeAccount) {
-        activeAccount.aura += rData.aura;
+        activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
       }
-      syncOrbitingOfferings();
-      updateMeowlHUD();
-
-      // Lanzar el cohete hacia el cielo y hacerlo explotar
-      const launchMesh = buildRocketMesh(rData);
-      launchMesh.position.set((Math.random() - 0.5) * 4, 1.2, (Math.random() - 0.5) * 2);
-      scene.add(launchMesh);
-      launchingRockets.push({ mesh: launchMesh, data: rData, life: 0 });
-      playPrizeFanfare();
-      showSkyToast(`💥 ${rData.label}: "${rData.msg}" (+${rData.aura} Aura)`);
     }
   }
 
-  // Animar cohetes despegando hasta explotar en el cielo
-  for (let i = launchingRockets.length - 1; i >= 0; i--) {
-    const lr = launchingRockets[i];
-    lr.life += dt;
-    lr.mesh.position.y += dt * 11.5;
-    lr.mesh.rotation.y += dt * 9.0;
-    if (lr.life >= 0.75) {
-      const pos = lr.mesh.position.clone();
-      spawnSkyFirework(pos, lr.data.hue);
-      spawnShockRing(lr.data.hue);
-      if (lr.data.powerId === 'v2power' || lr.data.powerId === 'royal') {
-        turboSpin = 10.5;
-        spawnSkyFirework(pos.clone().add(new THREE.Vector3(2.2, 0.5, 0)), (lr.data.hue + 0.25) % 1);
-      } else if (lr.data.powerId === 'bright') {
-        skyPulse = 1.0;
-        spawnShockRing((lr.data.hue + 0.5) % 1);
-      } else if (lr.data.powerId === 'meowl') {
-        triggerFallingMeowls();
-      }
-      scene.remove(lr.mesh);
-      launchingRockets.splice(i, 1);
+  // Animar los 35 cuetes infinitos volando hacia el cielo y explotando con efectos distintos!
+  for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
+    const fr = flyingRocketPool[i];
+    if (!fr.active) continue;
+    fr.life += dt;
+    fr.mesh.position.y += fr.vy * dt;
+    fr.mesh.position.x += fr.vx * dt;
+    fr.mesh.position.z += fr.vz * dt;
+    fr.mesh.rotation.y += dt * 7.5;
+    if (fr.life >= fr.maxLife) {
+      fr.active = false;
+      fr.mesh.visible = false;
+      const v = MEOWL_VARIATIONS[fr.varIdx % 20];
+      triggerSurpriseExplosion(fr.mesh.position.clone(), v);
     }
   }
 
