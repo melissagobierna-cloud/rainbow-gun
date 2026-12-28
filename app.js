@@ -2222,15 +2222,15 @@ function drawFramedPhotoWithImg() {
   const pillH = 54;
   const pillX = (outW - pillW) / 2;
   const pillY = innerY + innerH - pillH - 22;
-  ctx.fillStyle = '#fff9e6';
-  ctx.strokeStyle = '#d4a843';
+  ctx.fillStyle = '#fff0f6';
+  ctx.strokeStyle = '#e85d9e';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 27);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#4a3300';
+  ctx.fillStyle = '#7a194a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '700 22px Outfit, sans-serif';
