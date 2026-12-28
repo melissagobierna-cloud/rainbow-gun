@@ -1800,36 +1800,42 @@ toggleGiftPanelBtn.addEventListener('click', () => {
 });
 
 sendOfferingBtn.addEventListener('click', async () => {
-  const userMsg = giftMsgInput ? giftMsgInput.value : '';
-  const rData = createRandomRocketData(userMsg);
-  const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
-  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
+  try {
+    const userMsg = giftMsgInput ? giftMsgInput.value : '';
+    const rData = createRandomRocketData(userMsg);
+    const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
+    const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
 
-  ensureAudio();
-  playPrizeFanfare();
-  spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
-  spawnShockRing(rData.hue);
+    ensureAudio();
+    playPrizeFanfare();
+    spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
+    spawnShockRing(rData.hue);
 
-  // Siempre dejar el cohete + mensaje visible en la isla!
-  if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
-    activeAccount.offeringsTotal += 1;
-    activeAccount.islandRockets.push(rData);
+    // Siempre dejar el cohete + mensaje visible en la isla!
+    if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
+      activeAccount.offeringsTotal += 1;
+      activeAccount.islandRockets.push(rData);
+      if (giftMsgInput) giftMsgInput.value = '';
+      syncOrbitingOfferings();
+      updateMeowlHUD();
+      showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
+      return;
+    }
+
+    guestIslandRockets.push(rData);
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
-    return;
-  }
 
-  guestIslandRockets.push(rData);
-  if (giftMsgInput) giftMsgInput.value = '';
-  syncOrbitingOfferings();
-
-  try {
-    await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
-    showSkyToast(`🎁 ¡${rData.label} visible en la isla! Link copiado para ${targetUser}`);
-  } catch {
-    showSkyToast(`🎁 ¡${rData.label} agregado a la isla!`);
+    try {
+      await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
+      showSkyToast(`🎁 ¡${rData.label} visible en la isla! Link copiado para ${targetUser}`);
+    } catch {
+      showSkyToast(`🎁 ¡${rData.label} agregado a la isla!`);
+    }
+  } catch (err) {
+    console.error('Error al regalar Meowl:', err);
+    showSkyToast(`⚠️ Error al regalar: ${err?.message || err}`);
   }
 });
 
