@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=34" />
+  <link rel="stylesheet" href="style.css?v=28" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -72,37 +72,40 @@
   <!-- Toast de Cohetes y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Panel de Regalos en esquina, con su propio Mini Meowl 360° -->
+  <!-- Panel de Regalos en esquina, transparente y minimizable -->
   <div id="visitor-bar" class="visitor-bar">
     <div class="visitor-header">
       <div class="visitor-info">
         <strong id="visitor-title">🎁 Regalar Mini Meowl</strong>
-        <span>Personalizá tu mini Meowl aparte del original ✨</span>
+        <span>Se suma a la isla (hasta 50) con cuetes infinitos 🚀</span>
       </div>
       <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
     </div>
     <div id="visitor-body" class="visitor-body">
-      <div class="gift-preview-box">
-        <canvas id="gift-preview-canvas"></canvas>
-        <div class="gift-preview-tools">
-          <button id="draw-toggle-btn" class="draw-toggle-btn">🔄 Girar 360°</button>
-          <button id="draw-clear-btn" class="draw-clear-btn" title="Limpiar dibujo" style="display: none;">🧹</button>
-        </div>
-      </div>
       <div class="gift-custom-row">
-        <select id="gift-mode-select" class="gift-select" title="Estilo de Mini Meowl">
-          <option value="free">🎨 Pintar libre</option>
-          <option value="solid">🟦 Color sólido</option>
-          <option value="original">🐱 Textura original</option>
-        </select>
-        <label class="color-picker-pill" id="gift-color-pill" title="Color">
+        <label class="color-picker-pill" title="Pintar Meowl">
           <span>🎨</span>
           <input id="gift-color-input" type="color" value="#ff5ec4" />
         </label>
+        <select id="gift-sparkle-select" class="gift-select" title="Brillos">
+          <option value="neon">✨ Brillo Neón</option>
+          <option value="gold">🥇 Brillo Oro</option>
+          <option value="ultra">💎 Ultra Brillo</option>
+          <option value="none">Sin brillo</option>
+        </select>
+        <select id="gift-graffiti-select" class="gift-select" title="Graffiti">
+          <option value="67">🎨 Graffiti 67</option>
+          <option value="hearts">💖 Corazones</option>
+          <option value="bolts">⚡ Rayos</option>
+          <option value="stars">⭐ Estrellas</option>
+          <option value="2027">🎆 2027</option>
+          <option value="none">Sin graffiti</option>
+        </select>
       </div>
       <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="70" placeholder="Dedicatoria secreta (solo la ve el dueño)..." />
       <div class="visitor-actions">
-        <button id="send-offering-btn" class="offering-btn">🎁 Regalar Mini Meowl</button>
+        <button id="send-offering-btn" class="offering-btn">🐱 Regalar Mini Meowl</button>
+        <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
       </div>
     </div>
   </div>
@@ -168,7 +171,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=35"></script>
+  <script type="module" src="app.js?v=28"></script>
 </body>
 
 </html>
