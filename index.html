@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=16" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -36,6 +36,9 @@
       </div>
     </div>
     <div class="header-actions">
+      <button id="share-btn" class="icon-btn" title="Mi Código Meowl y Felicitaciones" aria-label="Compartir y Ofrendas">
+        <span>🎁</span>
+      </button>
       <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Nocturno / Claro)"
         aria-label="Cambiar modo de cielo">
         <span id="theme-icon">🌙</span>
@@ -45,6 +48,41 @@
       </button>
     </div>
   </header>
+
+  <!-- HUD de Tu Propio Meowl, Aura y Magia del Mundo -->
+  <section class="meowl-hud" aria-live="polite">
+    <div class="hud-chip code-chip" id="copy-code-chip" title="Tocar para copiar tu link">
+      <span class="chip-kicker">TU MEOWL</span>
+      <strong id="hud-code">MEOWL-0000</strong>
+    </div>
+    <div class="hud-chip">
+      <span class="chip-kicker">AURA</span>
+      <strong id="hud-aura">Nv.1 · 0</strong>
+    </div>
+    <div class="hud-chip">
+      <span class="chip-kicker">CUETES / REGALOS</span>
+      <strong id="hud-offerings">🧨 0</strong>
+    </div>
+    <div class="hud-chip magic-chip">
+      <span class="chip-kicker">MUNDO</span>
+      <strong id="hud-tier">Cielo Base</strong>
+    </div>
+  </section>
+
+  <!-- Toast de Ofrendas y Eventos -->
+  <div id="sky-toast" class="sky-toast"></div>
+
+  <!-- Barra de Visitante (?code=...) para dejar Cuetes y Regalos -->
+  <div id="visitor-bar" class="visitor-bar" style="display: none;">
+    <div class="visitor-info">
+      <strong id="visitor-title">Visitando a MEOWL-0000</strong>
+      <span>Dejale un cuete o regalo aleatorio para embellecer su cielo ✨</span>
+    </div>
+    <div class="visitor-actions">
+      <button id="send-offering-btn" class="offering-btn">🧨 Dejar Cuete / Regalo</button>
+      <button id="create-mine-btn" class="mine-btn">🐱 Tener mi Meowl</button>
+    </div>
+  </div>
 
   <!-- Bottom Controls -->
   <main class="hud-controls">
@@ -68,7 +106,40 @@
       }
     }
   </script>
-  <script type="module" src="app.js?v=15"></script>
+  <!-- Modal Viral: Código Meowl, Felicitaciones y Redes Sociales -->
+  <div id="viral-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
+      <div class="viral-badge">✨ FELIZ 2027 • TU PROPIO MEOWL ✨</div>
+      <h2>Tu Código &amp; Ofrendas</h2>
+
+      <div class="code-edit-row">
+        <input id="custom-code-input" type="text" maxlength="18" placeholder="ej. FACU-2027" />
+        <button id="save-code-btn" class="small-action-btn">Guardar</button>
+      </div>
+
+      <div class="social-card" id="social-card">
+        <div class="social-card-top">MEOWL DE <span id="card-code">MEOWL-0000</span></div>
+        <div class="social-stats">
+          <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
+          <div><span>Ofrendas</span><strong id="card-offerings">🧨 0</strong></div>
+          <div><span>Cielo</span><strong id="card-tier">Base</strong></div>
+        </div>
+        <div class="social-greet" id="card-greet">🎆 ¡Dejame un cuete de ofrenda para hacer más mágico mi cielo!</div>
+      </div>
+
+      <div class="greet-presets">
+        <button class="greet-chip" data-greet="🎆 ¡Feliz 2027! Dejame un cuete de ofrenda 🧨✨">🎆 Feliz 2027</button>
+        <button class="greet-chip" data-greet="💖 ¡Te mando buena vibra y aura! Dejame un regalo 🎁">💖 Buena Vibra</button>
+        <button class="greet-chip" data-greet="🌟 ¡Subamos el aura de mi Meowl juntos! 🚀">🌟 Subir Aura</button>
+      </div>
+
+      <div id="share-url-preview" class="share-url-preview"></div>
+      <button id="copy-viral-btn" class="modal-primary-btn">📋 Copiar Link + Mensaje para Redes</button>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=16"></script>
 </body>
 
 </html>
