@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -72,16 +72,21 @@
   <!-- Toast de Cohetes y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Barra de Visitante (?code=...) o Invitado: Cualquiera puede dejar cuetes con mensaje -->
-  <div id="visitor-bar" class="visitor-bar" style="display: none;">
-    <div class="visitor-info">
-      <strong id="visitor-title">Dejar cohete de regalo</strong>
-      <span>Cualquier persona puede dejar un cohete aleatorio con mensaje (sin cuenta) 🚀</span>
+  <!-- Panel de Regalos en esquina, transparente y minimizable -->
+  <div id="visitor-bar" class="visitor-bar">
+    <div class="visitor-header">
+      <div class="visitor-info">
+        <strong id="visitor-title">🎁 Regalos &amp; Cohetes</strong>
+        <span>Dejá un cohete con mensaje en la isla 🚀</span>
+      </div>
+      <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
     </div>
-    <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Escribí tu mensaje de felicitación... (ej. ¡Feliz 2027!)" />
-    <div class="visitor-actions">
-      <button id="send-offering-btn" class="offering-btn">🎁 Dejar Cohete + Mensaje</button>
-      <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
+    <div id="visitor-body" class="visitor-body">
+      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Mensaje... (ej. ¡Feliz 2027!)" />
+      <div class="visitor-actions">
+        <button id="send-offering-btn" class="offering-btn">🚀 Dejar Cohete</button>
+        <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
+      </div>
     </div>
   </div>
 
@@ -142,7 +147,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=18"></script>
+  <script type="module" src="app.js?v=19"></script>
 </body>
 
 </html>
