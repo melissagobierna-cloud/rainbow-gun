@@ -228,10 +228,10 @@ const currentSkyBot = baseSkyBot.clone();
 // ---------- Renderer & Scene ----------
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
-  powerPreference: 'high-performance',
+  antialias: false,
+  powerPreference: 'default',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 0.9));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -648,7 +648,7 @@ const fallingMeowls = [];
 
 // ---------- Pool Optimizado: 100 Mini Meowls 3D + 2.000 Puntos Meowl + GIFs/Imágenes Volando (2D + 3D) ----------
 const MAX_MINI_MEOWLS = 100;
-const MAX_FLYING_ROCKETS = 24;
+const MAX_FLYING_ROCKETS = 14;
 
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
@@ -1289,7 +1289,7 @@ muzzleFlashSprite.scale.set(2.8, 2.8, 1);
 scene.add(muzzleFlashSprite);
 
 // ---------- Rainbow Sparkle Particle Pool (Optimized for smooth 60 FPS!) ----------
-const MAX_PARTICLES = 850;
+const MAX_PARTICLES = 420;
 const pPositions = new Float32Array(MAX_PARTICLES * 3);
 const pColors = new Float32Array(MAX_PARTICLES * 3);
 const pSizes = new Float32Array(MAX_PARTICLES);
@@ -1354,7 +1354,7 @@ particlePoints.frustumCulled = false;
 scene.add(particlePoints);
 
 // ---------- Secondary Soft Rainbow Puff Trails ----------
-const MAX_GLOWS = 90;
+const MAX_GLOWS = 45;
 const gPositions = new Float32Array(MAX_GLOWS * 3);
 const gColors = new Float32Array(MAX_GLOWS * 3);
 const gSizes = new Float32Array(MAX_GLOWS);
@@ -2184,7 +2184,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  const pr = Math.min(window.devicePixelRatio || 1, 1.15);
+  const pr = Math.min(window.devicePixelRatio || 1, 0.9);
   renderer.setPixelRatio(pr);
   particleMat.uniforms.uPixelRatio.value = pr;
   glowMat.uniforms.uPixelRatio.value = pr;
@@ -2194,9 +2194,15 @@ window.addEventListener('resize', () => {
 const clock = new THREE.Clock();
 const tmpPos = new THREE.Vector3();
 
-function animate() {
+let lastFrameTime = 0;
+const TARGET_FRAME_MS = 1000 / 30;
+
+function animate(now) {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  if (document.hidden) return;
+  if (now && now - lastFrameTime < TARGET_FRAME_MS) return;
+  lastFrameTime = now || performance.now();
+  const dt = Math.min(clock.getDelta(), 0.06);
   const elapsed = clock.elapsedTime;
 
   // Firing loop synced to lively slightly-random rhythm
@@ -2403,12 +2409,14 @@ function animate() {
       }
     }
 
-    slot.fireTimer -= dt * fireRateMult;
-    if (slot.fireTimer <= 0) {
-      slot.fireTimer = 1.4 + Math.random() * 1.8;
-      launchInfiniteRocketFrom(slot);
-      if (activeAccount) {
-        activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
+    if (i < 15) {
+      slot.fireTimer -= dt * fireRateMult;
+      if (slot.fireTimer <= 0) {
+        slot.fireTimer = 1.6 + Math.random() * 2.0;
+        launchInfiniteRocketFrom(slot);
+        if (activeAccount) {
+          activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
+        }
       }
     }
   }
