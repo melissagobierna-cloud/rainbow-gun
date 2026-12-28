@@ -355,6 +355,84 @@ function spawnShockRing(hue) {
   ).normalize();
 }
 
+// ---------- 3D Floating Countdown to 2027 ----------
+const countdownCanvas = document.createElement('canvas');
+countdownCanvas.width = 768;
+countdownCanvas.height = 220;
+const cdCtx = countdownCanvas.getContext('2d');
+const countdownTex = new THREE.CanvasTexture(countdownCanvas);
+countdownTex.encoding = THREE.sRGBEncoding;
+
+const countdownMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(7.2, 2.06),
+  new THREE.MeshBasicMaterial({
+    map: countdownTex,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  })
+);
+countdownMesh.position.set(0.2, 4.75, -1.2);
+scene.add(countdownMesh);
+
+const TARGET_2027_MS = new Date('2027-01-01T00:00:00').getTime();
+let lastCountdownSec = -1;
+
+function update3DCountdown() {
+  const diff = TARGET_2027_MS - Date.now();
+  const totalSec = Math.max(0, Math.floor(diff / 1000));
+  if (totalSec === lastCountdownSec) return;
+  lastCountdownSec = totalSec;
+
+  const w = countdownCanvas.width;
+  const h = countdownCanvas.height;
+  cdCtx.clearRect(0, 0, w, h);
+
+  // Subtle translucent pill backdrop
+  cdCtx.fillStyle = 'rgba(12, 16, 42, 0.55)';
+  cdCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  cdCtx.lineWidth = 3;
+  cdCtx.beginPath();
+  cdCtx.roundRect(18, 16, w - 36, h - 32, 34);
+  cdCtx.fill();
+  cdCtx.stroke();
+
+  cdCtx.textAlign = 'center';
+  cdCtx.textBaseline = 'middle';
+
+  // Top label
+  cdCtx.font = '700 28px Outfit, system-ui, sans-serif';
+  cdCtx.fillStyle = '#a8ecff';
+  cdCtx.fillText('✨ CUENTA REGRESIVA AÑO NUEVO 2027 ✨', w / 2, 62);
+
+  // Main 3D countdown digits with rainbow gradient
+  const grad = cdCtx.createLinearGradient(80, 0, w - 80, 0);
+  grad.addColorStop(0, '#ff5ec4');
+  grad.addColorStop(0.35, '#ffe66d');
+  grad.addColorStop(0.7, '#00f5d4');
+  grad.addColorStop(1, '#7ce8ff');
+
+  let label = '🎆 ¡FELIZ 2027! 🎆';
+  if (totalSec > 0) {
+    const days = Math.floor(totalSec / 86400);
+    const hrs = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    label = days > 0 ? `${days}d  ${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+  }
+
+  cdCtx.font = '800 84px Outfit, system-ui, sans-serif';
+  cdCtx.shadowColor = 'rgba(255, 94, 196, 0.75)';
+  cdCtx.shadowBlur = 18;
+  cdCtx.fillStyle = grad;
+  cdCtx.fillText(label, w / 2, 144);
+  cdCtx.shadowBlur = 0;
+
+  countdownTex.needsUpdate = true;
+}
+update3DCountdown();
+
 // ---------- Sprite Textures (Vivid on Light Sky-Blue!) ----------
 function createSparkleTexture() {
   const size = 128;
@@ -1183,6 +1261,12 @@ function animate() {
   }
 
   starField.rotation.y = elapsed * 0.009;
+
+  // Update & float 3D 2027 countdown in the sky
+  update3DCountdown();
+  countdownMesh.position.y = 4.75 + Math.sin(elapsed * 1.4) * 0.14 + danceBeat * 0.12;
+  countdownMesh.rotation.y = Math.sin(elapsed * 0.7) * 0.08;
+  countdownMesh.rotation.z = Math.sin(elapsed * 1.1) * 0.025;
 
   // Gun is attached as an accessory of Meowl — add subtle playful wiggle relative to Meowl
   gunRig.position.y = 0.25 + danceBeat * 0.12;
