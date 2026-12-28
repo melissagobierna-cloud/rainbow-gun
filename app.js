@@ -148,6 +148,7 @@ function showSkyToast(msg) {
 function updateMeowlHUD() {
   if (!activeAccount) {
     hudCodeEl.textContent = 'Invitado (Sin Meowl)';
+    if (copyCodeChip) copyCodeChip.classList.remove('logged-in');
     hudAuraChip.style.display = 'none';
     hudOfferingsChip.style.display = 'none';
     if (hudTierChip) hudTierChip.style.display = 'none';
@@ -169,6 +170,7 @@ function updateMeowlHUD() {
   const tier = getMagicTier(activeAccount.offeringsTotal);
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
+  if (copyCodeChip) copyCodeChip.classList.add('logged-in');
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
   hudOfferingsEl.textContent = `${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
   if (hudTierEl) hudTierEl.textContent = tier.name;
