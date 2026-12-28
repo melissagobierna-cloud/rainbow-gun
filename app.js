@@ -41,6 +41,7 @@ const photoBtn = document.getElementById('photo-btn');
 const debugGiftPanel = document.getElementById('debug-gift-panel');
 const debugGiftSlider = document.getElementById('debug-gift-slider');
 const debugGiftVal = document.getElementById('debug-gift-val');
+const giftFab = document.getElementById('gift-fab');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
@@ -149,7 +150,7 @@ function updateMeowlHUD() {
     hudCodeEl.textContent = 'Invitado (Sin Meowl)';
     hudAuraChip.style.display = 'none';
     hudOfferingsChip.style.display = 'none';
-    hudTierChip.style.display = 'none';
+    if (hudTierChip) hudTierChip.style.display = 'none';
     if (ownerAccBar) ownerAccBar.style.display = 'none';
     if (photoBtn) photoBtn.style.display = 'none';
     authView.style.display = 'flex';
@@ -161,7 +162,7 @@ function updateMeowlHUD() {
   accountView.style.display = 'flex';
   hudAuraChip.style.display = 'flex';
   hudOfferingsChip.style.display = 'flex';
-  hudTierChip.style.display = 'flex';
+  if (hudTierChip) hudTierChip.style.display = 'none';
   if (ownerAccBar) ownerAccBar.style.display = 'flex';
   if (photoBtn) photoBtn.style.display = 'inline-flex';
 
@@ -169,13 +170,13 @@ function updateMeowlHUD() {
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `🎁 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
-  hudTierEl.textContent = tier.name;
+  hudOfferingsEl.textContent = `💕 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
+  if (hudTierEl) hudTierEl.textContent = tier.name;
 
   cardCodeEl.textContent = activeAccount.user;
   cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
-  cardOfferingsEl.textContent = `🎀 ${activeAccount.offeringsTotal}`;
-  cardTierEl.textContent = tier.name;
+  cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
+  if (cardTierEl) cardTierEl.textContent = tier.name;
 }
 
 // ---------- State ----------
@@ -2149,17 +2150,22 @@ if (pendingUrlGift) {
 
 // Cualquier persona (sin tener Meowl) puede dejar un regalo de fin de año con su mensaje
 if (visitedCode) {
-  visitorTitleEl.textContent = `🎫 Regalo 2027 para ${visitedCode}`;
-  visitorBar.style.display = 'flex';
+  visitorTitleEl.textContent = `💗 Regalo 2027 para ${visitedCode}`;
 } else {
-  visitorTitleEl.textContent = '🎫 Regalo de Fin de Año 2027';
-  visitorBar.style.display = 'flex';
+  visitorTitleEl.textContent = '💗 Regalo de Fin de Año 2027';
 }
 
-toggleGiftPanelBtn.addEventListener('click', () => {
-  const minimized = visitorBar.classList.toggle('minimized');
-  toggleGiftPanelBtn.textContent = minimized ? '+' : '−';
-});
+if (giftFab) {
+  giftFab.addEventListener('click', () => {
+    visitorBar.classList.toggle('open');
+  });
+}
+
+if (toggleGiftPanelBtn) {
+  toggleGiftPanelBtn.addEventListener('click', () => {
+    visitorBar.classList.remove('open');
+  });
+}
 
 // ---------- Foto con Marco Dorado (Solo Usuario Logueado) ----------
 const frameOverlayImg = new Image();
