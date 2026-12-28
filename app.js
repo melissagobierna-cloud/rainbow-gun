@@ -26,6 +26,7 @@ const hudTierChip = document.getElementById('hud-tier-chip');
 const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
+const giftMsgInput = document.getElementById('gift-msg-input');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
 const viralModal = document.getElementById('viral-modal');
@@ -48,14 +49,41 @@ const copyViralBtn = document.getElementById('copy-viral-btn');
 const urlParams = new URLSearchParams(window.location.search);
 const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
 let pendingUrlGift = urlParams.get('ofrenda');
+let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
 
-const ROCKET_TYPES = [
-  { id: 'red', label: '🧨 Cuete Rojo', model: 'red', hue: 0.96, aura: 150, color: '#ff3b5c' },
-  { id: 'v2', label: '🚀 Cohete V2 Super Poderes', model: 'v2', hue: 0.56, aura: 300, color: '#00f5d4' },
-  { id: 'gold', label: '✨ Cohete Super Gold', model: 'v2', hue: 0.13, aura: 450, color: '#ffd700' },
-  { id: 'bright', label: '💎 Cohete Super Brillante', model: 'red', hue: 0.78, aura: 380, color: '#7ce8ff' },
-  { id: 'meowl', label: '🐱 Cohete con Meowl', model: 'v2', hue: 0.88, aura: 500, color: '#ff5ec4' },
+const ROCKET_POWERS = [
+  { id: 'gold', label: '✨ Cohete Super Gold', aura: 650 },
+  { id: 'bright', label: '💎 Cohete Super Brillante', aura: 520 },
+  { id: 'v2power', label: '🚀 Cohete Super Poderes', aura: 480 },
+  { id: 'meowl', label: '🐱 Cohete con Meowl', aura: 800 },
+  { id: 'cosmic', label: '🌈 Cohete Arcoíris Cósmico', aura: 420 },
+  { id: 'royal', label: '👑 Cohete Real 2027', aura: 700 },
 ];
+
+function createRandomRocketData(customMsg = '', forcedSeed = null) {
+  const seed = forcedSeed !== null ? Number(forcedSeed) || Math.floor(Math.random() * 999999) : Math.floor(Math.random() * 999999);
+  const s1 = (seed * 9301 + 49297) % 233280;
+  const s2 = (s1 * 9301 + 49297) % 233280;
+  const s3 = (s2 * 9301 + 49297) % 233280;
+  const r1 = s1 / 233280;
+  const r2 = s2 / 233280;
+  const r3 = s3 / 233280;
+
+  const power = ROCKET_POWERS[Math.floor(r1 * ROCKET_POWERS.length)];
+  const modelKey = r2 > 0.48 ? 'v2' : 'red';
+  const hue = r3;
+  const scaleMod = 0.85 + (r1 * 0.45);
+  return {
+    seed,
+    powerId: power.id,
+    label: power.label,
+    model: modelKey,
+    hue,
+    scaleMod,
+    aura: power.aura,
+    msg: (customMsg || '').trim() || '¡Feliz 2027! Te dejo este cohete mágico 🎆',
+  };
+}
 
 // La cuenta solo vive en RAM mientras la sesión está abierta con usuario + contraseña secreta
 let activeAccount = null;
@@ -70,10 +98,10 @@ async function hashSecret(user, pass) {
 }
 
 function getMagicTier(count) {
-  if (count >= 15) return { level: 4, name: '👑 Paraíso Celestial' };
-  if (count >= 7) return { level: 3, name: '🌠 Mundo Mágico' };
-  if (count >= 3) return { level: 2, name: '✨ Cielo Encantado' };
-  return { level: 1, name: 'Cielo Base' };
+  if (count >= 15) return { level: 4, name: '👑 Leyenda · Paraíso 2027' };
+  if (count >= 7) return { level: 3, name: '🌟 Ídolo · Mundo Mágico' };
+  if (count >= 3) return { level: 2, name: '🔥 Popular · Cielo Encantado' };
+  return { level: 1, name: '⭐ Nuevo · Cielo Base' };
 }
 
 function getAuraLevel(aura) {
@@ -85,7 +113,7 @@ function showSkyToast(msg) {
   skyToastEl.textContent = msg;
   skyToastEl.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 3600);
+  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 3800);
 }
 
 function updateMeowlHUD() {
@@ -109,9 +137,7 @@ function updateMeowlHUD() {
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `🚀 ${activeAccount.offeringsTotal}${
-    activeAccount.pendingRockets.length > 0 ? ` (${activeAccount.pendingRockets.length} listos!)` : ''
-  }`;
+  hudOfferingsEl.textContent = `🚀 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
   hudTierEl.textContent = tier.name;
 
   cardCodeEl.textContent = activeAccount.user;
@@ -597,46 +623,76 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Cohetes 3D Reales (firework_red_rocket.glb & v2_rocket.glb) ----------
+// ---------- Cohetes 3D Reales con Variantes Aleatorias (firework_red_rocket.glb & v2_rocket.glb) ----------
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
 const rocketTemplates = { red: null, v2: null, meowl: null };
 const launchingRockets = [];
 
+function buildRocketMesh(rData) {
+  const tpl = rocketTemplates[rData.model] || rocketTemplates.red || rocketTemplates.v2;
+  if (!tpl) return null;
+
+  const rocket = tpl.clone();
+  rocket.scale.multiplyScalar(rData.scaleMod || 1);
+
+  const tint = new THREE.Color().setHSL(rData.hue, 0.95, 0.56);
+  const goldColor = new THREE.Color('#ffd700');
+
+  rocket.traverse((c) => {
+    if (c.isMesh && c.material) {
+      c.material = c.material.clone();
+      if (rData.powerId === 'gold') {
+        c.material.color.lerp(goldColor, 0.78);
+        c.material.emissive = goldColor;
+        c.material.emissiveIntensity = 0.75;
+        c.material.metalness = 0.9;
+        c.material.roughness = 0.2;
+      } else if (rData.powerId === 'bright') {
+        c.material.color.lerp(tint, 0.65);
+        c.material.emissive = tint;
+        c.material.emissiveIntensity = 1.35;
+      } else {
+        c.material.color.lerp(tint, 0.45);
+        c.material.emissive = tint;
+        c.material.emissiveIntensity = 0.5;
+      }
+    }
+  });
+
+  if (rData.powerId === 'meowl' && rocketTemplates.meowl) {
+    const mini = rocketTemplates.meowl.clone();
+    mini.scale.multiplyScalar(0.2);
+    mini.position.set(0, 0.82, 0);
+    rocket.add(mini);
+  }
+
+  if (rData.powerId === 'v2power' || rData.powerId === 'royal') {
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.55, 0.05, 8, 24),
+      new THREE.MeshBasicMaterial({ color: rData.powerId === 'royal' ? '#ffd700' : '#00f5d4', transparent: true, opacity: 0.85 })
+    );
+    halo.rotation.x = Math.PI / 2;
+    rocket.add(halo);
+  }
+  return rocket;
+}
+
 function syncOrbitingOfferings() {
   while (offerings3DGroup.children.length > 0) {
     offerings3DGroup.remove(offerings3DGroup.children[0]);
   }
-  if (!activeAccount || activeAccount.pendingRockets.length === 0) return;
+  if (!activeAccount || activeAccount.islandRockets.length === 0) return;
 
-  const list = activeAccount.pendingRockets.slice(0, 8);
+  const list = activeAccount.islandRockets.slice(0, 10);
   for (let i = 0; i < list.length; i++) {
-    const rType = ROCKET_TYPES.find((r) => r.id === list[i]) || ROCKET_TYPES[0];
-    const tpl = rocketTemplates[rType.model] || rocketTemplates.red || rocketTemplates.v2;
-    if (!tpl) continue;
-
-    const rocket = tpl.clone();
-    if (rType.id === 'gold' || rType.id === 'bright') {
-      const tint = new THREE.Color(rType.color);
-      rocket.traverse((c) => {
-        if (c.isMesh && c.material) {
-          c.material = c.material.clone();
-          c.material.emissive = tint;
-          c.material.emissiveIntensity = rType.id === 'bright' ? 1.1 : 0.65;
-          if (rType.id === 'gold') c.material.metalness = 0.85;
-        }
-      });
-    }
-    if (rType.id === 'meowl' && rocketTemplates.meowl) {
-      const mini = rocketTemplates.meowl.clone();
-      mini.scale.multiplyScalar(0.18);
-      mini.position.set(0, 0.75, 0);
-      rocket.add(mini);
-    }
+    const rData = list[i];
+    const rocket = buildRocketMesh(rData);
+    if (!rocket) continue;
 
     const ang = (i / Math.max(1, list.length)) * Math.PI * 2;
-    const rad = 3.2 + (i % 2) * 0.65;
-    rocket.position.set(Math.cos(ang) * rad, 0.8 + (i % 2) * 0.5, Math.sin(ang) * rad);
+    const rad = 3.1 + (i % 2) * 0.75;
+    rocket.position.set(Math.cos(ang) * rad, 0.5 + (i % 2) * 0.45, Math.sin(ang) * rad);
     rocket.userData.phase = i * 0.9;
     rocket.userData.baseY = rocket.position.y;
     offerings3DGroup.add(rocket);
@@ -1302,7 +1358,9 @@ function fireShot(multiplier = 1) {
 
   shotCount++;
   if (activeAccount) {
-    activeAccount.aura += Math.round((15 + activeAccount.offeringsTotal * 3) * (multiplier > 1 ? 2 : 1));
+    // Los cohetes en tu isla y tu popularidad ayudan a farmear mucha más Aura al disparar!
+    const popularityBonus = 1 + activeAccount.offeringsTotal * 0.25 + activeAccount.islandRockets.length * 0.5;
+    activeAccount.aura += Math.round(25 * popularityBonus * (multiplier > 1 ? 2 : 1));
     updateMeowlHUD();
   }
   // Cada 100 disparos: efecto 67 + aumenta rapidez del aura + modo loco!
@@ -1494,20 +1552,20 @@ authSubmitBtn.addEventListener('click', async () => {
     passHash,
     aura: 0,
     offeringsTotal: 0,
-    pendingRockets: [],
+    islandRockets: [],
   };
   authPassInput.value = '';
 
-  // Si entró con un cohete en el link para su usuario, acreditarlo al loguearse!
+  // Si entró con un cohete + mensaje en el link para su usuario, dejarlo en la isla de Meowl!
   if (pendingUrlGift && (!visitedCode || visitedCode === user)) {
-    const rType = ROCKET_TYPES.find((r) => r.id === pendingUrlGift) || ROCKET_TYPES[0];
+    const rData = createRandomRocketData(pendingUrlMsg, pendingUrlGift);
     activeAccount.offeringsTotal += 1;
-    activeAccount.pendingRockets.push(rType.id);
-    activeAccount.aura += rType.aura;
+    activeAccount.islandRockets.push(rData);
     pendingUrlGift = null;
-    showSkyToast(`🚀 ¡Recibiste ${rType.label} en tu Meowl! Giralo para lanzarlo`);
+    pendingUrlMsg = '';
+    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START para explotarlo`);
   } else {
-    showSkyToast(`🐱 ¡Bienvenido ${user}! Ya podés recibir cohetes con superpoderes`);
+    showSkyToast(`🐱 ¡Bienvenido ${user}! Ya podés recibir cohetes con mensaje en tu isla`);
   }
 
   shareUrlPreview.textContent = getMyShareUrl();
@@ -1525,7 +1583,7 @@ logoutBtn.addEventListener('click', () => {
 copyViralBtn.addEventListener('click', async () => {
   if (!activeAccount) return;
   const url = getMyShareUrl();
-  const viralText = `🎆 ¡Feliz 2027! Mandale un cohete con superpoderes a mi Meowl (${activeAccount.user}) 🚀✨\nNo necesitás cuenta 👉 ${url}`;
+  const viralText = `🎆 ¡Feliz 2027! Dejame un cohete aleatorio con un mensaje en mi isla de Meowl (${activeAccount.user}) 🚀✨\nNo necesitás cuenta 👉 ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
     copyViralBtn.textContent = '✅ ¡Link copiado para compartir!';
@@ -1540,45 +1598,42 @@ if (pendingUrlGift) {
   showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu cohete');
 }
 
-// Cualquier persona (sin tener Meowl) puede dejar un cohete aleatorio al usuario visitado (o probar lanzar uno)
+// Cualquier persona (sin tener Meowl) puede dejar un cohete aleatorio con su mensaje
 if (visitedCode) {
-  visitorTitleEl.textContent = `Meowl de ${visitedCode}`;
+  visitorTitleEl.textContent = `Isla de Meowl de ${visitedCode}`;
   visitorBar.style.display = 'flex';
 } else {
-  visitorTitleEl.textContent = '¿Querés regalar un cohete?';
+  visitorTitleEl.textContent = '¿Querés dejar un cohete de regalo?';
   visitorBar.style.display = 'flex';
 }
 
 sendOfferingBtn.addEventListener('click', async () => {
-  const pick = ROCKET_TYPES[Math.floor(Math.random() * ROCKET_TYPES.length)];
+  const userMsg = giftMsgInput ? giftMsgInput.value : '';
+  const rData = createRandomRocketData(userMsg);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
-  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${pick.id}`;
+  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
 
   ensureAudio();
   playPrizeFanfare();
-  spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), pick.hue);
-  spawnShockRing(pick.hue);
+  spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
+  spawnShockRing(rData.hue);
 
-  if (pick.id === 'meowl') {
-    triggerFallingMeowls();
-  }
-
-  // Si el dueño ya está logueado con su contraseña secreta en esta sesión, lo recibe directo
+  // Si el dueño está logueado en esta sesión, el cohete + mensaje se queda en su isla hasta darle a START!
   if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
     activeAccount.offeringsTotal += 1;
-    activeAccount.pendingRockets.push(pick.id);
-    activeAccount.aura += pick.aura;
+    activeAccount.islandRockets.push(rData);
+    if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`🚀 ¡Recibiste ${pick.label}! Girá a tu Meowl para lanzarlo`);
+    showSkyToast(`🎁 ¡${rData.label} dejado en tu isla! "${rData.msg}" — Dale a START`);
     return;
   }
 
   try {
-    await navigator.clipboard.writeText(`🚀 ¡Te mandé un ${pick.label} para tu Meowl (${targetUser})!\nAbrilo con tu clave 👉 ${giftLink}`);
-    showSkyToast(`🚀 ¡Lanzaste ${pick.label}! Link copiado para mandárselo a ${targetUser}`);
+    await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
+    showSkyToast(`🚀 ¡${rData.label} creado! Link con tu mensaje copiado para ${targetUser}`);
   } catch {
-    showSkyToast(`🚀 ¡Lanzaste ${pick.label} para ${targetUser}!`);
+    showSkyToast(`🚀 ¡${rData.label} creado para ${targetUser}!`);
   }
 });
 
@@ -1779,56 +1834,74 @@ function animate() {
     meowlRig.scale.set(1, 1, 1);
   }
 
-  // Animar cohetes 3D reales orbitando y explotando con superpoderes al girar!
+  // Animar cohetes 3D en tu isla de Meowl y lanzarlos al darle a START!
   offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.8 : 0.45);
   for (const rocket of offerings3DGroup.children) {
     rocket.position.y = rocket.userData.baseY + Math.sin(elapsed * 3.0 + rocket.userData.phase) * 0.35;
     rocket.rotation.y = elapsed * 2.0;
   }
 
-  if (activeAccount && (isFiring || turboSpin > 0.5) && activeAccount.pendingRockets.length > 0) {
+  if (activeAccount && isFiring && activeAccount.islandRockets.length > 0) {
     offeringExplodeCooldown -= dt;
     if (offeringExplodeCooldown <= 0) {
-      offeringExplodeCooldown = 1.05;
-      const rId = activeAccount.pendingRockets.shift();
-      const rType = ROCKET_TYPES.find((r) => r.id === rId) || ROCKET_TYPES[0];
-      activeAccount.aura += rType.aura;
+      offeringExplodeCooldown = 1.15;
+      const rData = activeAccount.islandRockets.shift();
+      activeAccount.aura += rData.aura;
       syncOrbitingOfferings();
       updateMeowlHUD();
 
-      const fxPos = new THREE.Vector3((Math.random() - 0.5) * 7, 4.5 + Math.random() * 4.0, (Math.random() - 0.5) * 4);
-      spawnSkyFirework(fxPos, rType.hue);
-      spawnShockRing(rType.hue);
-      playPrizeFanfare();
-
-      if (rType.id === 'v2') {
-        turboSpin = 10.0;
-        for (let k = 0; k < 3; k++) spawnSkyFirework(fxPos.clone().add(new THREE.Vector3((k - 1) * 2.5, 1, 0)), (rType.hue + k * 0.2) % 1);
-      } else if (rType.id === 'bright') {
-        skyPulse = 1.0;
-        spawnShockRing((rType.hue + 0.5) % 1);
-      } else if (rType.id === 'meowl') {
-        triggerFallingMeowls();
+      // Lanzar el cohete hacia el cielo y hacerlo explotar
+      const launchMesh = buildRocketMesh(rData);
+      if (launchMesh) {
+        launchMesh.position.set((Math.random() - 0.5) * 4, 1.2, (Math.random() - 0.5) * 2);
+        scene.add(launchMesh);
+        launchingRockets.push({ mesh: launchMesh, data: rData, life: 0 });
       }
-      showSkyToast(`💥 ¡Explotó ${rType.label}! +${rType.aura} Aura`);
+      playPrizeFanfare();
+      showSkyToast(`💥 ${rData.label}: "${rData.msg}" (+${rData.aura} Aura)`);
     }
   }
 
-  // Embellecer mundo y aura según los cohetes recibidos por tu Meowl
+  // Animar cohetes despegando hasta explotar en el cielo
+  for (let i = launchingRockets.length - 1; i >= 0; i--) {
+    const lr = launchingRockets[i];
+    lr.life += dt;
+    lr.mesh.position.y += dt * 11.5;
+    lr.mesh.rotation.y += dt * 9.0;
+    if (lr.life >= 0.75) {
+      const pos = lr.mesh.position.clone();
+      spawnSkyFirework(pos, lr.data.hue);
+      spawnShockRing(lr.data.hue);
+      if (lr.data.powerId === 'v2power' || lr.data.powerId === 'royal') {
+        turboSpin = 10.5;
+        spawnSkyFirework(pos.clone().add(new THREE.Vector3(2.2, 0.5, 0)), (lr.data.hue + 0.25) % 1);
+      } else if (lr.data.powerId === 'bright') {
+        skyPulse = 1.0;
+        spawnShockRing((lr.data.hue + 0.5) % 1);
+      } else if (lr.data.powerId === 'meowl') {
+        triggerFallingMeowls();
+      }
+      scene.remove(lr.mesh);
+      launchingRockets.splice(i, 1);
+    }
+  }
+
+  // Embellecer mundo, estrellas y aura según la popularidad / cantidad de cohetes recibidos
   const totalOff = activeAccount ? activeAccount.offeringsTotal : 0;
   const tier = getMagicTier(totalOff);
-  const orbVisibleCount = tier.level === 1 ? 0 : tier.level === 2 ? 4 : tier.level === 3 ? 9 : 14;
-  magicOrbsGroup.rotation.y = elapsed * 0.18;
+  const orbVisibleCount = tier.level === 1 ? 0 : tier.level === 2 ? 5 : tier.level === 3 ? 10 : 14;
+  magicOrbsGroup.rotation.y = elapsed * 0.22;
   for (let i = 0; i < magicOrbs.length; i++) {
     const o = magicOrbs[i];
     o.mesh.visible = i < orbVisibleCount;
     if (o.mesh.visible) {
-      o.mesh.position.y = o.baseY + Math.sin(elapsed * 2.0 + o.phase) * 0.5;
-      o.mesh.rotation.y = elapsed * 1.5;
+      o.mesh.position.y = o.baseY + Math.sin(elapsed * 2.0 + o.phase) * 0.55;
+      o.mesh.rotation.y = elapsed * 1.8;
     }
   }
-  meowlAuraLight.intensity = 0.35 + tier.level * 0.45 + Math.sin(elapsed * 2.5) * 0.15;
-  meowlAuraLight.color.setHSL((elapsed * 0.12) % 1, 0.9, 0.65);
+  starField.material.size = 0.52 + (tier.level - 1) * 0.16;
+  meowlAuraLight.intensity = 0.4 + tier.level * 0.55 + Math.sin(elapsed * 2.5) * 0.18;
+  meowlAuraLight.color.setHSL((elapsed * 0.14) % 1, 0.95, 0.65);
 
   starField.rotation.y = elapsed * 0.009;
 
