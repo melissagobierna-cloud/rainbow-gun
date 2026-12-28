@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -36,8 +36,8 @@
       </div>
     </div>
     <div class="header-actions">
-      <button id="share-btn" class="icon-btn" title="Mi Código Meowl y Felicitaciones" aria-label="Compartir y Ofrendas">
-        <span>🎁</span>
+      <button id="share-btn" class="icon-btn" title="Mi Meowl (Usuario y Contraseña)" aria-label="Mi Meowl">
+        <span>🔑</span>
       </button>
       <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Nocturno / Claro)"
         aria-label="Cambiar modo de cielo">
@@ -49,38 +49,38 @@
     </div>
   </header>
 
-  <!-- HUD de Tu Propio Meowl, Aura y Magia del Mundo -->
+  <!-- HUD de Sesión (Invitado por defecto; sin guardar cuenta en navegador) -->
   <section class="meowl-hud" aria-live="polite">
-    <div class="hud-chip code-chip" id="copy-code-chip" title="Tocar para copiar tu link">
-      <span class="chip-kicker">TU MEOWL</span>
-      <strong id="hud-code">MEOWL-0000</strong>
+    <div class="hud-chip code-chip" id="copy-code-chip" title="Entrar o Crear tu Meowl">
+      <span class="chip-kicker">SESIÓN</span>
+      <strong id="hud-code">Invitado (Sin Meowl)</strong>
     </div>
-    <div class="hud-chip">
+    <div class="hud-chip" id="hud-aura-chip" style="display: none;">
       <span class="chip-kicker">AURA</span>
       <strong id="hud-aura">Nv.1 · 0</strong>
     </div>
-    <div class="hud-chip">
-      <span class="chip-kicker">CUETES / REGALOS</span>
-      <strong id="hud-offerings">🧨 0</strong>
+    <div class="hud-chip" id="hud-offerings-chip" style="display: none;">
+      <span class="chip-kicker">COHETES RECIBIDOS</span>
+      <strong id="hud-offerings">🚀 0</strong>
     </div>
-    <div class="hud-chip magic-chip">
+    <div class="hud-chip magic-chip" id="hud-tier-chip" style="display: none;">
       <span class="chip-kicker">MUNDO</span>
       <strong id="hud-tier">Cielo Base</strong>
     </div>
   </section>
 
-  <!-- Toast de Ofrendas y Eventos -->
+  <!-- Toast de Cohetes y Eventos -->
   <div id="sky-toast" class="sky-toast"></div>
 
-  <!-- Barra de Visitante (?code=...) para dejar Cuetes y Regalos -->
+  <!-- Barra de Visitante (?code=...) o Invitado: Cualquiera puede dejar cuetes sin tener Meowl -->
   <div id="visitor-bar" class="visitor-bar" style="display: none;">
     <div class="visitor-info">
-      <strong id="visitor-title">Visitando a MEOWL-0000</strong>
-      <span>Dejale un cuete o regalo aleatorio para embellecer su cielo ✨</span>
+      <strong id="visitor-title">Dejar cuete aleatorio</strong>
+      <span>No necesitás tener Meowl para regalar cohetes con superpoderes 🚀</span>
     </div>
     <div class="visitor-actions">
-      <button id="send-offering-btn" class="offering-btn">🧨 Dejar Cuete / Regalo</button>
-      <button id="create-mine-btn" class="mine-btn">🐱 Tener mi Meowl</button>
+      <button id="send-offering-btn" class="offering-btn">🚀 Lanzar Cuete Aleatorio</button>
+      <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
     </div>
   </div>
 
@@ -106,40 +106,42 @@
       }
     }
   </script>
-  <!-- Modal Viral: Código Meowl, Felicitaciones y Redes Sociales -->
+  <!-- Modal Auth (Usuario + Contraseña Secreta, sin guardar en navegador) & Compartir -->
   <div id="viral-modal" class="modal-backdrop">
     <div class="modal-card">
       <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
-      <div class="viral-badge">✨ FELIZ 2027 • TU PROPIO MEOWL ✨</div>
-      <h2>Tu Código &amp; Ofrendas</h2>
+      <div class="viral-badge">🔐 ACCESO SECRETO • NO SE GUARDA EN EL NAVEGADOR</div>
 
-      <div class="code-edit-row">
-        <input id="custom-code-input" type="text" maxlength="18" placeholder="ej. FACU-2027" />
-        <button id="save-code-btn" class="small-action-btn">Guardar</button>
-      </div>
-
-      <div class="social-card" id="social-card">
-        <div class="social-card-top">MEOWL DE <span id="card-code">MEOWL-0000</span></div>
-        <div class="social-stats">
-          <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
-          <div><span>Ofrendas</span><strong id="card-offerings">🧨 0</strong></div>
-          <div><span>Cielo</span><strong id="card-tier">Base</strong></div>
+      <!-- Vista Login / Crear Cuenta -->
+      <div id="auth-view" class="auth-view">
+        <h2>Entrar o Crear tu Meowl</h2>
+        <p class="modal-sub">Solo podés recibir cohetes con superpoderes, Super Gold, Super Brillantes y Cohetes con Meowl si entrás con tu usuario y contraseña secreta.</p>
+        <div class="auth-fields">
+          <input id="auth-user" type="text" maxlength="18" placeholder="Usuario (ej. facu2027)" autocomplete="off" />
+          <input id="auth-pass" type="password" maxlength="40" placeholder="Contraseña secreta" autocomplete="new-password" />
         </div>
-        <div class="social-greet" id="card-greet">🎆 ¡Dejame un cuete de ofrenda para hacer más mágico mi cielo!</div>
+        <button id="auth-submit-btn" class="modal-primary-btn">🔑 Entrar / Crear mi Meowl</button>
       </div>
 
-      <div class="greet-presets">
-        <button class="greet-chip" data-greet="🎆 ¡Feliz 2027! Dejame un cuete de ofrenda 🧨✨">🎆 Feliz 2027</button>
-        <button class="greet-chip" data-greet="💖 ¡Te mando buena vibra y aura! Dejame un regalo 🎁">💖 Buena Vibra</button>
-        <button class="greet-chip" data-greet="🌟 ¡Subamos el aura de mi Meowl juntos! 🚀">🌟 Subir Aura</button>
+      <!-- Vista Cuenta Activa (en memoria) -->
+      <div id="account-view" class="account-view" style="display: none;">
+        <h2>🐱 Meowl de <span id="card-code">USUARIO</span></h2>
+        <div class="social-card" id="social-card">
+          <div class="social-stats">
+            <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
+            <div><span>Cohetes</span><strong id="card-offerings">🚀 0</strong></div>
+            <div><span>Cielo</span><strong id="card-tier">Base</strong></div>
+          </div>
+          <div class="social-greet" id="card-greet">🎆 ¡Dejame un cuete con superpoderes para mi Meowl!</div>
+        </div>
+        <div id="share-url-preview" class="share-url-preview"></div>
+        <button id="copy-viral-btn" class="modal-primary-btn">📋 Copiar Link para recibir Cohetes</button>
+        <button id="logout-btn" class="logout-btn">🚪 Cerrar sesión (limpiar memoria)</button>
       </div>
-
-      <div id="share-url-preview" class="share-url-preview"></div>
-      <button id="copy-viral-btn" class="modal-primary-btn">📋 Copiar Link + Mensaje para Redes</button>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=17"></script>
 </body>
 
 </html>
