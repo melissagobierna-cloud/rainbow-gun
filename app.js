@@ -170,7 +170,7 @@ function updateMeowlHUD() {
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `💕 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
+  hudOfferingsEl.textContent = `${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
   if (hudTierEl) hudTierEl.textContent = tier.name;
 
   cardCodeEl.textContent = activeAccount.user;
@@ -2150,9 +2150,9 @@ if (pendingUrlGift) {
 
 // Cualquier persona (sin tener Meowl) puede dejar un regalo de fin de año con su mensaje
 if (visitedCode) {
-  visitorTitleEl.textContent = `💗 Regalo 2027 para ${visitedCode}`;
+  visitorTitleEl.textContent = `Regalo 2027 para ${visitedCode}`;
 } else {
-  visitorTitleEl.textContent = '💗 Regalo de Fin de Año 2027';
+  visitorTitleEl.textContent = 'Regalo de Fin de Año 2027';
 }
 
 if (giftFab) {
