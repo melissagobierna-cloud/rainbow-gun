@@ -658,7 +658,6 @@ const flyingRocketPool = [];
 let nextFlyingIdx = 0;
 
 // Pre-crear 20 pares de materiales compartidos para rendir a 60 FPS incluso con 50 Meowls
-const miniAuraGeo = new THREE.TorusGeometry(0.62, 0.055, 8, 28);
 const variationMats = MEOWL_VARIATIONS.map((v) => ({
   meowl: new THREE.MeshStandardMaterial({
     color: v.mCol,
@@ -667,6 +666,13 @@ const variationMats = MEOWL_VARIATIONS.map((v) => ({
     metalness: v.metal,
     roughness: v.metal > 0.7 ? 0.2 : 0.45,
   }),
+  meowlAura: new THREE.MeshStandardMaterial({
+    color: v.mCol,
+    emissive: v.mCol,
+    emissiveIntensity: 0.95,
+    metalness: v.metal,
+    roughness: 0.2,
+  }),
   rocket: new THREE.MeshStandardMaterial({
     color: v.rCol,
     emissive: v.rCol,
@@ -674,13 +680,7 @@ const variationMats = MEOWL_VARIATIONS.map((v) => ({
     metalness: 0.45,
     roughness: 0.25,
   }),
-  auraRing: new THREE.MeshBasicMaterial({
-    color: v.rCol,
-    transparent: true,
-    opacity: 0.82,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  }),
+  hue: v.hue,
 }));
 
 function buildMiniMeowlSlot(idx) {
@@ -694,23 +694,17 @@ function buildMiniMeowlSlot(idx) {
   const rad = 3.1 + ring * 1.45;
   wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
 
-  // Aura de colores aleatoria (alrededor de su cuerpo)
-  const auraRing = new THREE.Mesh(miniAuraGeo, variationMats[idx % 20].auraRing);
-  auraRing.rotation.x = Math.PI / 2;
-  auraRing.position.set(0, 0.0, 0);
-  auraRing.visible = false;
-  wrap.add(auraRing);
-
   offerings3DGroup.add(wrap);
   return {
     wrap,
-    auraRing,
     hasColorAura: false,
+    isOriginalTex: false,
     baseY: wrap.position.y,
     phase: idx * 0.53,
     varIdx: idx % 20,
     active: false,
     fireTimer: 0.4 + Math.random() * 1.6,
+    auraTick: Math.random() * 0.6,
     meowlNode: null,
     rocketNode: null,
   };
@@ -726,15 +720,20 @@ function hydrateMiniMeowlPool() {
     if (rocketTemplates.meowl && !slot.meowlNode) {
       const m = rocketTemplates.meowl.clone();
       m.scale.multiplyScalar(0.27);
+      m.traverse((c) => {
+        if (c.isMesh && c.material) {
+          c.userData.origMat = c.material;
+        }
+      });
       slot.wrap.add(m);
       slot.meowlNode = m;
     }
     if (rocketTemplates.red && !slot.rocketNode) {
       const r = rocketTemplates.red.clone();
-      // A la mitad de su cuerpo (costado/cintura del mini Meowl), nunca arriba!
+      // 60% más abajo, bien pegado al cuerpo del mini Meowl!
       r.scale.multiplyScalar(0.62);
-      r.position.set(0.36, -0.08, 0.14);
-      r.rotation.set(0.08, 0, -0.24);
+      r.position.set(0.32, -0.58, 0.14);
+      r.rotation.set(0.08, 0, -0.22);
       slot.wrap.add(r);
       slot.rocketNode = r;
     }
@@ -744,11 +743,15 @@ function hydrateMiniMeowlPool() {
 
 function applyVariationMaterial(slot) {
   const mats = variationMats[slot.varIdx % 20];
-  slot.auraRing.material = mats.auraRing;
-  slot.auraRing.visible = slot.hasColorAura;
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
-      if (c.isMesh) c.material = mats.meowl;
+      if (c.isMesh) {
+        if (slot.isOriginalTex && c.userData.origMat) {
+          c.material = c.userData.origMat;
+        } else {
+          c.material = slot.hasColorAura ? mats.meowlAura : mats.meowl;
+        }
+      }
     });
   }
   if (slot.rocketNode) {
@@ -880,8 +883,10 @@ function syncOrbitingOfferings() {
     const slot = miniMeowlPool[i];
     if (i < activeCount) {
       slot.active = true;
+      const seed = islandList[i].seed || i;
       slot.varIdx = islandList[i].varIdx % 20;
-      slot.hasColorAura = (islandList[i].seed % 2 === 0) || (i % 3 === 0);
+      slot.isOriginalTex = (seed % 4 === 0);
+      slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
@@ -2032,17 +2037,33 @@ function animate() {
   offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.4 : 0.35);
   const fireRateMult = isFiring ? 2.2 : 1.0;
 
+  // Los Meowls con Aura de colores brillan muchísimo más en Modo Loco!
+  const auraBoost = inCrazyMode ? 1.85 : 0.95;
+  for (let i = 0; i < variationMats.length; i++) {
+    variationMats[i].meowlAura.emissiveIntensity = auraBoost;
+  }
+
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (!slot.active) continue;
 
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+
+    // Aura de colores emanando suavemente de los Meowls aleatorios (más intensa en modo loco)
     if (slot.hasColorAura) {
-      slot.auraRing.rotation.z = elapsed * 3.2 + slot.phase;
-      slot.auraRing.rotation.y = Math.sin(elapsed * 2.5 + slot.phase) * 0.45;
-      const pulseSc = 1.0 + Math.sin(elapsed * 5.0 + slot.phase) * 0.14;
-      slot.auraRing.scale.setScalar(pulseSc);
+      slot.auraTick -= dt * (inCrazyMode ? 3.2 : 1.0);
+      if (slot.auraTick <= 0) {
+        slot.auraTick = 0.28 + Math.random() * 0.25;
+        slot.wrap.getWorldPosition(tmpPos);
+        spawnGlow({
+          pos: tmpPos,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.8 + Math.random() * 0.8, (Math.random() - 0.5) * 0.6),
+          hue: (variationMats[slot.varIdx % 20].hue + Math.random() * 0.25) % 1,
+          size: inCrazyMode ? 2.6 : 1.7,
+          life: 0.65,
+        });
+      }
     }
 
     slot.fireTimer -= dt * fireRateMult;
