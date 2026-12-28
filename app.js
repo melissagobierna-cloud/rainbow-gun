@@ -1051,19 +1051,22 @@ function itemIndexSafe(list, i) {
   return (list[i]?.varIdx ?? i) % 20;
 }
 
-// ---------- Capa de hasta 2.000 Corazones y Estrellas en el cielo (Celeste, Rosa, Blanco, Negro, Rojo) ----------
+// ---------- Capa de hasta 2.000 Corazones (rosas/fucsias) y Estrellas (negro/blanco/celeste agua) sin bordes ----------
 function createHeartSpriteTexture() {
   const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
+  c.width = 128;
+  c.height = 128;
   const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
   ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(255,255,255,0.6)';
+  ctx.shadowBlur = 4;
   ctx.beginPath();
-  ctx.moveTo(32, 54);
-  ctx.bezierCurveTo(12, 40, 6, 26, 14, 15);
-  ctx.bezierCurveTo(21, 7, 30, 12, 32, 19);
-  ctx.bezierCurveTo(34, 12, 43, 7, 50, 15);
-  ctx.bezierCurveTo(58, 26, 52, 40, 32, 54);
+  ctx.moveTo(64, 104);
+  ctx.bezierCurveTo(24, 78, 14, 50, 28, 30);
+  ctx.bezierCurveTo(42, 14, 60, 24, 64, 38);
+  ctx.bezierCurveTo(68, 24, 86, 14, 100, 30);
+  ctx.bezierCurveTo(114, 50, 104, 78, 64, 104);
   ctx.closePath();
   ctx.fill();
   const tex = new THREE.CanvasTexture(c);
@@ -1073,12 +1076,15 @@ function createHeartSpriteTexture() {
 
 function createStarSpriteTexture() {
   const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 64;
+  c.width = 128;
+  c.height = 128;
   const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 128);
   ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(255,255,255,0.6)';
+  ctx.shadowBlur = 4;
   ctx.beginPath();
-  const cx = 32, cy = 32, outer = 26, inner = 11;
+  const cx = 64, cy = 64, outer = 50, inner = 21;
   for (let i = 0; i < 10; i++) {
     const r = i % 2 === 0 ? outer : inner;
     const a = (i * Math.PI) / 5 - Math.PI / 2;
@@ -1094,7 +1100,8 @@ function createStarSpriteTexture() {
   return tex;
 }
 
-const HEART_STAR_PALETTE = ['#6ecbff', '#ff70b8', '#ffffff', '#12121a', '#ff2442'];
+const HEART_PALETTE = ['#ff70b8', '#ff007f', '#ff4da6', '#ff2442', '#ff99cc'];
+const STAR_PALETTE = ['#0d0d14', '#ffffff', '#67e8f9'];
 const MAX_SKY_MEOWLS = 1000;
 const skyMeowlPos = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyMeowlCol = new Float32Array(MAX_SKY_MEOWLS * 3);
@@ -1110,7 +1117,8 @@ const skyMeowlPoints = new THREE.Points(
     map: createHeartSpriteTexture(),
     vertexColors: true,
     transparent: true,
-    alphaTest: 0.25,
+    depthWrite: false,
+    alphaTest: 0.02,
     sizeAttenuation: true,
   })
 );
@@ -1131,7 +1139,8 @@ const skyStarPoints = new THREE.Points(
     map: createStarSpriteTexture(),
     vertexColors: true,
     transparent: true,
-    alphaTest: 0.25,
+    depthWrite: false,
+    alphaTest: 0.02,
     sizeAttenuation: true,
   })
 );
@@ -1147,8 +1156,6 @@ function syncSkyMeowlPoints(islandList) {
   for (let i = 0; i < totalExtra; i++) {
     const item = islandList[threshold + i];
     const seed = item?.seed ?? i;
-    const colHex = HEART_STAR_PALETTE[Math.abs(seed + i) % HEART_STAR_PALETTE.length];
-    cTmp.set(colHex);
     const ring = Math.floor(i / 24);
     const ang = ((i % 24) / 24) * Math.PI * 2 + ring * 0.28;
     const rad = 13.5 + ring * 2.1;
@@ -1157,6 +1164,7 @@ function syncSkyMeowlPoints(islandList) {
     const pz = Math.sin(ang) * rad - 2.0;
 
     if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
+      cTmp.set(HEART_PALETTE[Math.abs(seed + i) % HEART_PALETTE.length]);
       skyMeowlPos[heartCount * 3] = px;
       skyMeowlPos[heartCount * 3 + 1] = py;
       skyMeowlPos[heartCount * 3 + 2] = pz;
@@ -1165,6 +1173,7 @@ function syncSkyMeowlPoints(islandList) {
       skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
       heartCount++;
     } else if (starCount < MAX_SKY_MEOWLS) {
+      cTmp.set(STAR_PALETTE[Math.abs(seed + i) % STAR_PALETTE.length]);
       skyStarPos[starCount * 3] = px;
       skyStarPos[starCount * 3 + 1] = py;
       skyStarPos[starCount * 3 + 2] = pz;
