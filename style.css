@@ -38,7 +38,7 @@ body {
   cursor: grabbing;
 }
 
-/* Loading Overlay */
+/* Loading Overlay (Estética Juego de los 2000) */
 .loading-overlay {
   position: fixed;
   inset: 0;
@@ -46,8 +46,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 50%, rgba(20, 15, 52, 0.94), rgba(4, 5, 16, 0.98));
-  backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, #b8e4ff 0%, #e7f4ff 52%, #fff3d6 100%);
   transition: opacity 0.6s ease, visibility 0.6s ease;
 }
 
@@ -58,66 +57,104 @@ body {
 }
 
 .loading-card {
-  width: min(320px, 86vw);
-  padding: 28px 24px;
-  border-radius: 22px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  width: min(360px, 88vw);
+  padding: 0;
+  border-radius: 6px;
+  background: #fffdf5;
+  border: 2px solid #8a6d29;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #c7a959, 6px 6px 0 rgba(74, 51, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.y2k-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background: linear-gradient(180deg, #e7c258 0%, #b8891d 55%, #9a6f10 100%);
+  border-bottom: 2px solid #755309;
+  text-shadow: 0 1px 2px rgba(74, 51, 0, 0.6);
+}
+
+.y2k-dots {
+  font-family: monospace;
+  font-size: 0.85rem;
+  letter-spacing: 4px;
+}
+
+.loading-inner {
+  padding: 22px 22px 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
-.loading-spinner {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.12);
-  border-top-color: #ff6ec7;
-  border-right-color: #4cc9f0;
-  animation: spin 0.9s linear infinite;
+.loading-meowl-img {
+  width: 96px;
+  height: auto;
+  object-fit: contain;
+  animation: meowlFloatLoad 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 10px rgba(197, 146, 32, 0.35));
+}
+
+@keyframes meowlFloatLoad {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-8px) scale(1.04); }
 }
 
 .loading-title {
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #4a3300;
+  letter-spacing: 0.04em;
 }
 
 .loading-bar-track {
   width: 100%;
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  height: 16px;
+  border-radius: 3px;
+  background: #ffffff;
+  border: 2px inset #b89b5e;
   overflow: hidden;
+  padding: 1px;
 }
 
 .loading-bar-fill {
   width: 0%;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff3e7f, #ffbe0b, #00f5d4, #4cc9f0, #b5179e);
-  background-size: 200% 100%;
-  animation: rainbowShift 2s linear infinite;
+  border-radius: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f6d56b 0px,
+    #f6d56b 12px,
+    #d4a017 12px,
+    #d4a017 15px
+  );
   transition: width 0.2s ease;
 }
 
 .loading-percent {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  font-weight: 700;
+  color: #5c4000;
 }
 
-/* Header HUD */
+/* Header HUD (sin fondo detrás del título!) */
 .hud-header {
   position: fixed;
-  top: 20px;
+  top: 16px;
   left: 20px;
   right: 20px;
   z-index: 10;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   pointer-events: none;
 }
@@ -125,36 +162,44 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 18px;
-  border-radius: 999px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  gap: 14px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+  box-shadow: none;
   pointer-events: auto;
 }
 
 .brand-meowl-logo {
-  width: 34px;
-  height: 34px;
+  width: 58px;
+  height: 58px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 8px rgba(255, 110, 199, 0.55));
+  filter: drop-shadow(0 4px 10px rgba(255, 215, 0, 0.55));
 }
 
 .brand h1.gold-title {
-  font-size: 1.08rem;
+  font-size: clamp(1.5rem, 3.6vw, 2.75rem);
   font-weight: 800;
-  letter-spacing: 0.03em;
-  line-height: 1.15;
-  background: linear-gradient(110deg, #b8860b 0%, #ffd700 28%, #fff8c4 48%, #f5b700 68%, #b8860b 100%);
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  background: linear-gradient(110deg, #9a6b00 0%, #ffd700 28%, #fffbe0 48%, #e6a800 68%, #9a6b00 100%);
   background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.55));
-  animation: goldShimmer 3.2s linear infinite;
+  filter: drop-shadow(0 2px 6px rgba(255, 215, 0, 0.65)) drop-shadow(0 0 18px rgba(255, 240, 150, 0.55));
+  animation: goldShimmer 3s linear infinite;
+}
+
+.brand-sub {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #5c4000;
+  text-shadow: 0 1px 6px rgba(255, 255, 255, 0.9);
+  margin-top: 2px;
 }
 
 @keyframes goldShimmer {
@@ -388,7 +433,7 @@ body {
 /* HUD de Tu Propio Meowl y Ofrendas (más transparente y en forma de corazón) */
 .meowl-hud {
   position: fixed;
-  top: 88px;
+  top: 98px;
   left: 20px;
   right: 20px;
   z-index: 10;
@@ -517,23 +562,22 @@ body {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Panel de Regalos en esquina derecha, transparente y minimizable */
+/* Ventana de Regalos estilo Juego de los 2000 */
 .visitor-bar {
   position: fixed;
   bottom: 20px;
   right: 20px;
   z-index: 20;
-  width: min(300px, 86vw);
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(255, 246, 214, 0.92));
-  border: 1.5px dashed #d4a843;
-  outline: 2px solid rgba(255, 252, 240, 0.85);
-  outline-offset: -5px;
+  width: min(310px, 86vw);
+  padding: 0 0 10px;
+  border-radius: 6px;
+  background: rgba(255, 253, 245, 0.94);
+  border: 2px solid #8a6d29;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #c7a959, 4px 4px 0 rgba(74, 51, 0, 0.24);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  box-shadow: 0 12px 30px rgba(197, 146, 32, 0.22);
+  overflow: hidden;
   color: var(--text-main);
 }
 
@@ -542,18 +586,24 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #e7c258 0%, #b8891d 100%);
+  border-bottom: 2px solid #755309;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(74, 51, 0, 0.65);
 }
 
 .minimize-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 1px solid rgba(212, 168, 67, 0.65);
-  background: #ffffff;
-  color: var(--text-main);
+  width: 24px;
+  height: 22px;
+  border-radius: 3px;
+  border: 1.5px solid #5c4000;
+  background: #fff9e6;
+  color: #4a3300;
   font-weight: 800;
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #c7a959;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -562,6 +612,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 0 10px;
 }
 
 .visitor-bar.minimized {
@@ -589,8 +640,8 @@ body {
 }
 
 .visitor-info span {
-  font-size: 0.74rem;
-  color: var(--text-muted);
+  font-size: 0.7rem;
+  color: rgba(255, 250, 230, 0.92);
 }
 
 .visitor-actions {
@@ -666,10 +717,10 @@ body {
   position: relative;
   width: min(420px, 94vw);
   padding: 20px;
-  border-radius: 22px;
-  background: linear-gradient(160deg, #ffffff 0%, #fff8e1 100%);
-  border: 2px dashed #d4a843;
-  box-shadow: 0 24px 60px rgba(197, 146, 32, 0.25);
+  border-radius: 6px;
+  background: #fffdf5;
+  border: 2px solid #8a6d29;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #c7a959, 6px 6px 0 rgba(74, 51, 0, 0.24);
   color: var(--text-main);
   display: flex;
   flex-direction: column;
@@ -678,14 +729,16 @@ body {
 
 .modal-close {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid rgba(212, 168, 67, 0.5);
-  background: #ffffff;
-  color: var(--text-main);
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 24px;
+  border-radius: 3px;
+  border: 1.5px solid #5c4000;
+  background: #fff9e6;
+  color: #4a3300;
+  font-weight: 800;
+  box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #c7a959;
   cursor: pointer;
 }
 
