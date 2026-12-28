@@ -35,6 +35,11 @@ const skyToastEl = document.getElementById('sky-toast');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
+const giftColorInput = document.getElementById('gift-color-input');
+const giftSparkleSelect = document.getElementById('gift-sparkle-select');
+const giftGraffitiSelect = document.getElementById('gift-graffiti-select');
+const dedicationsBox = document.getElementById('dedications-box');
+const dedicationsList = document.getElementById('dedications-list');
 const toggleGiftPanelBtn = document.getElementById('toggle-gift-panel');
 const sendOfferingBtn = document.getElementById('send-offering-btn');
 const createMineBtn = document.getElementById('create-mine-btn');
@@ -58,7 +63,10 @@ const copyViralBtn = document.getElementById('copy-viral-btn');
 const urlParams = new URLSearchParams(window.location.search);
 const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
 let pendingUrlGift = urlParams.get('ofrenda');
-let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
+let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 70);
+let pendingUrlColor = urlParams.get('col') || '';
+let pendingUrlSparkle = urlParams.get('brk') || '';
+let pendingUrlGraffiti = urlParams.get('grf') || '';
 
 // 20 Variaciones distintas de Meowls + Cuetes con colores CONTRASTANTES!
 const MEOWL_VARIATIONS = [
@@ -84,7 +92,7 @@ const MEOWL_VARIATIONS = [
   { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#3a86ff', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
 ];
 
-function createRandomRocketData(customMsg = '', forcedSeed = null) {
+function createRandomRocketData(customMsg = '', forcedSeed = null, customStyle = null) {
   const seed = forcedSeed !== null ? Number(forcedSeed) || Math.floor(Math.random() * 999999) : Math.floor(Math.random() * 999999);
   const varIdx = Math.abs(seed) % MEOWL_VARIATIONS.length;
   const v = MEOWL_VARIATIONS[varIdx];
@@ -95,7 +103,10 @@ function createRandomRocketData(customMsg = '', forcedSeed = null) {
     label: v.name,
     hue: v.hue,
     aura: v.aura,
-    msg: (customMsg || '').trim() || '¡Feliz 2027! Te regalo este Mini Meowl con cuetes 🎆',
+    paintColor: customStyle?.paintColor || null,
+    sparkleMode: customStyle?.sparkleMode || 'none',
+    graffitiStyle: customStyle?.graffitiStyle || 'none',
+    msg: (customMsg || '').trim(),
   };
 }
 
@@ -164,6 +175,19 @@ function updateMeowlHUD() {
   cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
   cardOfferingsEl.textContent = `🚀 ${activeAccount.offeringsTotal}`;
   cardTierEl.textContent = tier.name;
+
+  // Dedicatorias secretas: SOLO visibles para el dueño logueado!
+  const msgs = activeAccount.islandRockets.filter((r) => r.msg).map((r) => r.msg);
+  if (msgs.length > 0) {
+    dedicationsBox.style.display = 'flex';
+    dedicationsList.innerHTML = msgs
+      .slice(-10)
+      .reverse()
+      .map((m) => `<div class="dedication-item">💌 "${m.replace(/</g, '&lt;')}"</div>`)
+      .join('');
+  } else {
+    dedicationsBox.style.display = 'none';
+  }
 }
 
 // ---------- State ----------
@@ -741,12 +765,79 @@ function hydrateMiniMeowlPool() {
   }
 }
 
+// Cache de materiales pintados + graffiti para mantener 60 FPS
+const customPaintMatCache = new Map();
+
+function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle) {
+  const key = `${paintColor || 'none'}|${sparkleMode}|${graffitiStyle}`;
+  if (customPaintMatCache.has(key)) return customPaintMatCache.get(key);
+
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  // Fondo de pintura base
+  ctx.fillStyle = paintColor || '#ffffff';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Salpicaduras de graffiti / pintura urbana
+  if (graffitiStyle && graffitiStyle !== 'none') {
+    for (let s = 0; s < 14; s++) {
+      ctx.fillStyle = `hsla(${(s * 55) % 360}, 95%, 62%, 0.55)`;
+      ctx.beginPath();
+      ctx.arc((s * 73) % 256, (s * 137) % 256, 6 + (s % 4) * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const symbolMap = { '67': '67', hearts: '💖', bolts: '⚡', stars: '⭐', '2027': '2027' };
+    const sym = symbolMap[graffitiStyle] || '67';
+    ctx.font = '900 44px Outfit, sans-serif';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#0b0820';
+    ctx.fillStyle = '#ffe600';
+    for (const [gx, gy, rot] of [[72, 82, -0.25], [182, 165, 0.22], [128, 128, -0.1]]) {
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(rot);
+      ctx.strokeText(sym, 0, 0);
+      ctx.fillText(sym, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+
+  const isGold = sparkleMode === 'gold';
+  const emColor = isGold ? '#ffd700' : (paintColor || '#ff5ec4');
+  const emInt = sparkleMode === 'ultra' ? 1.05 : sparkleMode === 'gold' ? 0.75 : sparkleMode === 'neon' ? 0.55 : 0.15;
+
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    color: '#ffffff',
+    emissive: emColor,
+    emissiveIntensity: emInt,
+    metalness: isGold ? 0.88 : 0.35,
+    roughness: isGold ? 0.2 : 0.35,
+  });
+  customPaintMatCache.set(key, mat);
+  return mat;
+}
+
 function applyVariationMaterial(slot) {
   const mats = variationMats[slot.varIdx % 20];
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
       if (c.isMesh) {
-        if (slot.isOriginalTex && c.userData.origMat) {
+        if (slot.customStyle && (slot.customStyle.paintColor || slot.customStyle.graffitiStyle !== 'none')) {
+          c.material = getPaintedMeowlMaterial(
+            slot.customStyle.paintColor,
+            slot.customStyle.sparkleMode,
+            slot.customStyle.graffitiStyle
+          );
+        } else if (slot.isOriginalTex && c.userData.origMat) {
           c.material = c.userData.origMat;
         } else {
           c.material = slot.hasColorAura ? mats.meowlAura : mats.meowl;
@@ -882,11 +973,15 @@ function syncOrbitingOfferings() {
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (i < activeCount) {
+      const item = islandList[startOffset + i];
       slot.active = true;
-      const seed = islandList[i].seed || i;
-      slot.varIdx = islandList[i].varIdx % 20;
-      slot.isOriginalTex = (seed % 4 === 0);
-      slot.hasColorAura = !slot.isOriginalTex && (seed % 3 === 1);
+      const seed = item.seed || i;
+      slot.varIdx = item.varIdx % 20;
+      slot.customStyle = item.paintColor || (item.graffitiStyle && item.graffitiStyle !== 'none')
+        ? { paintColor: item.paintColor, sparkleMode: item.sparkleMode, graffitiStyle: item.graffitiStyle }
+        : null;
+      slot.isOriginalTex = !slot.customStyle && (seed % 4 === 0);
+      slot.hasColorAura = (!slot.isOriginalTex && (seed % 3 === 1)) || (item.sparkleMode && item.sparkleMode !== 'none');
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
@@ -1746,16 +1841,28 @@ authSubmitBtn.addEventListener('click', async () => {
   };
   authPassInput.value = '';
 
-  // Si entró con un cohete + mensaje en el link para su usuario, dejarlo en la isla de Meowl!
+  // Si entró con un cohete + pintura/graffiti + dedicatoria secreta para su usuario, acreditarlo!
   if (pendingUrlGift && (!visitedCode || visitedCode === user)) {
-    const rData = createRandomRocketData(pendingUrlMsg, pendingUrlGift);
+    const style = {
+      paintColor: pendingUrlColor || null,
+      sparkleMode: pendingUrlSparkle || 'neon',
+      graffitiStyle: pendingUrlGraffiti || 'none',
+    };
+    const rData = createRandomRocketData(pendingUrlMsg, pendingUrlGift, style);
     activeAccount.offeringsTotal += 1;
     activeAccount.islandRockets.push(rData);
     pendingUrlGift = null;
     pendingUrlMsg = '';
-    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START para explotarlo`);
+    pendingUrlColor = '';
+    pendingUrlSparkle = '';
+    pendingUrlGraffiti = '';
+    showSkyToast(
+      rData.msg
+        ? `💌 ¡Regalo para vos (${rData.label})! Dedicatoria: "${rData.msg}"`
+        : `🎁 ¡${rData.label} pintado llegó a tu isla!`
+    );
   } else {
-    showSkyToast(`🐱 ¡Bienvenido ${user}! Ya podés recibir cohetes con mensaje en tu isla`);
+    showSkyToast(`🐱 ¡Bienvenido ${user}! Ya podés recibir Meowls pintados con dedicatoria`);
   }
 
   shareUrlPreview.textContent = getMyShareUrl();
@@ -1804,35 +1911,50 @@ toggleGiftPanelBtn.addEventListener('click', () => {
 
 sendOfferingBtn.addEventListener('click', async () => {
   const userMsg = giftMsgInput ? giftMsgInput.value : '';
-  const rData = createRandomRocketData(userMsg);
+  const style = {
+    paintColor: giftColorInput ? giftColorInput.value : '#ff5ec4',
+    sparkleMode: giftSparkleSelect ? giftSparkleSelect.value : 'neon',
+    graffitiStyle: giftGraffitiSelect ? giftGraffitiSelect.value : '67',
+  };
+  const rData = createRandomRocketData(userMsg, null, style);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
-  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&msg=${encodeURIComponent(rData.msg)}`;
+  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&col=${encodeURIComponent(style.paintColor)}&brk=${style.sparkleMode}&grf=${style.graffitiStyle}&msg=${encodeURIComponent(rData.msg)}`;
 
   ensureAudio();
   playPrizeFanfare();
   spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
   spawnShockRing(rData.hue);
 
-  // Siempre dejar el cohete + mensaje visible en la isla!
+  // Si es el dueño logueado, ve la dedicatoria secreta; si es invitado, la dedicatoria queda oculta para el dueño!
   if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
-    activeAccount.offeringsTotal += 1;
-    activeAccount.islandRockets.push(rData);
+    if (activeAccount.islandRockets.length < 1000) {
+      activeAccount.offeringsTotal += 1;
+      activeAccount.islandRockets.push(rData);
+    }
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
+    showSkyToast(
+      rData.msg
+        ? `💌 ¡${rData.label} pintado para vos! Dedicatoria: "${rData.msg}"`
+        : `🎁 ¡${rData.label} pintado en tu isla!`
+    );
     return;
   }
 
-  guestIslandRockets.push(rData);
+  if (guestIslandRockets.length < 1000) {
+    // En modo invitado NO se muestra la dedicatoria en pantalla: solo viaja en el link secreto para el dueño
+    guestIslandRockets.push({ ...rData, msg: '' });
+  }
   if (giftMsgInput) giftMsgInput.value = '';
   syncOrbitingOfferings();
+  updateMeowlHUD();
 
   try {
-    await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
-    showSkyToast(`🎁 ¡${rData.label} visible en la isla! Link copiado para ${targetUser}`);
+    await navigator.clipboard.writeText(`🎨 ¡Te pinté un Meowl con brillos y graffiti de regalo (${targetUser})!\nAbrilo con tu clave para leer tu dedicatoria secreta 👉 ${giftLink}`);
+    showSkyToast(`🎨 ¡Meowl pintado creado! Link con dedicatoria secreta copiado para ${targetUser}`);
   } catch {
-    showSkyToast(`🎁 ¡${rData.label} agregado a la isla!`);
+    showSkyToast(`🎨 ¡Meowl pintado con brillos y graffiti agregado a la isla!`);
   }
 });
 
