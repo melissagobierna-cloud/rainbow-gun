@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=50" />
+  <link rel="stylesheet" href="style.css?v=52" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -31,11 +31,17 @@
     <div class="brand">
       <span class="brand-dot"></span>
       <div>
-        <h1>Meowl &amp; Rainbow P88 <small style="font-size:0.7rem;opacity:0.78;">v50</small></h1>
+        <h1>Meowl &amp; Rainbow P88 <small style="font-size:0.7rem;opacity:0.78;">v52</small></h1>
         <p>Giro 360° • Brillos arcoíris y cielo reactivo</p>
       </div>
     </div>
     <div class="header-actions">
+      <button id="photo-btn" class="icon-btn capture-btn" title="Tomar foto con recuadro" aria-label="Tomar foto" style="display: none;">
+        <span>📷</span>
+      </button>
+      <button id="gif-btn" class="icon-btn capture-btn" title="Grabar GIF de 5 segundos de tu isla" aria-label="Grabar GIF 5s" style="display: none;">
+        <span>🎞️</span>
+      </button>
       <button id="share-btn" class="icon-btn" title="Mi Meowl (Usuario y Contraseña)" aria-label="Mi Meowl">
         <span>🔑</span>
       </button>
@@ -91,7 +97,8 @@
       <button id="toggle-gift-panel" class="minimize-btn" title="Minimizar / Expandir">−</button>
     </div>
     <div id="visitor-body" class="visitor-body">
-      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Mensaje... (ej. ¡Feliz 2027!)" />
+      <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
+      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria obligatoria... (ej. ¡Feliz 2027!)" required />
       <div class="visitor-actions">
         <button id="send-offering-btn" class="offering-btn">🐱 Regalar Mini Meowl</button>
         <button id="create-mine-btn" class="mine-btn">🔑 Mi Meowl</button>
@@ -156,7 +163,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=50"></script>
+  <script type="module" src="app.js?v=52"></script>
 </body>
 
 </html>
