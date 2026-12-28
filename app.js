@@ -716,13 +716,15 @@ function ensureMiniMeowlSlot(idx) {
   }
   const slot = miniMeowlPool[idx];
   if (rocketTemplates.meowl && !slot.meowlNode) {
+    const pivot = new THREE.Group();
     const m = rocketTemplates.meowl.clone();
-    m.scale.multiplyScalar(0.27);
     m.traverse((c) => {
       if (c.isMesh && c.material) c.userData.origMat = c.material;
     });
-    slot.wrap.add(m);
-    slot.meowlNode = m;
+    pivot.add(m);
+    pivot.scale.setScalar(0.27);
+    slot.wrap.add(pivot);
+    slot.meowlNode = pivot;
   }
   if (rocketTemplates.red && !slot.rocketNode) {
     const r = rocketTemplates.red.clone();
