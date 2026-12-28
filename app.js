@@ -33,7 +33,6 @@ const hudOfferingsChip = document.getElementById('hud-offerings-chip');
 const hudTierChip = document.getElementById('hud-tier-chip');
 const ownerAccBar = document.getElementById('owner-acc-bar');
 const skyToastEl = document.getElementById('sky-toast');
-const flyingGifsLayer = document.getElementById('flying-gifs-layer');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
 const giftMsgInput = document.getElementById('gift-msg-input');
@@ -959,57 +958,47 @@ const MEOWL_GIF_FILES = [
   '934026040_122163121010996451_3961747721044621762_n.jpg',
 ];
 
+const MAX_SPACE_PNG_MEOWLS = 80;
 let activeFlyingGifCount = 0;
 const spaceGifGroup = new THREE.Group();
 scene.add(spaceGifGroup);
 const spaceGifSprites = [];
-const spaceGifTexLoader = new THREE.TextureLoader();
+let meowlPngAspect = 0.72;
+const meowlPngTex = new THREE.TextureLoader().load('./meowl-sprite.png', (loadedTex) => {
+  if ('colorSpace' in loadedTex) loadedTex.colorSpace = THREE.SRGBColorSpace;
+  if (loadedTex.image?.width && loadedTex.image?.height) {
+    meowlPngAspect = loadedTex.image.width / loadedTex.image.height;
+    for (let i = 0; i < spaceGifSprites.length; i++) {
+      spaceGifSprites[i].sprite.scale.set(2.8 * meowlPngAspect, 2.8, 1);
+    }
+  }
+});
+const meowlPngMat = new THREE.SpriteMaterial({
+  map: meowlPngTex,
+  transparent: true,
+  depthWrite: false,
+});
 
 function syncFlyingMeowlGifs(totalGifts) {
   const overflow = Math.max(0, totalGifts - MAX_MINI_MEOWLS);
-  const desired = Math.min(30, overflow);
+  const desired = Math.min(MAX_SPACE_PNG_MEOWLS, overflow);
   if (desired <= activeFlyingGifCount) return;
 
   for (let i = activeFlyingGifCount; i < desired; i++) {
-    const fileUrl = `./meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
-    if (flyingGifsLayer && i < 20) {
-      const img = document.createElement('img');
-      img.className = 'flying-meowl-img';
-      img.loading = 'lazy';
-      img.src = fileUrl;
-      img.style.setProperty('--y0', `${10 + ((i * 19) % 72)}vh`);
-      img.style.setProperty('--y1', `${8 + ((i * 31) % 74)}vh`);
-      img.style.setProperty('--y2', `${12 + ((i * 23) % 72)}vh`);
-      img.style.setProperty('--dur', `${9 + (i % 6) * 2}s`);
-      img.style.animationDelay = `-${(i * 1.3) % 10}s`;
-      flyingGifsLayer.appendChild(img);
-    }
-
-    const mat = new THREE.SpriteMaterial({
-      transparent: true,
-      depthWrite: false,
-    });
-    const sprite = new THREE.Sprite(mat);
-    const tex = spaceGifTexLoader.load(fileUrl, (loadedTex) => {
-      loadedTex.colorSpace = THREE.SRGBColorSpace;
-      mat.map = loadedTex;
-      mat.needsUpdate = true;
-      const aspect = (loadedTex.image?.width || 1) / (loadedTex.image?.height || 1);
-      sprite.scale.set(2.4 * aspect, 2.4, 1);
-    });
-    mat.map = tex;
-    const angle = (i / Math.max(1, desired)) * Math.PI * 2 + i * 0.41;
-    const radius = 10 + (i % 5) * 3.4;
-    const baseY = -3 + ((i * 1.9) % 13);
+    const sprite = new THREE.Sprite(meowlPngMat);
+    const ring = Math.floor(i / 16);
+    const angle = ((i % 16) / 16) * Math.PI * 2 + ring * 0.41;
+    const radius = 9.5 + ring * 2.8;
+    const baseY = -2.8 + ((i * 1.9) % 12);
     sprite.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
-    sprite.scale.set(2.4, 2.4, 1);
+    sprite.scale.set(2.8 * meowlPngAspect, 2.8, 1);
     spaceGifGroup.add(sprite);
     spaceGifSprites.push({
       sprite,
       angle,
       radius,
       baseY,
-      speed: 0.25 + (i % 4) * 0.11,
+      speed: 0.24 + (i % 4) * 0.1,
       bobAmp: 0.7 + (i % 3) * 0.35,
       phase: i * 0.9,
     });
@@ -1021,29 +1010,23 @@ function itemIndexSafe(list, i) {
   return (list[i]?.varIdx ?? i) % 20;
 }
 
-// ---------- Capa de hasta 1.000 Meowls visibles en el cielo (1 sola llamada GPU, sin rombos!) ----------
-function createMeowlSpriteTexture() {
+// ---------- Capa de hasta 2.000 Corazones en el cielo cuando hay demasiados regalos (1 sola llamada GPU) ----------
+function createHeartSpriteTexture() {
   const c = document.createElement('canvas');
   c.width = 64;
   c.height = 64;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#ffffff';
-  // Orejas + cuerpo Meowl
   ctx.beginPath();
-  ctx.moveTo(16, 28); ctx.lineTo(22, 8); ctx.lineTo(30, 22);
-  ctx.moveTo(48, 28); ctx.lineTo(42, 8); ctx.lineTo(34, 22);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(32, 36, 18, 20, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Ojitos oscuros
-  ctx.fillStyle = '#181030';
-  ctx.beginPath();
-  ctx.arc(25, 31, 3.5, 0, Math.PI * 2);
-  ctx.arc(39, 31, 3.5, 0, Math.PI * 2);
+  ctx.moveTo(32, 54);
+  ctx.bezierCurveTo(12, 40, 6, 26, 14, 15);
+  ctx.bezierCurveTo(21, 7, 30, 12, 32, 19);
+  ctx.bezierCurveTo(34, 12, 43, 7, 50, 15);
+  ctx.bezierCurveTo(58, 26, 52, 40, 32, 54);
+  ctx.closePath();
   ctx.fill();
   const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -1059,7 +1042,7 @@ const skyMeowlPoints = new THREE.Points(
   skyMeowlGeo,
   new THREE.PointsMaterial({
     size: 1.85,
-    map: createMeowlSpriteTexture(),
+    map: createHeartSpriteTexture(),
     vertexColors: true,
     transparent: true,
     alphaTest: 0.25,
@@ -1070,14 +1053,15 @@ skyMeowlPoints.frustumCulled = false;
 scene.add(skyMeowlPoints);
 
 function syncSkyMeowlPoints(islandList) {
-  const extraCount = Math.max(0, Math.min(MAX_SKY_MEOWLS, islandList.length - MAX_MINI_MEOWLS));
+  const threshold = MAX_MINI_MEOWLS + MAX_SPACE_PNG_MEOWLS;
+  const extraCount = Math.max(0, Math.min(MAX_SKY_MEOWLS, islandList.length - threshold));
   const cTmp = new THREE.Color();
   for (let i = 0; i < extraCount; i++) {
-    const item = islandList[MAX_MINI_MEOWLS + i];
+    const item = islandList[threshold + i];
     const v = MEOWL_VARIATIONS[(item.varIdx || i) % 20];
     const ring = Math.floor(i / 24);
     const ang = ((i % 24) / 24) * Math.PI * 2 + ring * 0.28;
-    const rad = 11.5 + ring * 2.1;
+    const rad = 12.5 + ring * 2.1;
     skyMeowlPos[i * 3] = Math.cos(ang) * rad;
     skyMeowlPos[i * 3 + 1] = -1.5 + ((i % 7) - 3) * 1.45 + ring * 0.35;
     skyMeowlPos[i * 3 + 2] = Math.sin(ang) * rad - 2.0;
