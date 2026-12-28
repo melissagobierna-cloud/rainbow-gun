@@ -1660,7 +1660,7 @@ function updateLoadingUI() {
 
   if (meowlLoaded && gunLoaded) {
     startBtn.disabled = false;
-    burstBtn.disabled = false;
+    if (burstBtn) burstBtn.disabled = false;
     loadingBar.style.width = '100%';
     loadingPercent.textContent = '100%';
     setTimeout(() => {
@@ -2042,7 +2042,7 @@ startBtn.addEventListener('click', () => {
   }
 });
 
-burstBtn.addEventListener('click', () => {
+if (burstBtn) burstBtn.addEventListener('click', () => {
   if (!(meowlLoaded && gunLoaded)) return;
   ensureAudio();
   fireShot(2.5);
@@ -2222,8 +2222,8 @@ function drawFramedPhotoWithImg() {
   const pillH = 54;
   const pillX = (outW - pillW) / 2;
   const pillY = innerY + innerH - pillH - 22;
-  ctx.fillStyle = '#fff0f6';
-  ctx.strokeStyle = '#e85d9e';
+  ctx.fillStyle = '#fff0fc';
+  ctx.strokeStyle = '#F279ED';
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(pillX, pillY, pillW, pillH, 27);
