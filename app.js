@@ -737,8 +737,9 @@ for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
   miniMeowlPool.push(buildMiniMeowlSlot(i));
 }
 
-function hydrateMiniMeowlPool() {
-  for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
+function hydrateMiniMeowlPool(neededCount = 0) {
+  const limit = Math.min(MAX_MINI_MEOWLS, neededCount);
+  for (let i = 0; i < limit; i++) {
     const slot = miniMeowlPool[i];
     if (rocketTemplates.meowl && !slot.meowlNode) {
       const m = rocketTemplates.meowl.clone();
@@ -911,6 +912,7 @@ function syncOrbitingOfferings() {
   const islandList = getIslandRockets();
   const startOffset = Math.max(0, islandList.length - MAX_MINI_MEOWLS);
   const activeCount = Math.min(MAX_MINI_MEOWLS, islandList.length);
+  if (activeCount > 0) hydrateMiniMeowlPool(activeCount);
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (i < activeCount) {
@@ -1422,29 +1424,32 @@ loader.load(
     model.traverse((c) => {
       if (c.isMesh && c.material) c.userData.origMat = c.material;
     });
-    hydrateMiniMeowlPool();
-    syncOrbitingOfferings();
 
-    // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
-    for (let i = 0; i < 10; i++) {
-      const clone = model.clone();
-      clone.visible = false;
-      fallingMeowlGroup.add(clone);
-      fallingMeowls.push({
-        mesh: clone,
-        active: false,
-        life: 0,
-        maxLife: 6,
-        baseScale: 0.5,
-        vy: 2.5,
-        vx: 0,
-        phase: 0,
-      });
-    }
-
+    // Marcar cargado de inmediato para no trabar en 99%
     meowlLoaded = true;
     loadProgress.meowl = 1;
     updateLoadingUI();
+
+    try {
+      syncOrbitingOfferings();
+      for (let i = 0; i < 8; i++) {
+        const clone = model.clone();
+        clone.visible = false;
+        fallingMeowlGroup.add(clone);
+        fallingMeowls.push({
+          mesh: clone,
+          active: false,
+          life: 0,
+          maxLife: 6,
+          baseScale: 0.5,
+          vy: 2.5,
+          vx: 0,
+          phase: 0,
+        });
+      }
+    } catch (e) {
+      console.warn('Post-load meowl setup:', e);
+    }
   },
   (xhr) => {
     const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
