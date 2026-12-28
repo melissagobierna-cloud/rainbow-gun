@@ -766,3 +766,29 @@ body {
   font-size: 0.82rem;
   cursor: pointer;
 }
+
+.acc-owner-chip {
+  border-color: rgba(255, 215, 0, 0.55);
+}
+
+.acc-switch-row {
+  display: flex;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.acc-opt-btn {
+  padding: 4px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.acc-opt-btn.active {
+  background: linear-gradient(90deg, #ffd700, #ff5ec4);
+  color: #140826;
+  border-color: transparent;
+}
