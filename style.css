@@ -766,3 +766,118 @@ body {
   font-size: 0.82rem;
   cursor: pointer;
 }
+
+/* Barra de Personalización del Meowl Principal */
+.customizer-bar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  width: min(540px, 95vw);
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(14, 16, 44, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+.customizer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.acc-row {
+  flex-wrap: wrap;
+}
+
+.custom-pill-btn,
+.custom-done-btn,
+.acc-btn {
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.custom-pill-btn.active {
+  background: linear-gradient(90deg, #00f5d4, #ff5ec4);
+  color: #0e0720;
+  border-color: transparent;
+}
+
+.acc-btn {
+  flex: 1;
+  min-width: 78px;
+  text-align: center;
+}
+
+.acc-btn.active {
+  background: rgba(255, 215, 0, 0.28);
+  border-color: #ffd700;
+  color: #fff4b8;
+}
+
+.custom-done-btn {
+  background: #00f5a0;
+  color: #081c14;
+  border-color: transparent;
+}
+
+.custom-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.color-picker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+
+.color-picker-pill input[type="color"] {
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.brush-slider-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.72rem;
+}
+
+.brush-slider-wrap input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  accent-color: #00f5d4;
+}
