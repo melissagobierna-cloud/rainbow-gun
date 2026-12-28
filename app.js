@@ -372,16 +372,23 @@ const texYears = makeSkyTextTexture((ctx, w, h) => {
   ctx.textBaseline = 'middle';
   const y = h / 2;
 
-  // 2026 tachado
+  // 2026 tachado bien notorio
   ctx.font = '900 104px Outfit, system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
   ctx.fillText('2026', w * 0.27, y);
-  ctx.strokeStyle = '#ff2a85';
-  ctx.lineWidth = 11;
+  ctx.save();
+  ctx.strokeStyle = '#ff004c';
+  ctx.shadowColor = '#ff004c';
+  ctx.shadowBlur = 20;
+  ctx.lineWidth = 22;
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(w * 0.11, y + 10);
-  ctx.lineTo(w * 0.43, y - 12);
+  ctx.moveTo(w * 0.10, y + 26);
+  ctx.lineTo(w * 0.44, y - 28);
+  ctx.moveTo(w * 0.12, y - 22);
+  ctx.lineTo(w * 0.42, y + 22);
   ctx.stroke();
+  ctx.restore();
 
   // 2027 brillante
   ctx.shadowColor = '#00f5d4';
@@ -459,7 +466,7 @@ const sixtySevenShaderMat = new THREE.ShaderMaterial({
   `,
 });
 
-const sixtySevenMesh = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 3.85, 24, 8), sixtySevenShaderMat);
+const sixtySevenMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 4.4, 24, 8), sixtySevenShaderMat);
 sixtySevenMesh.visible = false;
 scene.add(sixtySevenMesh);
 
@@ -1025,7 +1032,7 @@ function fireShot(multiplier = 1) {
     crazyModeUntil = Date.now() + 8000;
     sixtySevenTimer = 5.0;
     sixtySevenMesh.visible = true;
-    sixtySevenMesh.position.set(0.2, 4.2, -0.5);
+    sixtySevenMesh.position.set(0.2, 6.2, -2.2);
     turboSpin = 12.0;
     shakeAmount = 0.35;
     for (let k = 0; k < 6; k++) {
@@ -1272,7 +1279,7 @@ function animate() {
     sixtySevenShaderMat.uniforms.uProg.value = prog67;
     const sc = 0.85 + Math.sin(prog67 * Math.PI) * 0.45;
     sixtySevenMesh.scale.setScalar(sc);
-    sixtySevenMesh.position.y = 4.2 + Math.sin(elapsed * 4.0) * 0.35;
+    sixtySevenMesh.position.y = 6.2 + Math.sin(elapsed * 4.0) * 0.35;
     sixtySevenMesh.rotation.y = Math.sin(elapsed * 1.8) * 0.25;
     if (sixtySevenTimer <= 0) sixtySevenMesh.visible = false;
   }
