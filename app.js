@@ -14,6 +14,100 @@ const soundBtn = document.getElementById('sound-btn');
 const soundIcon = document.getElementById('sound-icon');
 const themeBtn = document.getElementById('theme-btn');
 const themeIcon = document.getElementById('theme-icon');
+const shareBtn = document.getElementById('share-btn');
+const copyCodeChip = document.getElementById('copy-code-chip');
+const hudCodeEl = document.getElementById('hud-code');
+const hudAuraEl = document.getElementById('hud-aura');
+const hudOfferingsEl = document.getElementById('hud-offerings');
+const hudTierEl = document.getElementById('hud-tier');
+const skyToastEl = document.getElementById('sky-toast');
+const visitorBar = document.getElementById('visitor-bar');
+const visitorTitleEl = document.getElementById('visitor-title');
+const sendOfferingBtn = document.getElementById('send-offering-btn');
+const createMineBtn = document.getElementById('create-mine-btn');
+const viralModal = document.getElementById('viral-modal');
+const closeViralModal = document.getElementById('close-viral-modal');
+const customCodeInput = document.getElementById('custom-code-input');
+const saveCodeBtn = document.getElementById('save-code-btn');
+const cardCodeEl = document.getElementById('card-code');
+const cardAuraEl = document.getElementById('card-aura');
+const cardOfferingsEl = document.getElementById('card-offerings');
+const cardTierEl = document.getElementById('card-tier');
+const cardGreetEl = document.getElementById('card-greet');
+const shareUrlPreview = document.getElementById('share-url-preview');
+const copyViralBtn = document.getElementById('copy-viral-btn');
+
+// ---------- Tu Propio Meowl: Código, Ofrendas y Magia del Mundo ----------
+const MEOWL_STORE_KEY = 'meowl_propio_v1';
+function loadMeowlState() {
+  try {
+    return JSON.parse(localStorage.getItem(MEOWL_STORE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+const savedMeowl = loadMeowlState();
+const urlParams = new URLSearchParams(window.location.search);
+const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
+const incomingOffering = urlParams.get('ofrenda');
+
+const OFFERING_CATALOG = [
+  { id: 'cuete', label: '🧨 Cuete Arcoíris', hue: 0.92, aura: 120 },
+  { id: 'dorado', label: '🎆 Fuego Dorado 2027', hue: 0.13, aura: 180 },
+  { id: 'regalo', label: '🎁 Regalo Mágico', hue: 0.52, aura: 150 },
+  { id: 'estrella', label: '🌟 Estrella Fugaz', hue: 0.78, aura: 160 },
+  { id: 'corazon', label: '💖 Corazón Neón', hue: 0.86, aura: 140 },
+];
+
+const meowlState = {
+  code: savedMeowl.code || `MEOWL-${Math.floor(1000 + Math.random() * 8999)}`,
+  aura: Number(savedMeowl.aura) || 0,
+  offeringsTotal: Number(savedMeowl.offeringsTotal) || 0,
+  pendingOfferings: Number(savedMeowl.pendingOfferings) || 0,
+  greet: savedMeowl.greet || '🎆 ¡Feliz 2027! Dejame un cuete de ofrenda 🧨✨',
+};
+
+function saveMeowlState() {
+  try {
+    localStorage.setItem(MEOWL_STORE_KEY, JSON.stringify(meowlState));
+  } catch {
+    // ignore
+  }
+}
+
+function getMagicTier(count) {
+  if (count >= 15) return { level: 4, name: '👑 Paraíso Celestial' };
+  if (count >= 7) return { level: 3, name: '🌠 Mundo Mágico' };
+  if (count >= 3) return { level: 2, name: '✨ Cielo Encantado' };
+  return { level: 1, name: 'Cielo Base' };
+}
+
+function getAuraLevel(aura) {
+  return Math.max(1, Math.floor(Math.sqrt(aura / 40)) + 1);
+}
+
+let toastTimer = null;
+function showSkyToast(msg) {
+  skyToastEl.textContent = msg;
+  skyToastEl.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 3400);
+}
+
+function updateMeowlHUD() {
+  const tier = getMagicTier(meowlState.offeringsTotal);
+  const auraLv = getAuraLevel(meowlState.aura);
+  hudCodeEl.textContent = meowlState.code;
+  hudAuraEl.textContent = `Nv.${auraLv} · ${meowlState.aura.toLocaleString('es-AR')}`;
+  hudOfferingsEl.textContent = `🧨 ${meowlState.offeringsTotal}${meowlState.pendingOfferings > 0 ? ` (${meowlState.pendingOfferings} listos!)` : ''}`;
+  hudTierEl.textContent = tier.name;
+
+  cardCodeEl.textContent = meowlState.code;
+  cardAuraEl.textContent = `Nv.${auraLv} (${meowlState.aura})`;
+  cardOfferingsEl.textContent = `🧨 ${meowlState.offeringsTotal}`;
+  cardTierEl.textContent = tier.name;
+  cardGreetEl.textContent = meowlState.greet;
+}
 
 // ---------- State ----------
 let isFiring = false;
@@ -161,6 +255,11 @@ scene.add(fillLight);
 // Dynamic rainbow light near the barrel muzzle (also tints Meowl on every shot!)
 const muzzleLight = new THREE.PointLight('#ff5ec4', 0, 28, 1.4);
 scene.add(muzzleLight);
+
+// Luz de Aura propia de tu Meowl (crece con tu Aura y tus Ofrendas!)
+const meowlAuraLight = new THREE.PointLight('#7ce8ff', 0.4, 18, 1.5);
+meowlAuraLight.position.set(0, 1.2, 2.5);
+scene.add(meowlAuraLight);
 
 // ---------- Reactive Light-Blue Sky Dome ----------
 const skyGlowMat = new THREE.ShaderMaterial({
@@ -486,6 +585,54 @@ let fallingSpawnedForEvent = false;
 const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
+
+// ---------- Ofrendas 3D (Cuetes & Regalos orbitando que explotan al girar!) ----------
+const offerings3DGroup = new THREE.Group();
+scene.add(offerings3DGroup);
+const orbitingOfferings = [];
+const boxGeo = new THREE.BoxGeometry(0.48, 0.48, 0.48);
+const rocketGeo = new THREE.ConeGeometry(0.22, 0.68, 8);
+for (let i = 0; i < 8; i++) {
+  const isRocket = i % 2 === 0;
+  const col = new THREE.Color().setHSL((i * 0.14) % 1, 0.95, 0.6);
+  const mat = new THREE.MeshStandardMaterial({
+    color: col,
+    emissive: col,
+    emissiveIntensity: 0.45,
+    metalness: 0.4,
+    roughness: 0.3,
+  });
+  const mesh = new THREE.Mesh(isRocket ? rocketGeo : boxGeo, mat);
+  mesh.visible = false;
+  offerings3DGroup.add(mesh);
+  orbitingOfferings.push({ mesh, angle: (i / 8) * Math.PI * 2, radius: 3.1 + (i % 2) * 0.6, phase: i * 0.9 });
+}
+
+function syncOrbitingOfferings() {
+  const showCount = Math.min(orbitingOfferings.length, meowlState.pendingOfferings);
+  for (let i = 0; i < orbitingOfferings.length; i++) {
+    orbitingOfferings[i].mesh.visible = i < showCount;
+  }
+}
+
+// ---------- Cristales Mágicos del Mundo (se desbloquean con más cuetes!) ----------
+const magicOrbsGroup = new THREE.Group();
+scene.add(magicOrbsGroup);
+const magicOrbs = [];
+const orbGeo = new THREE.OctahedronGeometry(0.32, 0);
+for (let i = 0; i < 14; i++) {
+  const col = new THREE.Color().setHSL(i / 14, 0.9, 0.68);
+  const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 });
+  const mesh = new THREE.Mesh(orbGeo, mat);
+  const ang = (i / 14) * Math.PI * 2;
+  const rad = 6.5 + (i % 3) * 2.1;
+  mesh.position.set(Math.cos(ang) * rad, 0.8 + (i % 4) * 1.1, Math.sin(ang) * rad - 2.0);
+  mesh.visible = false;
+  magicOrbsGroup.add(mesh);
+  magicOrbs.push({ mesh, baseY: mesh.position.y, phase: i * 0.6 });
+}
+
+let offeringExplodeCooldown = 0;
 
 function triggerFallingMeowls() {
   playPrizeFanfare();
@@ -1097,6 +1244,9 @@ function fireShot(multiplier = 1) {
   updateMuzzleTransform();
 
   shotCount++;
+  meowlState.aura += Math.round((15 + meowlState.offeringsTotal * 3) * (multiplier > 1 ? 2 : 1));
+  saveMeowlState();
+  updateMeowlHUD();
   // Cada 100 disparos: efecto 67 + aumenta rapidez del aura + modo loco!
   if (shotCount % 100 === 0) {
     auraSpeedMultiplier = Math.min(4.0, auraSpeedMultiplier + 0.6);
@@ -1251,6 +1401,105 @@ themeBtn.addEventListener('click', () => {
   isNightMode = !isNightMode;
   applySkyMode();
 });
+
+// ---------- Modal Viral, Código Propio & Ofrendas ----------
+function getMyShareUrl() {
+  return `${window.location.origin}${window.location.pathname}?code=${meowlState.code}`;
+}
+
+function openViralModal() {
+  customCodeInput.value = meowlState.code;
+  shareUrlPreview.textContent = getMyShareUrl();
+  updateMeowlHUD();
+  viralModal.classList.add('open');
+}
+
+shareBtn.addEventListener('click', openViralModal);
+copyCodeChip.addEventListener('click', openViralModal);
+closeViralModal.addEventListener('click', () => viralModal.classList.remove('open'));
+viralModal.addEventListener('click', (e) => {
+  if (e.target === viralModal) viralModal.classList.remove('open');
+});
+
+saveCodeBtn.addEventListener('click', () => {
+  const clean = customCodeInput.value.toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
+  if (clean) {
+    meowlState.code = clean;
+    saveMeowlState();
+    shareUrlPreview.textContent = getMyShareUrl();
+    updateMeowlHUD();
+    showSkyToast(`✨ ¡Código actualizado a ${clean}!`);
+  }
+});
+
+document.querySelectorAll('.greet-chip[data-greet]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    meowlState.greet = btn.dataset.greet;
+    saveMeowlState();
+    updateMeowlHUD();
+  });
+});
+
+copyViralBtn.addEventListener('click', async () => {
+  const url = getMyShareUrl();
+  const viralText = `${meowlState.greet}\n🐱 Mi Meowl (${meowlState.code}) ya tiene ${meowlState.offeringsTotal} cuetes!\nDejame una ofrenda acá 👉 ${url}`;
+  try {
+    await navigator.clipboard.writeText(viralText);
+    copyViralBtn.textContent = '✅ ¡Mensaje y link copiados! Pegalo en tus redes';
+    setTimeout(() => (copyViralBtn.textContent = '📋 Copiar Link + Mensaje para Redes'), 2200);
+  } catch {
+    showSkyToast('📋 Copiá el link de arriba para compartir');
+  }
+});
+
+// Canjear ofrenda entrante (?ofrenda=...)
+if (incomingOffering) {
+  const found = OFFERING_CATALOG.find((o) => o.id === incomingOffering) || OFFERING_CATALOG[0];
+  meowlState.offeringsTotal += 1;
+  meowlState.pendingOfferings += 1;
+  meowlState.aura += found.aura;
+  saveMeowlState();
+  showSkyToast(`🎁 ¡Recibiste ${found.label}! Girá a tu Meowl para hacerlo explotar`);
+}
+
+// Visitante por link (?code=FRIEND)
+if (visitedCode && visitedCode !== meowlState.code) {
+  visitorTitleEl.textContent = `Visitando el Meowl de ${visitedCode}`;
+  visitorBar.style.display = 'flex';
+
+  sendOfferingBtn.addEventListener('click', async () => {
+    const pick = OFFERING_CATALOG[Math.floor(Math.random() * OFFERING_CATALOG.length)];
+    const giftLink = `${window.location.origin}${window.location.pathname}?code=${visitedCode}&ofrenda=${pick.id}`;
+    // Celebración visual en pantalla
+    spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), pick.hue);
+    spawnShockRing(pick.hue);
+    ensureAudio();
+    playPrizeFanfare();
+
+    // También premiar el cielo actual con +1 ofrenda mágica
+    meowlState.offeringsTotal += 1;
+    meowlState.pendingOfferings += 1;
+    meowlState.aura += pick.aura;
+    saveMeowlState();
+    syncOrbitingOfferings();
+    updateMeowlHUD();
+
+    try {
+      await navigator.clipboard.writeText(`🎆 ¡Te dejé un ${pick.label} de ofrenda para tu Meowl (${visitedCode})!\nAbrilo acá 👉 ${giftLink}`);
+      showSkyToast(`🧨 ¡Enviaste ${pick.label}! Link de ofrenda copiado para mandárselo`);
+    } catch {
+      showSkyToast(`🧨 ¡Ofrenda ${pick.label} activada para ${visitedCode}!`);
+    }
+  });
+
+  createMineBtn.addEventListener('click', () => {
+    visitorBar.style.display = 'none';
+    openViralModal();
+  });
+}
+
+syncOrbitingOfferings();
+updateMeowlHUD();
 
 applySkyMode();
 
@@ -1443,6 +1692,50 @@ function animate() {
     meowlRig.rotation.x = 0;
     meowlRig.scale.set(1, 1, 1);
   }
+
+  // Animar ofrendas 3D (cuetes & regalos) que explotan cuando Meowl gira!
+  offerings3DGroup.rotation.y = elapsed * (isFiring ? 1.8 : 0.45);
+  for (const ob of orbitingOfferings) {
+    if (!ob.mesh.visible) continue;
+    ob.mesh.position.set(
+      Math.cos(ob.angle) * ob.radius,
+      1.0 + Math.sin(elapsed * 3.0 + ob.phase) * 0.45,
+      Math.sin(ob.angle) * ob.radius
+    );
+    ob.mesh.rotation.y = elapsed * 2.4;
+    ob.mesh.rotation.x = Math.sin(elapsed * 2.0 + ob.phase) * 0.3;
+  }
+
+  if ((isFiring || turboSpin > 0.5) && meowlState.pendingOfferings > 0) {
+    offeringExplodeCooldown -= dt;
+    if (offeringExplodeCooldown <= 0) {
+      offeringExplodeCooldown = 0.95;
+      meowlState.pendingOfferings -= 1;
+      meowlState.aura += 250;
+      saveMeowlState();
+      syncOrbitingOfferings();
+      updateMeowlHUD();
+      const fxPos = new THREE.Vector3((Math.random() - 0.5) * 8, 3.2 + Math.random() * 4.5, (Math.random() - 0.5) * 5);
+      spawnSkyFirework(fxPos, Math.random());
+      spawnShockRing(Math.random());
+      playPrizeFanfare();
+    }
+  }
+
+  // Embellecer mundo y aura de Meowl según cantidad de cuetes/regalos recibidos
+  const tier = getMagicTier(meowlState.offeringsTotal);
+  const orbVisibleCount = tier.level === 1 ? 0 : tier.level === 2 ? 4 : tier.level === 3 ? 9 : 14;
+  magicOrbsGroup.rotation.y = elapsed * 0.18;
+  for (let i = 0; i < magicOrbs.length; i++) {
+    const o = magicOrbs[i];
+    o.mesh.visible = i < orbVisibleCount;
+    if (o.mesh.visible) {
+      o.mesh.position.y = o.baseY + Math.sin(elapsed * 2.0 + o.phase) * 0.5;
+      o.mesh.rotation.y = elapsed * 1.5;
+    }
+  }
+  meowlAuraLight.intensity = 0.35 + tier.level * 0.45 + Math.sin(elapsed * 2.5) * 0.15;
+  meowlAuraLight.color.setHSL((elapsed * 0.12) % 1, 0.9, 0.65);
 
   starField.rotation.y = elapsed * 0.009;
 
