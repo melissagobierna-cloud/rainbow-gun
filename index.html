@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meowl & Rainbow P88 — Fiesta en el Cielo</title>
-  <link rel="stylesheet" href="style.css?v=37" />
+  <link rel="stylesheet" href="style.css?v=19" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -36,9 +36,6 @@
       </div>
     </div>
     <div class="header-actions">
-      <button id="customize-btn" class="icon-btn" title="Personalizar y Dibujar en tu Meowl" aria-label="Personalizar Meowl">
-        <span>🎨</span>
-      </button>
       <button id="share-btn" class="icon-btn" title="Mi Meowl (Usuario y Contraseña)" aria-label="Mi Meowl">
         <span>🔑</span>
       </button>
@@ -150,31 +147,7 @@
     </div>
   </div>
 
-  <!-- Barra de Personalización del Meowl Principal (Dibujar + Accesorios) -->
-  <div id="customizer-bar" class="customizer-bar" style="display: none;">
-    <div class="customizer-row">
-      <button id="custom-draw-btn" class="custom-pill-btn active">✏️ Dibujar</button>
-      <label class="color-picker-pill" title="Color pincel">
-        <span>🎨</span>
-        <input id="custom-paint-color" type="color" value="#ff2a85" />
-      </label>
-      <label class="brush-slider-wrap" title="Tamaño del trazo">
-        <input id="custom-brush-size" type="range" min="4" max="36" value="14" />
-        <small id="custom-brush-label">14px</small>
-      </label>
-      <button id="custom-clear-btn" class="custom-icon-btn" title="Restaurar textura original">🧹</button>
-      <button id="custom-done-btn" class="custom-done-btn">✅ Listo</button>
-    </div>
-    <div class="customizer-row acc-row">
-      <button id="acc-gun-btn" class="acc-btn active">🔫 Arma</button>
-      <button id="acc-glasses-btn" class="acc-btn">🕶️ Gafas</button>
-      <button id="acc-halo-btn" class="acc-btn">😇 Aureola</button>
-      <button id="acc-devil-btn" class="acc-btn">😈 Diablo</button>
-      <button id="acc-crown-btn" class="acc-btn">👑 Corona</button>
-    </div>
-  </div>
-
-  <script type="module" src="app.js?v=38"></script>
+  <script type="module" src="app.js?v=39"></script>
 </body>
 
 </html>
