@@ -52,28 +52,28 @@ const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-
 let pendingUrlGift = urlParams.get('ofrenda');
 let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
 
-// 20 Variaciones distintas de Meowls + Cuetes con efectos sorprendentes!
+// 20+ Variaciones: Meowl Original, Colores, Brillantes, Dragones y Locos!
 const MEOWL_VARIATIONS = [
-  { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ffae00', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
-  { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#00e5ff', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
-  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#ff99cc', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
-  { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#00bbf9', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
-  { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#c77dff', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
-  { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#ffbe0b', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
-  { id: 6, name: '💚 Meowl Esmeralda', mCol: '#00f5a0', rCol: '#38b000', metal: 0.6, em: 0.75, hue: 0.38, pattern: 'doubleRing', aura: 600 },
-  { id: 7, name: '🌈 Meowl Arcoíris 67', mCol: '#ff5ec4', rCol: '#ffe600', metal: 0.35, em: 0.95, hue: 0.83, pattern: 'supernova', aura: 1000 },
-  { id: 8, name: '👻 Meowl Fantasma', mCol: '#e0fbfc', rCol: '#98c1d9', metal: 0.2, em: 1.0, hue: 0.55, pattern: 'fountain', aura: 520 },
-  { id: 9, name: '❤️ Meowl Rubí', mCol: '#ff004c', rCol: '#ff4d6d', metal: 0.75, em: 0.8, hue: 0.97, pattern: 'fan', aura: 680 },
-  { id: 10, name: '🔮 Meowl Amatista', mCol: '#9b5de5', rCol: '#f15bb5', metal: 0.65, em: 0.8, hue: 0.79, pattern: 'spiral', aura: 640 },
-  { id: 11, name: '❄️ Meowl Hielo Ártico', mCol: '#90e0ef', rCol: '#caf0f8', metal: 0.5, em: 0.85, hue: 0.54, pattern: 'doubleRing', aura: 560 },
-  { id: 12, name: '🌋 Meowl Lava', mCol: '#d00000', rCol: '#ffba08', metal: 0.35, em: 0.95, hue: 0.04, pattern: 'supernova', aura: 670 },
-  { id: 13, name: '🍭 Meowl Pastel Dream', mCol: '#ffafcc', rCol: '#bde0fe', metal: 0.15, em: 0.75, hue: 0.89, pattern: 'fountain', aura: 490 },
-  { id: 14, name: '🔋 Meowl Turbo Verde', mCol: '#80ffdb', rCol: '#56cfe1', metal: 0.4, em: 0.9, hue: 0.44, pattern: 'fan', aura: 540 },
-  { id: 15, name: '🌠 Meowl Estelar', mCol: '#3a0ca3', rCol: '#4cc9f0', metal: 0.6, em: 0.85, hue: 0.65, pattern: 'spiral', aura: 690 },
-  { id: 16, name: '🪩 Meowl Platino', mCol: '#e5e5e5', rCol: '#ffffff', metal: 0.95, em: 0.75, hue: 0.15, pattern: 'goldRain', aura: 880 },
-  { id: 17, name: '🌅 Meowl Sunset', mCol: '#f72585', rCol: '#ff9e00', metal: 0.35, em: 0.85, hue: 0.93, pattern: 'fountain', aura: 590 },
-  { id: 18, name: '🌿 Meowl Menta', mCol: '#72efdd', rCol: '#80ffdb', metal: 0.25, em: 0.8, hue: 0.46, pattern: 'doubleRing', aura: 510 },
-  { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#ff006e', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
+  { id: 0, name: '🐱 Meowl Original', type: 'original', mCol: '#ffffff', rCol: '#ff3b5c', metal: 0.1, em: 0.0, hue: 0.95, pattern: 'supernova', aura: 600 },
+  { id: 1, name: '🥇 Meowl Oro Brillante', type: 'shiny', mCol: '#ffd700', rCol: '#ffae00', metal: 0.92, em: 0.85, hue: 0.13, pattern: 'goldRain', aura: 900 },
+  { id: 2, name: '🐉 Meowl Dragón Dorado', type: 'dragon', mCol: '#ff4500', rCol: '#ffd700', metal: 0.7, em: 0.7, hue: 0.05, pattern: 'supernova', aura: 1100 },
+  { id: 3, name: '🤪 Meowl Loco Arcoíris', type: 'crazy', mCol: '#ff5ec4', rCol: '#00f5d4', metal: 0.35, em: 0.9, hue: 0.83, pattern: 'spiral', aura: 950 },
+  { id: 4, name: '💎 Meowl Diamante Brillante', type: 'shiny', mCol: '#b8f3ff', rCol: '#00e5ff', metal: 0.85, em: 1.15, hue: 0.52, pattern: 'doubleRing', aura: 880 },
+  { id: 5, name: '🐉 Meowl Dragón Jade', type: 'dragon', mCol: '#00f5a0', rCol: '#ffd700', metal: 0.65, em: 0.8, hue: 0.4, pattern: 'fan', aura: 1050 },
+  { id: 6, name: '🤪 Meowl Loco Cyber', type: 'crazy', mCol: '#00f5d4', rCol: '#ff007f', metal: 0.4, em: 0.95, hue: 0.48, pattern: 'doubleRing', aura: 820 },
+  { id: 7, name: '🌸 Meowl Neón Rosa', type: 'color', mCol: '#ff4da6', rCol: '#ff99cc', metal: 0.25, em: 0.55, hue: 0.91, pattern: 'spiral', aura: 500 },
+  { id: 8, name: '🌌 Meowl Galaxia Brillante', type: 'shiny', mCol: '#7b2cbf', rCol: '#c77dff', metal: 0.5, em: 1.05, hue: 0.76, pattern: 'spiral', aura: 780 },
+  { id: 9, name: '☀️ Meowl Fuego Solar', type: 'color', mCol: '#ff6d00', rCol: '#ffbe0b', metal: 0.35, em: 0.65, hue: 0.08, pattern: 'fan', aura: 580 },
+  { id: 10, name: '🐉 Meowl Dragón Rubí', type: 'dragon', mCol: '#ff004c', rCol: '#ffbe0b', metal: 0.75, em: 0.85, hue: 0.97, pattern: 'goldRain', aura: 1150 },
+  { id: 11, name: '🤪 Meowl Loco Eléctrico', type: 'crazy', mCol: '#ffe600', rCol: '#7c3aed', metal: 0.45, em: 1.0, hue: 0.15, pattern: 'supernova', aura: 920 },
+  { id: 12, name: '🔮 Meowl Amatista', type: 'color', mCol: '#9b5de5', rCol: '#f15bb5', metal: 0.5, em: 0.6, hue: 0.79, pattern: 'spiral', aura: 640 },
+  { id: 13, name: '❄️ Meowl Hielo Brillante', type: 'shiny', mCol: '#90e0ef', rCol: '#ffffff', metal: 0.6, em: 1.1, hue: 0.54, pattern: 'doubleRing', aura: 760 },
+  { id: 14, name: '🍭 Meowl Pastel Color', type: 'color', mCol: '#ffafcc', rCol: '#bde0fe', metal: 0.15, em: 0.5, hue: 0.89, pattern: 'fountain', aura: 490 },
+  { id: 15, name: '🐱 Meowl Original Clásico', type: 'original', mCol: '#ffffff', rCol: '#00f5d4', metal: 0.1, em: 0.0, hue: 0.5, pattern: 'fan', aura: 600 },
+  { id: 16, name: '🪩 Meowl Platino Brillante', type: 'shiny', mCol: '#e5e5e5', rCol: '#ffffff', metal: 0.95, em: 1.0, hue: 0.15, pattern: 'goldRain', aura: 880 },
+  { id: 17, name: '🤪 Meowl Loco Fiesta', type: 'crazy', mCol: '#f72585', rCol: '#ff9e00', metal: 0.35, em: 0.95, hue: 0.93, pattern: 'fountain', aura: 890 },
+  { id: 18, name: '🌿 Meowl Menta Color', type: 'color', mCol: '#72efdd', rCol: '#80ffdb', metal: 0.25, em: 0.55, hue: 0.46, pattern: 'doubleRing', aura: 510 },
+  { id: 19, name: '🐉 Meowl Dragón 2027', type: 'dragon', mCol: '#ffbe0b', rCol: '#ff006e', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
 ];
 
 function createRandomRocketData(customMsg = '', forcedSeed = null) {
@@ -149,7 +149,7 @@ function updateMeowlHUD() {
   const auraLv = getAuraLevel(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `🚀 ${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
+  hudOfferingsEl.textContent = `🎁 ${getIslandRockets().length} / 1000`;
   hudTierEl.textContent = tier.name;
 
   cardCodeEl.textContent = activeAccount.user;
@@ -635,7 +635,8 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Pool de 50 Mini Meowls con Cohete Accesorio + 35 Cuetes Infinitos Volando ----------
+// ---------- Pool de 50 Mini Meowls Visibles (alberga hasta 1.000 regalos!) + 35 Cuetes Infinitos ----------
+const MAX_STORED_GIFTS = 1000;
 const MAX_MINI_MEOWLS = 50;
 const MAX_FLYING_ROCKETS = 35;
 
@@ -649,9 +650,11 @@ const miniMeowlPool = [];
 const flyingRocketPool = [];
 let nextFlyingIdx = 0;
 
-// Pre-crear 20 materiales de moño/aura compartidos + conservar textura original en Meowl y Cohete!
+// Pre-crear 20 materiales de moño/aura/cuernos de dragón compartidos
 const bowGeoLoop = new THREE.TorusGeometry(0.14, 0.04, 6, 14);
 const bowGeoKnot = new THREE.SphereGeometry(0.08, 8, 8);
+const miniHornGeo = new THREE.ConeGeometry(0.06, 0.28, 6);
+const miniHornMat = new THREE.MeshStandardMaterial({ color: '#ffd700', emissive: '#ff9900', emissiveIntensity: 0.6, metalness: 0.9, roughness: 0.2 });
 const variationMats = MEOWL_VARIATIONS.map((v) => ({
   bow: new THREE.MeshStandardMaterial({
     color: v.rCol,
@@ -695,13 +698,28 @@ function buildMiniMeowlSlot(idx) {
   bowGroup.add(loopL, loopR, knot);
   wrap.add(bowGroup);
 
+  // Cuernos dorados de dragón (visibles solo en Meowls Dragones!)
+  const dragonHorns = new THREE.Group();
+  dragonHorns.position.set(0, 0.82, 0.06);
+  dragonHorns.visible = false;
+  const hL = new THREE.Mesh(miniHornGeo, miniHornMat);
+  hL.position.set(-0.22, 0.06, 0);
+  hL.rotation.z = 0.35;
+  const hR = new THREE.Mesh(miniHornGeo, miniHornMat);
+  hR.position.set(0.22, 0.06, 0);
+  hR.rotation.z = -0.35;
+  dragonHorns.add(hL, hR);
+  wrap.add(dragonHorns);
+
   offerings3DGroup.add(wrap);
   return {
     wrap,
     bowGroup,
+    dragonHorns,
     baseY: wrap.position.y,
     phase: idx * 0.53,
     varIdx: idx % 20,
+    vType: 'original',
     active: false,
     fireTimer: 0.4 + Math.random() * 1.6,
     meowlNode: null,
@@ -742,22 +760,35 @@ function hydrateMiniMeowlPool() {
 }
 
 function applyVariationMaterial(slot) {
+  const varDef = MEOWL_VARIATIONS[slot.varIdx % 20];
   const vInfo = variationMats[slot.varIdx % 20];
+  slot.vType = varDef.type;
+  slot.dragonHorns.visible = varDef.type === 'dragon';
   slot.bowGroup.children.forEach((c) => {
     c.material = vInfo.bow;
   });
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
       if (c.isMesh && c.material) {
-        // Conservar textura original (map) y aplicar tinte suave o dorado
-        c.material.color.set('#ffffff').lerp(vInfo.tint, slot.varIdx === 0 || slot.varIdx === 16 ? 0.65 : 0.35);
-        c.material.emissive.copy(vInfo.tint);
-        c.material.emissiveIntensity = vInfo.em * 0.22;
-        c.material.metalness = vInfo.metal * 0.55;
+        if (varDef.type === 'original') {
+          c.material.color.set('#ffffff');
+          c.material.emissive.set('#000000');
+          c.material.emissiveIntensity = 0.0;
+          c.material.metalness = 0.05;
+        } else if (varDef.type === 'shiny') {
+          c.material.color.set('#ffffff').lerp(vInfo.tint, 0.55);
+          c.material.emissive.copy(vInfo.tint);
+          c.material.emissiveIntensity = 0.52;
+          c.material.metalness = vInfo.metal * 0.65;
+        } else {
+          c.material.color.set('#ffffff').lerp(vInfo.tint, 0.42);
+          c.material.emissive.copy(vInfo.tint);
+          c.material.emissiveIntensity = 0.25;
+          c.material.metalness = vInfo.metal * 0.4;
+        }
       }
     });
   }
-  // El cohete conserva 100% su textura original para que se entienda que es un cohete!
 }
 
 function buildFlyingRocketPool() {
@@ -910,12 +941,14 @@ function triggerSurpriseExplosion(pos, variation) {
 
 function syncOrbitingOfferings() {
   const islandList = getIslandRockets();
+  // Soporta hasta 1.000 regalos en datos; muestra los últimos 50 en el pool 3D para 60 FPS!
+  const startOffset = Math.max(0, islandList.length - MAX_MINI_MEOWLS);
   const activeCount = Math.min(MAX_MINI_MEOWLS, islandList.length);
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
     if (i < activeCount) {
       slot.active = true;
-      slot.varIdx = islandList[i].varIdx % 20;
+      slot.varIdx = islandList[startOffset + i].varIdx % 20;
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
@@ -924,8 +957,8 @@ function syncOrbitingOfferings() {
     }
   }
 
-  // Si lográs conseguir 10 Meowls, aparece el Dragón de Año Nuevo volando por el cielo!
-  const dragonOn = activeCount >= 10;
+  // Si lográs conseguir 10+ regalos/Meowls, aparece el Dragón de Año Nuevo volando por el cielo!
+  const dragonOn = islandList.length >= 10;
   newYearDragonGroup.visible = dragonOn;
   if (dragonOn && !dragonNotified) {
     dragonNotified = true;
@@ -1857,20 +1890,25 @@ sendOfferingBtn.addEventListener('click', async () => {
   spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
   spawnShockRing(rData.hue);
 
-  // Siempre dejar el cohete + mensaje visible en la isla!
+  // Siempre dejar el mini Meowl + mensaje visible en la isla (hasta 1.000 regalos!)
   if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
-    activeAccount.offeringsTotal += 1;
-    activeAccount.islandRockets.push(rData);
+    if (activeAccount.islandRockets.length < MAX_STORED_GIFTS) {
+      activeAccount.offeringsTotal += 1;
+      activeAccount.islandRockets.push(rData);
+    }
     if (giftMsgInput) giftMsgInput.value = '';
     syncOrbitingOfferings();
     updateMeowlHUD();
-    showSkyToast(`🎁 ¡${rData.label} en tu isla! "${rData.msg}" — Dale a START`);
+    showSkyToast(`🎁 ¡${rData.label} en tu isla (${activeAccount.islandRockets.length}/1000)! "${rData.msg}"`);
     return;
   }
 
-  guestIslandRockets.push(rData);
+  if (guestIslandRockets.length < MAX_STORED_GIFTS) {
+    guestIslandRockets.push(rData);
+  }
   if (giftMsgInput) giftMsgInput.value = '';
   syncOrbitingOfferings();
+  updateMeowlHUD();
 
   try {
     await navigator.clipboard.writeText(`🚀 ¡Te dejé un ${rData.label} en tu isla de Meowl (${targetUser})!\n"${rData.msg}"\nAbrilo con tu clave 👉 ${giftLink}`);
@@ -2085,10 +2123,19 @@ function animate() {
     const slot = miniMeowlPool[i];
     if (!slot.active) continue;
 
-    slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
-    slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+    if (slot.vType === 'crazy') {
+      // Meowls locos: saltan más alto y giran descontrolados!
+      slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 11.0 + slot.phase)) * 0.95;
+      slot.wrap.rotation.y += dt * 9.5;
+      slot.wrap.rotation.z = Math.sin(elapsed * 13.0 + slot.phase) * 0.45;
+    } else {
+      slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
+      slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+      slot.wrap.rotation.z = 0;
+    }
 
-    slot.fireTimer -= dt * fireRateMult;
+    const extraGiftBoost = 1 + Math.floor(getIslandRockets().length / 50) * 0.25;
+    slot.fireTimer -= dt * fireRateMult * extraGiftBoost;
     if (slot.fireTimer <= 0) {
       slot.fireTimer = 1.4 + Math.random() * 1.8;
       launchInfiniteRocketFrom(slot);
