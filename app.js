@@ -23,6 +23,20 @@ const soundIcon = document.getElementById('sound-icon');
 const themeBtn = document.getElementById('theme-btn');
 const themeIcon = document.getElementById('theme-icon');
 const shareBtn = document.getElementById('share-btn');
+const customizeBtn = document.getElementById('customize-btn');
+const customizerBar = document.getElementById('customizer-bar');
+const customDrawBtn = document.getElementById('custom-draw-btn');
+const customPaintColor = document.getElementById('custom-paint-color');
+const customBrushSize = document.getElementById('custom-brush-size');
+const customBrushLabel = document.getElementById('custom-brush-label');
+const customClearBtn = document.getElementById('custom-clear-btn');
+const customDoneBtn = document.getElementById('custom-done-btn');
+const accGunBtn = document.getElementById('acc-gun-btn');
+const accGlassesBtn = document.getElementById('acc-glasses-btn');
+const accHaloBtn = document.getElementById('acc-halo-btn');
+const accDevilBtn = document.getElementById('acc-devil-btn');
+const accCrownBtn = document.getElementById('acc-crown-btn');
+const hudControlsEl = document.querySelector('.hud-controls');
 const copyCodeChip = document.getElementById('copy-code-chip');
 const hudCodeEl = document.getElementById('hud-code');
 const hudAuraEl = document.getElementById('hud-aura');
@@ -1298,6 +1312,59 @@ scene.add(meowlRig);
 const meowlSpinGroup = new THREE.Group();
 meowlRig.add(meowlSpinGroup);
 
+// ---------- Accesorios 3D del Meowl Principal (Gafas, Aureola, Diablo, Corona) ----------
+const mainAccGroup = new THREE.Group();
+meowlSpinGroup.add(mainAccGroup);
+
+// 1. Gafas de Sol
+const mainGlassesGroup = new THREE.Group();
+mainGlassesGroup.visible = false;
+const lensMat = new THREE.MeshStandardMaterial({ color: '#090912', roughness: 0.15, metalness: 0.85 });
+const frameMat = new THREE.MeshStandardMaterial({ color: '#ffd700', roughness: 0.25, metalness: 0.9 });
+const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.38, 0.12), lensMat);
+lensL.position.set(-0.46, 1.38, 1.08);
+const lensR = lensL.clone();
+lensR.position.x = 0.46;
+const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.1), frameMat);
+bridge.position.set(0, 1.44, 1.08);
+mainGlassesGroup.add(lensL, lensR, bridge);
+mainAccGroup.add(mainGlassesGroup);
+
+// 2. Aureola Dorada
+const mainHaloMesh = new THREE.Mesh(
+  new THREE.TorusGeometry(0.75, 0.09, 10, 32),
+  new THREE.MeshStandardMaterial({ color: '#ffe66d', emissive: '#ffaa00', emissiveIntensity: 0.9, metalness: 0.85, roughness: 0.2 })
+);
+mainHaloMesh.rotation.x = Math.PI / 2;
+mainHaloMesh.position.set(0, 2.85, 0);
+mainHaloMesh.visible = false;
+mainAccGroup.add(mainHaloMesh);
+
+// 3. Cuernos y Cola de Diablo
+const mainDevilGroup = new THREE.Group();
+mainDevilGroup.visible = false;
+const devilMat = new THREE.MeshStandardMaterial({ color: '#d90429', emissive: '#800018', emissiveIntensity: 0.5, roughness: 0.3 });
+const hornGeo = new THREE.ConeGeometry(0.18, 0.72, 10);
+const dHornL = new THREE.Mesh(hornGeo, devilMat);
+dHornL.position.set(-0.55, 2.48, 0.2);
+dHornL.rotation.set(0.15, 0, 0.38);
+const dHornR = dHornL.clone();
+dHornR.position.x = 0.55;
+dHornR.rotation.z = -0.38;
+const dTail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.95, 8), devilMat);
+dTail.position.set(0, -1.1, -1.35);
+dTail.rotation.x = -1.15;
+mainDevilGroup.add(dHornL, dHornR, dTail);
+mainAccGroup.add(mainDevilGroup);
+
+// 4. Corona Real
+const mainCrownGroup = new THREE.Group();
+mainCrownGroup.visible = false;
+const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.52, 0.42, 7), frameMat);
+crownBase.position.set(0, 2.55, 0.05);
+mainCrownGroup.add(crownBase);
+mainAccGroup.add(mainCrownGroup);
+
 // Walther P88 is attached as an ACCESSORY of Meowl so it spins, jumps & dances WITH Meowl!
 const gunRig = new THREE.Group();
 gunRig.position.set(1.75, 0.25, 0.85);
@@ -1371,6 +1438,11 @@ loader.load(
 
     meowlSpinGroup.add(model);
     rocketTemplates.meowl = model;
+    model.traverse((c) => {
+      if (c.isMesh && c.material) {
+        c.userData.origMat = c.material;
+      }
+    });
     hydrateMiniMeowlPool();
     syncOrbitingOfferings();
 
@@ -1796,6 +1868,159 @@ if (visitedCode) {
   visitorTitleEl.textContent = '¿Querés dejar un cohete de regalo?';
   visitorBar.style.display = 'flex';
 }
+
+// ---------- Personalizar y Dibujar Encima del Meowl Principal ----------
+let isCustomizingMain = false;
+let isMainDrawMode = true;
+let isDrawingMain = false;
+let hasMainCustomPaint = false;
+const mainRaycaster = new THREE.Raycaster();
+const mainPointer = new THREE.Vector2();
+
+const mainPaintCanvas = document.createElement('canvas');
+mainPaintCanvas.width = 512;
+mainPaintCanvas.height = 512;
+const mpCtx = mainPaintCanvas.getContext('2d');
+const mainPaintTex = new THREE.CanvasTexture(mainPaintCanvas);
+mainPaintTex.encoding = THREE.sRGBEncoding;
+let mainCustomMat = null;
+
+function resetMainPaintCanvas() {
+  hasMainCustomPaint = false;
+  mpCtx.fillStyle = '#ffffff';
+  mpCtx.fillRect(0, 0, 512, 512);
+  // Copiar la textura original de Meowl como base para dibujar encima de su pelaje real!
+  if (rocketTemplates.meowl) {
+    let drawnBase = false;
+    rocketTemplates.meowl.traverse((c) => {
+      if (!drawnBase && c.isMesh && c.userData.origMat && c.userData.origMat.map && c.userData.origMat.map.image) {
+        mpCtx.drawImage(c.userData.origMat.map.image, 0, 0, 512, 512);
+        drawnBase = true;
+      }
+    });
+  }
+  mainPaintTex.needsUpdate = true;
+  if (rocketTemplates.meowl) {
+    rocketTemplates.meowl.traverse((c) => {
+      if (c.isMesh && c.userData.origMat) c.material = c.userData.origMat;
+    });
+  }
+}
+
+function applyMainPaintMat() {
+  if (!rocketTemplates.meowl) return;
+  if (!mainCustomMat) {
+    mainCustomMat = new THREE.MeshStandardMaterial({
+      map: mainPaintTex,
+      color: '#ffffff',
+      roughness: 0.65,
+      metalness: 0.08,
+    });
+  }
+  rocketTemplates.meowl.traverse((c) => {
+    if (c.isMesh) c.material = mainCustomMat;
+  });
+}
+
+function setMainDrawMode(on) {
+  isMainDrawMode = on;
+  controls.enabled = !on;
+  customDrawBtn.classList.toggle('active', on);
+  customDrawBtn.textContent = on ? '🔄 Girar 360°' : '✏️ Dibujar';
+  canvas.style.cursor = on ? 'crosshair' : 'grab';
+}
+
+function openMainCustomizer() {
+  isFiring = false;
+  startBtn.classList.remove('active');
+  startLabel.textContent = 'START';
+  isCustomizingMain = true;
+  if (!hasMainCustomPaint) resetMainPaintCanvas();
+  if (hudControlsEl) hudControlsEl.style.display = 'none';
+  visitorBar.style.display = 'none';
+  customizerBar.style.display = 'flex';
+  setMainDrawMode(true);
+}
+
+function closeMainCustomizer() {
+  isCustomizingMain = false;
+  isDrawingMain = false;
+  controls.enabled = true;
+  canvas.style.cursor = 'grab';
+  customizerBar.style.display = 'none';
+  if (hudControlsEl) hudControlsEl.style.display = 'flex';
+  visitorBar.style.display = 'flex';
+}
+
+customizeBtn.addEventListener('click', () => {
+  if (isCustomizingMain) closeMainCustomizer();
+  else openMainCustomizer();
+});
+customDoneBtn.addEventListener('click', closeMainCustomizer);
+customDrawBtn.addEventListener('click', () => setMainDrawMode(!isMainDrawMode));
+customClearBtn.addEventListener('click', resetMainPaintCanvas);
+customBrushSize.addEventListener('input', () => {
+  customBrushLabel.textContent = `${customBrushSize.value}px`;
+});
+
+// Toggles de Accesorios (Quitar Arma, Gafas, Aureola, Diablo, Corona)
+accGunBtn.addEventListener('click', () => {
+  gunRig.visible = !gunRig.visible;
+  accGunBtn.classList.toggle('active', gunRig.visible);
+});
+accGlassesBtn.addEventListener('click', () => {
+  mainGlassesGroup.visible = !mainGlassesGroup.visible;
+  accGlassesBtn.classList.toggle('active', mainGlassesGroup.visible);
+});
+accHaloBtn.addEventListener('click', () => {
+  mainHaloMesh.visible = !mainHaloMesh.visible;
+  accHaloBtn.classList.toggle('active', mainHaloMesh.visible);
+});
+accDevilBtn.addEventListener('click', () => {
+  mainDevilGroup.visible = !mainDevilGroup.visible;
+  accDevilBtn.classList.toggle('active', mainDevilGroup.visible);
+});
+accCrownBtn.addEventListener('click', () => {
+  mainCrownGroup.visible = !mainCrownGroup.visible;
+  accCrownBtn.classList.toggle('active', mainCrownGroup.visible);
+});
+
+function paintMainMeowlAt(clientX, clientY) {
+  if (!isCustomizingMain || !isMainDrawMode || !rocketTemplates.meowl) return;
+  const rect = canvas.getBoundingClientRect();
+  mainPointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  mainPointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  mainRaycaster.setFromCamera(mainPointer, camera);
+
+  const hits = mainRaycaster.intersectObject(rocketTemplates.meowl, true);
+  if (hits.length > 0 && hits[0].uv) {
+    if (!hasMainCustomPaint) {
+      hasMainCustomPaint = true;
+      applyMainPaintMat();
+    }
+    const px = hits[0].uv.x * 512;
+    const py = (1 - hits[0].uv.y) * 512;
+    const rad = Number(customBrushSize.value) || 14;
+    mpCtx.fillStyle = customPaintColor.value;
+    mpCtx.beginPath();
+    mpCtx.arc(px, py, rad, 0, Math.PI * 2);
+    mpCtx.fill();
+    mainPaintTex.needsUpdate = true;
+  }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (!isCustomizingMain || !isMainDrawMode) return;
+  isDrawingMain = true;
+  paintMainMeowlAt(e.clientX, e.clientY);
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isDrawingMain) return;
+  paintMainMeowlAt(e.clientX, e.clientY);
+});
+window.addEventListener('pointerup', () => {
+  isDrawingMain = false;
+});
 
 toggleGiftPanelBtn.addEventListener('click', () => {
   const minimized = visitorBar.classList.toggle('minimized');
