@@ -60,28 +60,28 @@ const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-
 let pendingUrlGift = urlParams.get('ofrenda');
 let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
 
-// 20 Variaciones distintas de Meowls + Cuetes con efectos sorprendentes!
+// 20 Variaciones distintas de Meowls + Cuetes con colores CONTRASTANTES!
 const MEOWL_VARIATIONS = [
-  { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ffae00', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
-  { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#00e5ff', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
-  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#ff99cc', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
-  { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#00bbf9', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
-  { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#c77dff', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
-  { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#ffbe0b', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
-  { id: 6, name: '💚 Meowl Esmeralda', mCol: '#00f5a0', rCol: '#38b000', metal: 0.6, em: 0.75, hue: 0.38, pattern: 'doubleRing', aura: 600 },
-  { id: 7, name: '🌈 Meowl Arcoíris 67', mCol: '#ff5ec4', rCol: '#ffe600', metal: 0.35, em: 0.95, hue: 0.83, pattern: 'supernova', aura: 1000 },
-  { id: 8, name: '👻 Meowl Fantasma', mCol: '#e0fbfc', rCol: '#98c1d9', metal: 0.2, em: 1.0, hue: 0.55, pattern: 'fountain', aura: 520 },
-  { id: 9, name: '❤️ Meowl Rubí', mCol: '#ff004c', rCol: '#ff4d6d', metal: 0.75, em: 0.8, hue: 0.97, pattern: 'fan', aura: 680 },
-  { id: 10, name: '🔮 Meowl Amatista', mCol: '#9b5de5', rCol: '#f15bb5', metal: 0.65, em: 0.8, hue: 0.79, pattern: 'spiral', aura: 640 },
-  { id: 11, name: '❄️ Meowl Hielo Ártico', mCol: '#90e0ef', rCol: '#caf0f8', metal: 0.5, em: 0.85, hue: 0.54, pattern: 'doubleRing', aura: 560 },
-  { id: 12, name: '🌋 Meowl Lava', mCol: '#d00000', rCol: '#ffba08', metal: 0.35, em: 0.95, hue: 0.04, pattern: 'supernova', aura: 670 },
-  { id: 13, name: '🍭 Meowl Pastel Dream', mCol: '#ffafcc', rCol: '#bde0fe', metal: 0.15, em: 0.75, hue: 0.89, pattern: 'fountain', aura: 490 },
-  { id: 14, name: '🔋 Meowl Turbo Verde', mCol: '#80ffdb', rCol: '#56cfe1', metal: 0.4, em: 0.9, hue: 0.44, pattern: 'fan', aura: 540 },
-  { id: 15, name: '🌠 Meowl Estelar', mCol: '#3a0ca3', rCol: '#4cc9f0', metal: 0.6, em: 0.85, hue: 0.65, pattern: 'spiral', aura: 690 },
-  { id: 16, name: '🪩 Meowl Platino', mCol: '#e5e5e5', rCol: '#ffffff', metal: 0.95, em: 0.75, hue: 0.15, pattern: 'goldRain', aura: 880 },
-  { id: 17, name: '🌅 Meowl Sunset', mCol: '#f72585', rCol: '#ff9e00', metal: 0.35, em: 0.85, hue: 0.93, pattern: 'fountain', aura: 590 },
-  { id: 18, name: '🌿 Meowl Menta', mCol: '#72efdd', rCol: '#80ffdb', metal: 0.25, em: 0.8, hue: 0.46, pattern: 'doubleRing', aura: 510 },
-  { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#ff006e', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
+  { id: 0, name: '🥇 Meowl Oro', mCol: '#ffd700', rCol: '#ff004c', metal: 0.92, em: 0.65, hue: 0.13, pattern: 'goldRain', aura: 900 },
+  { id: 1, name: '💎 Meowl Diamante', mCol: '#b8f3ff', rCol: '#ff2a85', metal: 0.85, em: 0.9, hue: 0.52, pattern: 'doubleRing', aura: 850 },
+  { id: 2, name: '🌸 Meowl Neón Rosa', mCol: '#ff4da6', rCol: '#00f5d4', metal: 0.3, em: 0.85, hue: 0.91, pattern: 'spiral', aura: 500 },
+  { id: 3, name: '⚡ Meowl Cyber Cyan', mCol: '#00f5d4', rCol: '#ff6d00', metal: 0.4, em: 0.9, hue: 0.48, pattern: 'supernova', aura: 550 },
+  { id: 4, name: '🌌 Meowl Galaxia', mCol: '#7b2cbf', rCol: '#ffe600', metal: 0.5, em: 0.8, hue: 0.76, pattern: 'spiral', aura: 620 },
+  { id: 5, name: '☀️ Meowl Fuego Solar', mCol: '#ff6d00', rCol: '#00d2ff', metal: 0.4, em: 0.95, hue: 0.08, pattern: 'fan', aura: 580 },
+  { id: 6, name: '💚 Meowl Esmeralda', mCol: '#00f5a0', rCol: '#9b5de5', metal: 0.6, em: 0.75, hue: 0.38, pattern: 'doubleRing', aura: 600 },
+  { id: 7, name: '🌈 Meowl Arcoíris 67', mCol: '#ff5ec4', rCol: '#00f5a0', metal: 0.35, em: 0.95, hue: 0.83, pattern: 'supernova', aura: 1000 },
+  { id: 8, name: '👻 Meowl Fantasma', mCol: '#e0fbfc', rCol: '#ff006e', metal: 0.2, em: 1.0, hue: 0.55, pattern: 'fountain', aura: 520 },
+  { id: 9, name: '❤️ Meowl Rubí', mCol: '#ff004c', rCol: '#00f5d4', metal: 0.75, em: 0.8, hue: 0.97, pattern: 'fan', aura: 680 },
+  { id: 10, name: '🔮 Meowl Amatista', mCol: '#9b5de5', rCol: '#00f5a0', metal: 0.65, em: 0.8, hue: 0.79, pattern: 'spiral', aura: 640 },
+  { id: 11, name: '❄️ Meowl Hielo Ártico', mCol: '#90e0ef', rCol: '#ff4d6d', metal: 0.5, em: 0.85, hue: 0.54, pattern: 'doubleRing', aura: 560 },
+  { id: 12, name: '🌋 Meowl Lava', mCol: '#d00000', rCol: '#00e5ff', metal: 0.35, em: 0.95, hue: 0.04, pattern: 'supernova', aura: 670 },
+  { id: 13, name: '🍭 Meowl Pastel Dream', mCol: '#ffafcc', rCol: '#3a86ff', metal: 0.15, em: 0.75, hue: 0.89, pattern: 'fountain', aura: 490 },
+  { id: 14, name: '🔋 Meowl Turbo Verde', mCol: '#80ffdb', rCol: '#f72585', metal: 0.4, em: 0.9, hue: 0.44, pattern: 'fan', aura: 540 },
+  { id: 15, name: '🌠 Meowl Estelar', mCol: '#3a0ca3', rCol: '#ffbe0b', metal: 0.6, em: 0.85, hue: 0.65, pattern: 'spiral', aura: 690 },
+  { id: 16, name: '🪩 Meowl Platino', mCol: '#e5e5e5', rCol: '#7b2cbf', metal: 0.95, em: 0.75, hue: 0.15, pattern: 'goldRain', aura: 880 },
+  { id: 17, name: '🌅 Meowl Sunset', mCol: '#f72585', rCol: '#00f5d4', metal: 0.35, em: 0.85, hue: 0.93, pattern: 'fountain', aura: 590 },
+  { id: 18, name: '🌿 Meowl Menta', mCol: '#72efdd', rCol: '#ff004c', metal: 0.25, em: 0.8, hue: 0.46, pattern: 'doubleRing', aura: 510 },
+  { id: 19, name: '🎆 Meowl 2027 Real', mCol: '#ffbe0b', rCol: '#3a86ff', metal: 0.88, em: 0.95, hue: 0.12, pattern: 'supernova', aura: 1200 },
 ];
 
 function createRandomRocketData(customMsg = '', forcedSeed = null) {
@@ -658,6 +658,7 @@ const flyingRocketPool = [];
 let nextFlyingIdx = 0;
 
 // Pre-crear 20 pares de materiales compartidos para rendir a 60 FPS incluso con 50 Meowls
+const miniAuraGeo = new THREE.TorusGeometry(0.62, 0.055, 8, 28);
 const variationMats = MEOWL_VARIATIONS.map((v) => ({
   meowl: new THREE.MeshStandardMaterial({
     color: v.mCol,
@@ -669,9 +670,16 @@ const variationMats = MEOWL_VARIATIONS.map((v) => ({
   rocket: new THREE.MeshStandardMaterial({
     color: v.rCol,
     emissive: v.rCol,
-    emissiveIntensity: v.em * 0.65,
+    emissiveIntensity: 0.75,
     metalness: 0.45,
-    roughness: 0.3,
+    roughness: 0.25,
+  }),
+  auraRing: new THREE.MeshBasicMaterial({
+    color: v.rCol,
+    transparent: true,
+    opacity: 0.82,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   }),
 }));
 
@@ -686,9 +694,18 @@ function buildMiniMeowlSlot(idx) {
   const rad = 3.1 + ring * 1.45;
   wrap.position.set(Math.cos(ang) * rad, -0.3 + (ring % 2) * 0.55, Math.sin(ang) * rad);
 
+  // Aura de colores aleatoria (alrededor de su cuerpo)
+  const auraRing = new THREE.Mesh(miniAuraGeo, variationMats[idx % 20].auraRing);
+  auraRing.rotation.x = Math.PI / 2;
+  auraRing.position.set(0, 0.0, 0);
+  auraRing.visible = false;
+  wrap.add(auraRing);
+
   offerings3DGroup.add(wrap);
   return {
     wrap,
+    auraRing,
+    hasColorAura: false,
     baseY: wrap.position.y,
     phase: idx * 0.53,
     varIdx: idx % 20,
@@ -714,9 +731,10 @@ function hydrateMiniMeowlPool() {
     }
     if (rocketTemplates.red && !slot.rocketNode) {
       const r = rocketTemplates.red.clone();
-      r.scale.multiplyScalar(0.58);
-      r.position.set(0.38, 0.25, -0.2);
-      r.rotation.z = -0.28;
+      // A la mitad de su cuerpo (costado/cintura del mini Meowl), nunca arriba!
+      r.scale.multiplyScalar(0.62);
+      r.position.set(0.36, -0.08, 0.14);
+      r.rotation.set(0.08, 0, -0.24);
       slot.wrap.add(r);
       slot.rocketNode = r;
     }
@@ -726,6 +744,8 @@ function hydrateMiniMeowlPool() {
 
 function applyVariationMaterial(slot) {
   const mats = variationMats[slot.varIdx % 20];
+  slot.auraRing.material = mats.auraRing;
+  slot.auraRing.visible = slot.hasColorAura;
   if (slot.meowlNode) {
     slot.meowlNode.traverse((c) => {
       if (c.isMesh) c.material = mats.meowl;
@@ -861,6 +881,7 @@ function syncOrbitingOfferings() {
     if (i < activeCount) {
       slot.active = true;
       slot.varIdx = islandList[i].varIdx % 20;
+      slot.hasColorAura = (islandList[i].seed % 2 === 0) || (i % 3 === 0);
       slot.wrap.visible = true;
       applyVariationMaterial(slot);
     } else {
@@ -2017,6 +2038,12 @@ function animate() {
 
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
+    if (slot.hasColorAura) {
+      slot.auraRing.rotation.z = elapsed * 3.2 + slot.phase;
+      slot.auraRing.rotation.y = Math.sin(elapsed * 2.5 + slot.phase) * 0.45;
+      const pulseSc = 1.0 + Math.sin(elapsed * 5.0 + slot.phase) * 0.14;
+      slot.auraRing.scale.setScalar(pulseSc);
+    }
 
     slot.fireTimer -= dt * fireRateMult;
     if (slot.fireTimer <= 0) {
