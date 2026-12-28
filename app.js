@@ -969,6 +969,7 @@ function triggerSurpriseExplosion(pos, variation) {
 
 function syncOrbitingOfferings() {
   const islandList = getIslandRockets();
+  const startOffset = Math.max(0, islandList.length - MAX_MINI_MEOWLS);
   const activeCount = Math.min(MAX_MINI_MEOWLS, islandList.length);
   for (let i = 0; i < MAX_MINI_MEOWLS; i++) {
     const slot = miniMeowlPool[i];
