@@ -841,16 +841,32 @@ body {
   background: rgba(0, 0, 0, 0.28);
 }
 
-/* Previsualización 360° de Regalo */
-.preview-360-btn {
-  padding: 10px 11px;
-  border-radius: 12px;
-  border: 1px solid rgba(0, 245, 212, 0.55);
-  background: rgba(0, 245, 212, 0.16);
+.draw-toggle-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(0, 245, 212, 0.45);
+  background: rgba(0, 245, 212, 0.14);
   color: #b5fff4;
   font-family: inherit;
-  font-weight: 800;
-  font-size: 0.78rem;
+  font-weight: 700;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.draw-toggle-btn.active {
+  background: linear-gradient(90deg, #00f5d4, #ff5ec4);
+  color: #0f0722;
+  border-color: transparent;
+}
+
+.draw-clear-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
   cursor: pointer;
 }
 
