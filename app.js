@@ -231,7 +231,7 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -959,17 +959,22 @@ const MEOWL_GIF_FILES = [
 ];
 
 const MAX_SPACE_PNG_MEOWLS = 80;
-let activeFlyingGifCount = 0;
+const MAX_SPACE_GIF_MEOWLS = 30;
+let activeSpacePngCount = 0;
+let activeSpaceGifCount = 0;
 const spaceGifGroup = new THREE.Group();
 scene.add(spaceGifGroup);
 const spaceGifSprites = [];
+const spaceGifTexLoader = new THREE.TextureLoader();
 let meowlPngAspect = 0.72;
-const meowlPngTex = new THREE.TextureLoader().load('./meowl-sprite.png', (loadedTex) => {
+const meowlPngTex = spaceGifTexLoader.load('./meowl-sprite.png', (loadedTex) => {
   if ('colorSpace' in loadedTex) loadedTex.colorSpace = THREE.SRGBColorSpace;
   if (loadedTex.image?.width && loadedTex.image?.height) {
     meowlPngAspect = loadedTex.image.width / loadedTex.image.height;
     for (let i = 0; i < spaceGifSprites.length; i++) {
-      spaceGifSprites[i].sprite.scale.set(2.8 * meowlPngAspect, 2.8, 1);
+      if (spaceGifSprites[i].isPng) {
+        spaceGifSprites[i].sprite.scale.set(1.12 * meowlPngAspect, 1.12, 1);
+      }
     }
   }
 });
@@ -980,37 +985,73 @@ const meowlPngMat = new THREE.SpriteMaterial({
 });
 
 function syncFlyingMeowlGifs(totalGifts) {
-  const overflow = Math.max(0, totalGifts - MAX_MINI_MEOWLS);
-  const desired = Math.min(MAX_SPACE_PNG_MEOWLS, overflow);
-  if (desired <= activeFlyingGifCount) return;
-
-  for (let i = activeFlyingGifCount; i < desired; i++) {
-    const sprite = new THREE.Sprite(meowlPngMat);
-    const ring = Math.floor(i / 16);
-    const angle = ((i % 16) / 16) * Math.PI * 2 + ring * 0.41;
-    const radius = 9.5 + ring * 2.8;
-    const baseY = -2.8 + ((i * 1.9) % 12);
-    sprite.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
-    sprite.scale.set(2.8 * meowlPngAspect, 2.8, 1);
-    spaceGifGroup.add(sprite);
-    spaceGifSprites.push({
-      sprite,
-      angle,
-      radius,
-      baseY,
-      speed: 0.24 + (i % 4) * 0.1,
-      bobAmp: 0.7 + (i % 3) * 0.35,
-      phase: i * 0.9,
-    });
+  const overflowPng = Math.max(0, totalGifts - MAX_MINI_MEOWLS);
+  const desiredPng = Math.min(MAX_SPACE_PNG_MEOWLS, overflowPng);
+  if (desiredPng > activeSpacePngCount) {
+    for (let i = activeSpacePngCount; i < desiredPng; i++) {
+      const sprite = new THREE.Sprite(meowlPngMat);
+      const ring = Math.floor(i / 16);
+      const angle = ((i % 16) / 16) * Math.PI * 2 + ring * 0.41;
+      const radius = 9.5 + ring * 2.8;
+      const baseY = -2.8 + ((i * 1.9) % 12);
+      sprite.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
+      sprite.scale.set(1.12 * meowlPngAspect, 1.12, 1);
+      spaceGifGroup.add(sprite);
+      spaceGifSprites.push({
+        isPng: true,
+        sprite,
+        angle,
+        radius,
+        baseY,
+        speed: 0.24 + (i % 4) * 0.1,
+        bobAmp: 0.7 + (i % 3) * 0.35,
+        phase: i * 0.9,
+      });
+    }
+    activeSpacePngCount = desiredPng;
   }
-  activeFlyingGifCount = desired;
+
+  const overflowGif = Math.max(0, totalGifts - MAX_MINI_MEOWLS - MAX_SPACE_PNG_MEOWLS);
+  const desiredGif = Math.min(MAX_SPACE_GIF_MEOWLS, overflowGif);
+  if (desiredGif > activeSpaceGifCount) {
+    for (let i = activeSpaceGifCount; i < desiredGif; i++) {
+      const fileUrl = `./meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
+      const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false });
+      const sprite = new THREE.Sprite(mat);
+      const tex = spaceGifTexLoader.load(fileUrl, (loadedTex) => {
+        if ('colorSpace' in loadedTex) loadedTex.colorSpace = THREE.SRGBColorSpace;
+        mat.map = loadedTex;
+        mat.needsUpdate = true;
+        const aspect = (loadedTex.image?.width || 1) / (loadedTex.image?.height || 1);
+        sprite.scale.set(1.6 * aspect, 1.6, 1);
+      });
+      mat.map = tex;
+      const angle = (i / MAX_SPACE_GIF_MEOWLS) * Math.PI * 2 + i * 0.37;
+      const radius = 12.5 + (i % 4) * 2.6;
+      const baseY = -2.2 + ((i * 2.1) % 11);
+      sprite.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
+      sprite.scale.set(1.6, 1.6, 1);
+      spaceGifGroup.add(sprite);
+      spaceGifSprites.push({
+        isPng: false,
+        sprite,
+        angle,
+        radius,
+        baseY,
+        speed: 0.2 + (i % 4) * 0.09,
+        bobAmp: 0.65 + (i % 3) * 0.3,
+        phase: i * 1.1,
+      });
+    }
+    activeSpaceGifCount = desiredGif;
+  }
 }
 
 function itemIndexSafe(list, i) {
   return (list[i]?.varIdx ?? i) % 20;
 }
 
-// ---------- Capa de hasta 2.000 Corazones en el cielo cuando hay demasiados regalos (1 sola llamada GPU) ----------
+// ---------- Capa de hasta 2.000 Corazones y Estrellas en el cielo (Celeste, Rosa, Blanco, Negro, Rojo) ----------
 function createHeartSpriteTexture() {
   const c = document.createElement('canvas');
   c.width = 64;
@@ -1030,7 +1071,31 @@ function createHeartSpriteTexture() {
   return tex;
 }
 
-const MAX_SKY_MEOWLS = 2000;
+function createStarSpriteTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  const cx = 32, cy = 32, outer = 26, inner = 11;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(c);
+  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const HEART_STAR_PALETTE = ['#6ecbff', '#ff70b8', '#ffffff', '#12121a', '#ff2442'];
+const MAX_SKY_MEOWLS = 1000;
 const skyMeowlPos = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyMeowlCol = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyMeowlGeo = new THREE.BufferGeometry();
@@ -1041,7 +1106,7 @@ skyMeowlGeo.setDrawRange(0, 0);
 const skyMeowlPoints = new THREE.Points(
   skyMeowlGeo,
   new THREE.PointsMaterial({
-    size: 1.85,
+    size: 1.75,
     map: createHeartSpriteTexture(),
     vertexColors: true,
     transparent: true,
@@ -1052,28 +1117,72 @@ const skyMeowlPoints = new THREE.Points(
 skyMeowlPoints.frustumCulled = false;
 scene.add(skyMeowlPoints);
 
+const skyStarPos = new Float32Array(MAX_SKY_MEOWLS * 3);
+const skyStarCol = new Float32Array(MAX_SKY_MEOWLS * 3);
+const skyStarGeo = new THREE.BufferGeometry();
+skyStarGeo.setAttribute('position', new THREE.BufferAttribute(skyStarPos, 3));
+skyStarGeo.setAttribute('color', new THREE.BufferAttribute(skyStarCol, 3));
+skyStarGeo.setDrawRange(0, 0);
+
+const skyStarPoints = new THREE.Points(
+  skyStarGeo,
+  new THREE.PointsMaterial({
+    size: 1.75,
+    map: createStarSpriteTexture(),
+    vertexColors: true,
+    transparent: true,
+    alphaTest: 0.25,
+    sizeAttenuation: true,
+  })
+);
+skyStarPoints.frustumCulled = false;
+scene.add(skyStarPoints);
+
 function syncSkyMeowlPoints(islandList) {
-  const threshold = MAX_MINI_MEOWLS + MAX_SPACE_PNG_MEOWLS;
-  const extraCount = Math.max(0, Math.min(MAX_SKY_MEOWLS, islandList.length - threshold));
+  const threshold = MAX_MINI_MEOWLS + MAX_SPACE_PNG_MEOWLS + MAX_SPACE_GIF_MEOWLS;
+  const totalExtra = Math.max(0, Math.min(MAX_SKY_MEOWLS * 2, islandList.length - threshold));
   const cTmp = new THREE.Color();
-  for (let i = 0; i < extraCount; i++) {
+  let heartCount = 0;
+  let starCount = 0;
+  for (let i = 0; i < totalExtra; i++) {
     const item = islandList[threshold + i];
-    const v = MEOWL_VARIATIONS[(item.varIdx || i) % 20];
+    const seed = item?.seed ?? i;
+    const colHex = HEART_STAR_PALETTE[Math.abs(seed + i) % HEART_STAR_PALETTE.length];
+    cTmp.set(colHex);
     const ring = Math.floor(i / 24);
     const ang = ((i % 24) / 24) * Math.PI * 2 + ring * 0.28;
-    const rad = 12.5 + ring * 2.1;
-    skyMeowlPos[i * 3] = Math.cos(ang) * rad;
-    skyMeowlPos[i * 3 + 1] = -1.5 + ((i % 7) - 3) * 1.45 + ring * 0.35;
-    skyMeowlPos[i * 3 + 2] = Math.sin(ang) * rad - 2.0;
-    cTmp.set(v.mCol);
-    skyMeowlCol[i * 3] = cTmp.r;
-    skyMeowlCol[i * 3 + 1] = cTmp.g;
-    skyMeowlCol[i * 3 + 2] = cTmp.b;
+    const rad = 13.5 + ring * 2.1;
+    const px = Math.cos(ang) * rad;
+    const py = -1.5 + ((i % 7) - 3) * 1.45 + ring * 0.35;
+    const pz = Math.sin(ang) * rad - 2.0;
+
+    if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
+      skyMeowlPos[heartCount * 3] = px;
+      skyMeowlPos[heartCount * 3 + 1] = py;
+      skyMeowlPos[heartCount * 3 + 2] = pz;
+      skyMeowlCol[heartCount * 3] = cTmp.r;
+      skyMeowlCol[heartCount * 3 + 1] = cTmp.g;
+      skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
+      heartCount++;
+    } else if (starCount < MAX_SKY_MEOWLS) {
+      skyStarPos[starCount * 3] = px;
+      skyStarPos[starCount * 3 + 1] = py;
+      skyStarPos[starCount * 3 + 2] = pz;
+      skyStarCol[starCount * 3] = cTmp.r;
+      skyStarCol[starCount * 3 + 1] = cTmp.g;
+      skyStarCol[starCount * 3 + 2] = cTmp.b;
+      starCount++;
+    }
   }
-  skyMeowlGeo.setDrawRange(0, extraCount);
-  if (extraCount > 0) {
+  skyMeowlGeo.setDrawRange(0, heartCount);
+  skyStarGeo.setDrawRange(0, starCount);
+  if (heartCount > 0) {
     skyMeowlGeo.attributes.position.needsUpdate = true;
     skyMeowlGeo.attributes.color.needsUpdate = true;
+  }
+  if (starCount > 0) {
+    skyStarGeo.attributes.position.needsUpdate = true;
+    skyStarGeo.attributes.color.needsUpdate = true;
   }
 }
 
@@ -2066,7 +2175,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  const pr = Math.min(window.devicePixelRatio, 1.5);
+  const pr = Math.min(window.devicePixelRatio || 1, 1.15);
   renderer.setPixelRatio(pr);
   particleMat.uniforms.uPixelRatio.value = pr;
   glowMat.uniforms.uPixelRatio.value = pr;
@@ -2269,8 +2378,8 @@ function animate() {
     slot.wrap.position.y = slot.baseY + Math.abs(Math.sin(elapsed * 5.2 + slot.phase)) * 0.42;
     slot.wrap.rotation.y = elapsed * 1.8 + slot.phase;
 
-    // Aura de colores emanando suavemente de los Meowls aleatorios (más intensa en modo loco)
-    if (slot.hasColorAura) {
+    // Aura de colores emanando SOLO de los primeros 10 Meowls para optimizar GPU
+    if (i < 10 && slot.hasColorAura) {
       slot.auraTick -= dt * (inCrazyMode ? 3.2 : 1.0);
       if (slot.auraTick <= 0) {
         slot.auraTick = 0.28 + Math.random() * 0.25;
