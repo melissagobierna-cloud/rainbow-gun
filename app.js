@@ -1125,8 +1125,8 @@ function createStarSpriteTexture() {
   return tex;
 }
 
-const HEART_PALETTE = ['#ff70b8', '#ff007f', '#ff4da6', '#ff2442', '#ff99cc'];
-const STAR_PALETTE = ['#0d0d14', '#ffffff', '#67e8f9'];
+const HEART_PALETTE = ['#FF78F4'];
+const STAR_PALETTE = ['#0d0d14'];
 const MAX_SKY_MEOWLS = 1000;
 const skyMeowlPos = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyMeowlCol = new Float32Array(MAX_SKY_MEOWLS * 3);
@@ -2226,12 +2226,12 @@ function drawFramedPhotoWithImg() {
     }
   }
 
-  // Título principal (40% más grande, sin paréntesis, con brillos) + info abajo (sin MEOWL AURA)
+  // Título principal (sin "de fin de año", sin paréntesis, con brillos) + info abajo + mensaje 2027 debajo del recuadro
   const auraLv = getAuraLevel(activeAccount.aura);
   const pillW = Math.min(920, innerW - 36);
-  const pillH = 88;
+  const pillH = 84;
   const pillX = (outW - pillW) / 2;
-  const pillY = innerY + innerH - pillH - 22;
+  const pillY = innerY + innerH - pillH - 44;
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#E04FD5';
   ctx.lineWidth = 3;
@@ -2248,37 +2248,41 @@ function drawFramedPhotoWithImg() {
   ctx.fillStyle = '#E04FD5';
   ctx.font = '800 31px Outfit, sans-serif';
   ctx.fillText(
-    `✦ ¡MIS MEOWL REGALOS DE FIN DE AÑO ${activeAccount.user}! ✦`,
+    `✦ ¡MIS MEOWL REGALOS ${activeAccount.user}! ✦`,
     outW / 2,
-    pillY + 31
+    pillY + 30
   );
   ctx.restore();
 
   ctx.fillStyle = '#3d0a38';
   ctx.font = '700 19px Outfit, sans-serif';
   ctx.fillText(
-    `Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos · 2027`,
+    `Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
     outW / 2,
-    pillY + 64
+    pillY + 61
   );
 
-  // Badge visible "MEOWL AURA" junto al PNG de Meowl + regalo rosa en la esquina superior izquierda interior
-  const bx = innerX + 24;
-  const by = innerY + 22;
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#E04FD5';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, 250, 66, 14);
-  ctx.fill();
-  ctx.stroke();
+  // Mensaje lindo felicitando por el 2027 debajo de la nube/recuadro
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = '#3d0a38';
+  ctx.font = '800 20px Outfit, sans-serif';
+  ctx.fillText(
+    '¡Feliz 2027! Que se cumplan todos tus sueños ✨',
+    outW / 2,
+    pillY + pillH + 22
+  );
+  ctx.restore();
 
+  // "MEOWL AURA" 30% más grande (30px), SIN caja/nube, solo texto junto al PNG de Meowl + regalo rosa
+  const bx = innerX + 22;
+  const by = innerY + 18;
   if (meowlPhotoBadgeImg.complete && meowlPhotoBadgeImg.naturalWidth > 0) {
-    ctx.drawImage(meowlPhotoBadgeImg, bx + 10, by + 6, 40, 54);
+    ctx.drawImage(meowlPhotoBadgeImg, bx, by, 44, 60);
   }
-  // Mini regalo rosa dibujado junto a Meowl
-  const gx = bx + 54;
-  const gy = by + 32;
+  const gx = bx + 48;
+  const gy = by + 28;
   ctx.fillStyle = '#ffb8f4';
   ctx.fillRect(gx, gy + 6, 22, 18);
   ctx.fillStyle = '#ff9ef0';
@@ -2287,11 +2291,15 @@ function drawFramedPhotoWithImg() {
   ctx.fillRect(gx + 9, gy + 2, 4, 22);
   ctx.fillRect(gx, gy + 13, 22, 3);
 
+  ctx.save();
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
+  ctx.shadowBlur = 10;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 23px Outfit, sans-serif';
-  ctx.fillText('MEOWL AURA', bx + 86, by + 34);
+  ctx.font = '800 30px Outfit, sans-serif';
+  ctx.fillText('MEOWL AURA', bx + 80, by + 34);
+  ctx.restore();
 
   const link = document.createElement('a');
   link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
