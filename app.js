@@ -758,39 +758,18 @@ const customPaintMatCache = new Map();
 function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle, drawnDataUrl = null) {
   const key = drawnDataUrl ? `draw_${drawnDataUrl.slice(-32)}_${sparkleMode}` : `${paintColor || 'none'}|${sparkleMode}|${graffitiStyle}`;
   if (customPaintMatCache.has(key)) return customPaintMatCache.get(key);
+  if (customPaintMatCache.size >= 25) {
+    const oldestKey = customPaintMatCache.keys().next().value;
+    customPaintMatCache.delete(oldestKey);
+  }
 
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = 128;
+  c.height = 128;
   const ctx = c.getContext('2d');
 
   ctx.fillStyle = paintColor || '#ffffff';
-  ctx.fillRect(0, 0, 256, 256);
-
-  if (graffitiStyle && graffitiStyle !== 'none') {
-    for (let s = 0; s < 14; s++) {
-      ctx.fillStyle = `hsla(${(s * 55) % 360}, 95%, 62%, 0.55)`;
-      ctx.beginPath();
-      ctx.arc((s * 73) % 256, (s * 137) % 256, 6 + (s % 4) * 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const symbolMap = { '67': '67', hearts: '💖', bolts: '⚡', stars: '⭐', '2027': '2027' };
-    const sym = symbolMap[graffitiStyle] || '67';
-    ctx.font = '900 44px Outfit, sans-serif';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = '#0b0820';
-    ctx.fillStyle = '#ffe600';
-    for (const [gx, gy, rot] of [[72, 82, -0.25], [182, 165, 0.22], [128, 128, -0.1]]) {
-      ctx.save();
-      ctx.translate(gx, gy);
-      ctx.rotate(rot);
-      ctx.strokeText(sym, 0, 0);
-      ctx.fillText(sym, 0, 0);
-      ctx.restore();
-    }
-  }
+  ctx.fillRect(0, 0, 128, 128);
 
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding;
@@ -798,22 +777,22 @@ function getPaintedMeowlMaterial(paintColor, sparkleMode, graffitiStyle, drawnDa
   if (drawnDataUrl) {
     const img = new Image();
     img.onload = () => {
-      ctx.drawImage(img, 0, 0, 256, 256);
+      ctx.drawImage(img, 0, 0, 128, 128);
       tex.needsUpdate = true;
     };
     img.src = drawnDataUrl;
   }
 
-  const emColor = paintColor || '#ff5ec4';
-  const emInt = sparkleMode === 'ultra' ? 0.95 : sparkleMode === 'glitter' ? 0.55 : 0.15;
+  const emColor = paintColor || '#ffffff';
+  const emInt = sparkleMode === 'ultra' ? 0.65 : sparkleMode === 'glitter' ? 0.35 : 0.05;
 
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
     color: '#ffffff',
     emissive: emColor,
     emissiveIntensity: emInt,
-    metalness: 0.3,
-    roughness: 0.35,
+    metalness: 0.12,
+    roughness: 0.55,
   });
   customPaintMatCache.set(key, mat);
   return mat;
@@ -1840,8 +1819,8 @@ const giftRaycaster = new THREE.Raycaster();
 const giftPointer = new THREE.Vector2();
 
 const giftPaintCanvas = document.createElement('canvas');
-giftPaintCanvas.width = 512;
-giftPaintCanvas.height = 512;
+giftPaintCanvas.width = 256;
+giftPaintCanvas.height = 256;
 const gpCtx = giftPaintCanvas.getContext('2d');
 const giftPaintTex = new THREE.CanvasTexture(giftPaintCanvas);
 giftPaintTex.encoding = THREE.sRGBEncoding;
@@ -1849,47 +1828,51 @@ giftPaintTex.encoding = THREE.sRGBEncoding;
 const giftFreeMat = new THREE.MeshStandardMaterial({
   map: giftPaintTex,
   color: '#ffffff',
-  roughness: 0.4,
-  metalness: 0.2,
+  roughness: 0.65,
+  metalness: 0.05,
 });
 const giftSolidMat = new THREE.MeshStandardMaterial({
   color: '#ff5ec4',
   emissive: '#ff5ec4',
-  emissiveIntensity: 0.35,
-  roughness: 0.35,
-  metalness: 0.25,
+  emissiveIntensity: 0.18,
+  roughness: 0.5,
+  metalness: 0.15,
 });
 
 function clearGiftPaintCanvas() {
   gpCtx.fillStyle = '#ffffff';
-  gpCtx.fillRect(0, 0, 512, 512);
+  gpCtx.fillRect(0, 0, 256, 256);
   giftPaintTex.needsUpdate = true;
 }
 clearGiftPaintCanvas();
 
 function initGiftPreviewMeowl() {
   if (!giftRenderer && giftPreviewCanvas) {
-    giftRenderer = new THREE.WebGLRenderer({ canvas: giftPreviewCanvas, antialias: true, alpha: true });
-    giftRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    giftRenderer = new THREE.WebGLRenderer({ canvas: giftPreviewCanvas, antialias: false, alpha: true, powerPreference: 'low-power' });
+    giftRenderer.setPixelRatio(1);
     giftRenderer.setSize(280, 148, false);
     giftRenderer.outputEncoding = THREE.sRGBEncoding;
 
     giftScene = new THREE.Scene();
     giftCamera = new THREE.PerspectiveCamera(40, 280 / 148, 0.1, 30);
-    giftCamera.position.set(0, 0.15, 4.4);
+    giftCamera.position.set(0, 0.0, 5.2);
 
     giftScene.add(new THREE.HemisphereLight('#ffffff', '#ffd6f0', 1.45));
-    const dLight = new THREE.DirectionalLight('#fffdf6', 1.65);
+    const dLight = new THREE.DirectionalLight('#fffdf6', 1.4);
     dLight.position.set(4, 6, 5);
     giftScene.add(dLight);
   }
 
   if (giftScene && rocketTemplates.meowl && !giftMiniMeowl) {
-    giftMiniMeowl = rocketTemplates.meowl.clone();
-    giftMiniMeowl.scale.setScalar(0.5);
-    giftMiniMeowl.traverse((c) => {
+    // Pivot centrado para mantener el targetScale y centrado de meowl.glb sin deformarlo
+    const pivot = new THREE.Group();
+    const inner = rocketTemplates.meowl.clone();
+    inner.traverse((c) => {
       if (c.isMesh && c.material) c.userData.origMat = c.material;
     });
+    pivot.add(inner);
+    pivot.scale.setScalar(0.55);
+    giftMiniMeowl = pivot;
     giftScene.add(giftMiniMeowl);
     syncGiftPreviewMode();
   }
@@ -1945,11 +1928,11 @@ function paintMiniMeowlAt(clientX, clientY) {
 
   const hits = giftRaycaster.intersectObject(giftMiniMeowl, true);
   if (hits.length > 0 && hits[0].uv) {
-    const px = hits[0].uv.x * 512;
-    const py = (1 - hits[0].uv.y) * 512;
+    const px = hits[0].uv.x * 256;
+    const py = (1 - hits[0].uv.y) * 256;
     gpCtx.fillStyle = giftColorInput.value;
     gpCtx.beginPath();
-    gpCtx.arc(px, py, 20, 0, Math.PI * 2);
+    gpCtx.arc(px, py, 12, 0, Math.PI * 2);
     gpCtx.fill();
     giftPaintTex.needsUpdate = true;
   }
@@ -1994,7 +1977,7 @@ sendOfferingBtn.addEventListener('click', async () => {
       ? { paintColor: null, glitterColor: '#ffffff', sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: null }
       : mode === 'solid'
       ? { paintColor: giftColorInput.value, glitterColor: giftColorInput.value, sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: null }
-      : { paintColor: '#ffffff', glitterColor: giftColorInput.value, sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: giftPaintCanvas.toDataURL('image/png') };
+      : { paintColor: '#ffffff', glitterColor: giftColorInput.value, sparkleMode: 'none', graffitiStyle: 'none', drawnDataUrl: giftPaintCanvas.toDataURL('image/webp', 0.75) };
   const rData = createRandomRocketData(userMsg, null, style);
   const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&col=${encodeURIComponent(style.paintColor)}&brk=${style.sparkleMode}&grf=${style.graffitiStyle}&msg=${encodeURIComponent(rData.msg)}`;
