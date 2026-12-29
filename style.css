@@ -157,19 +157,118 @@ body {
   50% { opacity: 1; transform: scale(1.3) rotate(22deg); }
 }
 
-/* Botón compartir llamativo */
-.share-cta-btn {
+/* Botón compartir arcoíris loco en ambos modos (Rosa y Gamer) */
+.share-cta-btn,
+body.gamer-mode .share-cta-btn {
   padding: 15px 16px !important;
   font-size: 0.98rem !important;
   letter-spacing: 0.03em;
   border-radius: 12px !important;
-  background: linear-gradient(110deg, #ff2a85, #ff9f1c, #00f5a0, #00d2ff, #9b5de5, #ff2a85) !important;
-  background-size: 260% 260% !important;
+  background: linear-gradient(110deg, #ff2a85, #ff9f1c, #ffe600, #00f5a0, #00d2ff, #9b5de5, #ff2a85) !important;
+  background-size: 280% 280% !important;
   color: #ffffff !important;
   border: 2px solid #ffffff !important;
-  box-shadow: 0 8px 24px rgba(242, 116, 233, 0.45), 0 0 18px rgba(0, 210, 255, 0.35);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-  animation: gamerAuraFlow 3.5s ease infinite, softPulse 2.1s ease-in-out infinite;
+  box-shadow: 0 8px 24px rgba(242, 116, 233, 0.48), 0 0 20px rgba(0, 210, 255, 0.4);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  animation: gamerAuraFlow 2.6s ease infinite, softPulse 2s ease-in-out infinite;
+}
+
+/* Modal Tutorial Cómo Jugar (Solo en Modo Rosa) */
+.tuto-card {
+  width: min(560px, 94vw);
+  padding: 0;
+  overflow: hidden;
+  border: 2.5px solid #F274E9;
+  box-shadow: 6px 6px 0 rgba(242, 116, 233, 0.38);
+}
+
+.tuto-titlebar {
+  background: #F274E9;
+  border-bottom: 2px solid #d44ec9;
+  padding: 8px 12px;
+}
+
+.tuto-x-btn {
+  width: 24px;
+  height: 22px;
+  border-radius: 3px;
+  border: 1.5px solid #ffffff;
+  background: #ffffff;
+  color: #E04FD5;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tuto-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #ffffff;
+  color: #3d0a38;
+}
+
+.tuto-images {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tuto-images figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.tuto-images img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 2px solid #F274E9;
+}
+
+.tuto-images figcaption {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #E04FD5;
+}
+
+.tuto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.tuto-steps strong {
+  color: #E04FD5;
+}
+
+.tuto-play-btn {
+  background: #F274E9;
+  color: #ffffff;
+  border: none;
+  font-size: 0.96rem;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+body.gamer-mode .tuto-backdrop {
+  display: none !important;
+}
+
+@media (max-width: 520px) {
+  .tuto-images {
+    grid-template-columns: 1fr;
+  }
+  .tuto-images img {
+    aspect-ratio: 16 / 9;
+  }
 }
 
 .loading-overlay.hidden {
