@@ -3,11 +3,11 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="style.css?v=73" />
+  <link rel="stylesheet" href="style.css?v=74" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -87,9 +87,10 @@
       <span class="chip-kicker">MI CUENTA</span>
       <strong id="hud-code">Invitado (Sin Meowl)</strong>
     </div>
-    <div class="hud-chip" id="hud-aura-chip" style="display: none;">
+    <div class="hud-chip" id="hud-aura-chip" title="Tocá para cambiar entre tus cielos desbloqueados" style="display: none; cursor: pointer;">
       <span class="chip-kicker">CIELO AURA DE MEOWL</span>
       <strong id="hud-aura">Nv.1 · 0</strong>
+      <small id="hud-sky-name" class="chip-sky-sub">Base (1/1)</small>
     </div>
     <div class="hud-chip" id="hud-offerings-chip" style="display: none;">
       <span class="chip-kicker">REGALOS DE FIN DE AÑO</span>
@@ -220,7 +221,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=73"></script>
+  <script type="module" src="app.js?v=74"></script>
 </body>
 
 </html>
