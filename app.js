@@ -1743,7 +1743,11 @@ let isGamerMode = false;
 
 function applyGamerMode() {
   document.body.classList.toggle('gamer-mode', isGamerMode);
-  if (gamerIcon) gamerIcon.textContent = isGamerMode ? '🩷' : '🎮';
+  if (gamerIcon) {
+    gamerIcon.innerHTML = isGamerMode
+      ? '<img src="./heart-mode.png" alt="Modo Rosa" class="gamer-heart-img" />'
+      : '🎮';
+  }
 }
 
 if (gamerBtn) {
@@ -2287,6 +2291,19 @@ if (tutoModalEl) {
     if (e.target === tutoModalEl) hideTutoModal();
   });
 }
+
+const tutoSlides = Array.from(document.querySelectorAll('.tuto-slide'));
+const tutoPrevBtn = document.getElementById('tuto-prev');
+const tutoNextBtn = document.getElementById('tuto-next');
+let tutoSlideIdx = 0;
+
+function showTutoSlide(idx) {
+  if (tutoSlides.length === 0) return;
+  tutoSlideIdx = (idx + tutoSlides.length) % tutoSlides.length;
+  tutoSlides.forEach((s, i) => s.classList.toggle('active', i === tutoSlideIdx));
+}
+if (tutoPrevBtn) tutoPrevBtn.addEventListener('click', () => showTutoSlide(tutoSlideIdx - 1));
+if (tutoNextBtn) tutoNextBtn.addEventListener('click', () => showTutoSlide(tutoSlideIdx + 1));
 
 authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
