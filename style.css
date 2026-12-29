@@ -46,7 +46,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #d6f0ff;
+  background: linear-gradient(180deg, #5da9e9 0%, #8cc6f2 52%, #cce6fb 100%);
   transition: opacity 0.6s ease, visibility 0.6s ease;
 }
 
