@@ -1120,28 +1120,63 @@ function itemIndexSafe(list, i) {
   return (list[i]?.varIdx ?? i) % 20;
 }
 
-// ---------- Capa de hasta 2.000 Corazones (rosas/fucsias) y Estrellas (negro/blanco/celeste agua) sin bordes ----------
+// ---------- Capa de hasta 2.000 Corazones (con PNG de Meowl adentro) y Estrellas en colores pasteles ----------
 function createHeartSpriteTexture() {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 128, 128);
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = 'rgba(255,255,255,0.6)';
-  ctx.shadowBlur = 4;
-  ctx.beginPath();
-  ctx.moveTo(64, 104);
-  ctx.bezierCurveTo(24, 78, 14, 50, 28, 30);
-  ctx.bezierCurveTo(42, 14, 60, 24, 64, 38);
-  ctx.bezierCurveTo(68, 24, 86, 14, 100, 30);
-  ctx.bezierCurveTo(114, 50, 104, 78, 64, 104);
-  ctx.closePath();
-  ctx.fill();
   const tex = new THREE.CanvasTexture(c);
   if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+
+  const traceHeart = () => {
+    ctx.beginPath();
+    ctx.moveTo(64, 108);
+    ctx.bezierCurveTo(20, 80, 10, 48, 26, 26);
+    ctx.bezierCurveTo(40, 10, 60, 20, 64, 36);
+    ctx.bezierCurveTo(68, 20, 88, 10, 102, 26);
+    ctx.bezierCurveTo(118, 48, 108, 80, 64, 108);
+    ctx.closePath();
+  };
+
+  const drawHeart = (img) => {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.save();
+    traceHeart();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    if (img) {
+      ctx.clip();
+      const aspect = (img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1);
+      const drawH = 92;
+      const drawW = drawH * aspect;
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(img, 64 - drawW / 2, 18, drawW, drawH);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    tex.needsUpdate = true;
+  };
+
+  drawHeart(null);
+  const meowlImg = new Image();
+  meowlImg.onload = () => drawHeart(meowlImg);
+  meowlImg.src = './meowl-sprite.png';
   return tex;
 }
+
+const PASTEL_PALETTE = [
+  '#ffd6e7', // rosa pastel
+  '#ffc8e8', // chicle suave
+  '#f8c8ff', // lila rosado
+  '#e2d4ff', // lavanda pastel
+  '#cce8ff', // celeste bebé
+  '#c8f7f0', // menta agua
+  '#d4f8dc', // verde pastel
+  '#fff5c2', // amarillo crema
+  '#ffe0cc', // durazno pastel
+  '#ffffff', // blanco perla
+];
 
 function createStarSpriteTexture() {
   const c = document.createElement('canvas');
@@ -1182,7 +1217,7 @@ skyMeowlGeo.setDrawRange(0, 0);
 const skyMeowlPoints = new THREE.Points(
   skyMeowlGeo,
   new THREE.PointsMaterial({
-    size: 1.75,
+    size: 2.2,
     map: createHeartSpriteTexture(),
     vertexColors: true,
     transparent: true,
@@ -1233,8 +1268,8 @@ function syncSkyMeowlPoints(islandList) {
     const pz = Math.sin(ang) * rad - 2.0;
 
     if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
-      const hIdx = (item?.varIdx != null ? item.varIdx : i * 7) % MEOWL_VARIATIONS.length;
-      cTmp.set(MEOWL_VARIATIONS[Math.abs(hIdx)].mCol);
+      const hIdx = (item?.varIdx != null ? item.varIdx : i * 3) % PASTEL_PALETTE.length;
+      cTmp.set(PASTEL_PALETTE[Math.abs(hIdx)]);
       skyMeowlPos[heartCount * 3] = px;
       skyMeowlPos[heartCount * 3 + 1] = py;
       skyMeowlPos[heartCount * 3 + 2] = pz;
@@ -1243,8 +1278,8 @@ function syncSkyMeowlPoints(islandList) {
       skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
       heartCount++;
     } else if (starCount < MAX_SKY_MEOWLS) {
-      const sIdx = ((item?.varIdx != null ? item.varIdx : i * 3) + starCount * 7) % MEOWL_VARIATIONS.length;
-      cTmp.set(MEOWL_VARIATIONS[Math.abs(sIdx)].mCol);
+      const sIdx = ((item?.varIdx != null ? item.varIdx : i * 3) + starCount * 3) % PASTEL_PALETTE.length;
+      cTmp.set(PASTEL_PALETTE[Math.abs(sIdx)]);
       skyStarPos[starCount * 3] = px;
       skyStarPos[starCount * 3 + 1] = py;
       skyStarPos[starCount * 3 + 2] = pz;
