@@ -1750,6 +1750,9 @@ function applyGamerMode() {
       ? '<img src="./heart-mode.png" alt="Modo Rosa" class="gamer-heart-img" />'
       : '🎮';
   }
+  if (viralModal && viralModal.classList.contains('open') && activeAccount) {
+    refreshSharePreviewImage();
+  }
 }
 
 if (gamerBtn) {
@@ -2270,6 +2273,7 @@ function getMyShareUrl() {
 function openViralModal() {
   if (activeAccount) {
     shareUrlPreview.textContent = getMyShareUrl();
+    refreshSharePreviewImage();
   }
   updateMeowlHUD();
   viralModal.classList.add('open');
@@ -2399,35 +2403,18 @@ frameOverlayImg.src = './frame-gold.png';
 const meowlPhotoBadgeImg = new Image();
 meowlPhotoBadgeImg.src = './meowl-sprite.png';
 
-const COLLAGE_FRAMES = ['./frame-pink.jpg', './frame-mc.jpg', './frame-xp.jpg'];
-let nextCollageIdx = 0;
+const PINK_FRAME_URL = './frame-pink.jpg';
+const GAMER_FRAME_URLS = ['./frame-mc.jpg', './frame-xp.jpg'];
+let nextGamerFrameIdx = 0;
 
-function drawArchedText(ctx, text, cx, cy, radius, font, color) {
-  ctx.save();
-  ctx.font = font;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = color;
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 5;
-
-  const chars = text.split('');
-  const step = 0.082;
-  const startAngle = -((chars.length - 1) * step) / 2;
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    const angle = startAngle + i * step;
-    ctx.save();
-    ctx.translate(cx + Math.sin(angle) * radius, cy - Math.cos(angle) * radius);
-    ctx.rotate(angle);
-    ctx.fillText(ch, 0, 0);
-    ctx.restore();
-  }
-  ctx.restore();
+function pickCollageFrameUrl() {
+  if (!isGamerMode) return PINK_FRAME_URL;
+  const url = GAMER_FRAME_URLS[nextGamerFrameIdx % GAMER_FRAME_URLS.length];
+  nextGamerFrameIdx++;
+  return url;
 }
 
-function drawCollagePhoto(bgImg) {
+function buildCollageCanvas(bgImg) {
   renderer.render(scene, camera);
 
   const outW = 1920;
@@ -2437,16 +2424,16 @@ function drawCollagePhoto(bgImg) {
   out.height = outH;
   const ctx = out.getContext('2d');
 
-  // 1) Fondo collage base (ahora limpio en el centro, sin marco pegado)
+  // 1) Fondo collage base (rosa en Modo Corazón; Minecraft o XP en Modo Gamer)
   ctx.drawImage(bgImg, 0, 0, outW, outH);
 
-  // 2) Posición del marco dorado centrada entre los stickers (referencias 5, 8 y 11)
+  // 2) Posición del marco dorado centrada entre los stickers
   const frameW = 1220;
   const frameH = Math.round(frameW * (1466 / 2000)); // 894px
   const frameX = Math.round((outW - frameW) / 2); // 350
   const frameY = 38;
 
-  // Coordenadas EXACTAS de la apertura transparente de frame-gold.png rotado 90° horario
+  // Coordenadas exactas de la apertura transparente de frame-gold.png rotado 90° horario
   const holeX = frameX + Math.round(frameW * 0.108);
   const holeY = frameY + Math.round(frameH * 0.151);
   const holeW = Math.round(frameW * 0.768);
@@ -2475,17 +2462,20 @@ function drawCollagePhoto(bgImg) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(holeX - pad, holeY + sceneH, holeW + pad * 2, footerH + pad);
 
-  const auraLv = getAuraLevel(activeAccount.aura);
+  const userName = activeAccount ? activeAccount.user : 'MEOWL';
+  const auraLv = activeAccount ? getAuraLevel(activeAccount.aura) : 1;
+  const totalGifts = activeAccount ? activeAccount.offeringsTotal : getIslandRockets().length;
+
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#111111';
   ctx.font = '800 34px Outfit, sans-serif';
-  ctx.fillText(`MEOWL DE ${activeAccount.user}`, holeX + holeW / 2, holeY + sceneH + 34);
+  ctx.fillText(`MEOWL DE ${userName}`, holeX + holeW / 2, holeY + sceneH + 34);
 
   ctx.fillStyle = '#111111';
   ctx.font = '700 22px Outfit, sans-serif';
   ctx.fillText(
-    `✨ Aura Nv.${auraLv}  •  💗 ${activeAccount.offeringsTotal} regalos  •  2026 → 2027`,
+    `✨ Aura Nv.${auraLv}  •  💗 ${totalGifts} regalos  •  2026 → 2027`,
     holeX + holeW / 2,
     holeY + sceneH + 76
   );
@@ -2502,7 +2492,7 @@ function drawCollagePhoto(bgImg) {
     ctx.restore();
   }
 
-  // 6) Texto "FELIZ 2027" debajo del marco dorado (según marca de referencia)
+  // 6) Texto "FELIZ 2027" debajo del marco dorado
   ctx.save();
   ctx.font = '800 92px Outfit, sans-serif';
   ctx.textAlign = 'center';
@@ -2514,6 +2504,11 @@ function drawCollagePhoto(bgImg) {
   ctx.fillText('FELIZ 2027', outW / 2, frameY + frameH + 62);
   ctx.restore();
 
+  return out;
+}
+
+function drawCollagePhoto(bgImg) {
+  const out = buildCollageCanvas(bgImg);
   const link = document.createElement('a');
   link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
@@ -2521,9 +2516,27 @@ function drawCollagePhoto(bgImg) {
   showSkyToast('Foto collage 2027 descargada.');
 }
 
+function refreshSharePreviewImage() {
+  const previewImg = document.getElementById('wa-preview-img');
+  if (!previewImg) return;
+  const frameUrl = pickCollageFrameUrl();
+  const renderNow = () => {
+    const img = new Image();
+    img.onload = () => {
+      const out = buildCollageCanvas(img);
+      previewImg.src = out.toDataURL('image/jpeg', 0.85);
+    };
+    img.src = frameUrl;
+  };
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    renderNow();
+  } else {
+    frameOverlayImg.addEventListener('load', renderNow, { once: true });
+  }
+}
+
 function drawFramedPhotoWithImg() {
-  const frameUrl = COLLAGE_FRAMES[nextCollageIdx % COLLAGE_FRAMES.length];
-  nextCollageIdx++;
+  const frameUrl = pickCollageFrameUrl();
   const img = new Image();
   img.onload = () => drawCollagePhoto(img);
   img.src = frameUrl;
