@@ -2375,18 +2375,18 @@ function drawCollagePhoto(bgImg) {
   // 1) Fondo collage base (ahora limpio en el centro, sin marco pegado)
   ctx.drawImage(bgImg, 0, 0, outW, outH);
 
-  // 2) Posición del marco dorado transparente (rotado 90° horizontal, proporción 2000x1466)
-  const frameW = 1360;
-  const frameH = Math.round(frameW * (1466 / 2000)); // ~997px
-  const frameX = Math.round((outW - frameW) / 2);
-  const frameY = 30;
+  // 2) Posición del marco dorado más compacto para NO tapar ningún sticker existente
+  const frameW = 940;
+  const frameH = Math.round(frameW * (1466 / 2000)); // ~689px
+  const frameX = Math.round((outW - frameW) / 2); // 490
+  const frameY = 76;
 
-  // Apertura interior del marco dorado (dejando un pequeño margen para que el borde tape la costura)
-  const innerX = frameX + Math.round(frameW * 0.098);
-  const innerY = frameY + Math.round(frameH * 0.112);
-  const innerW = Math.round(frameW * 0.804);
-  const innerH = Math.round(frameH * 0.776);
-  const footerH = 112;
+  // Apertura interior visible del marco dorado (respetando el borde interno real)
+  const innerX = frameX + Math.round(frameW * 0.115);
+  const innerY = frameY + Math.round(frameH * 0.125);
+  const innerW = Math.round(frameW * 0.77);
+  const innerH = Math.round(frameH * 0.75);
+  const footerH = 92;
   const sceneH = innerH - footerH;
 
   // 3) Escena 3D de Meowl centrada y recortada dentro de la apertura
@@ -2405,7 +2405,7 @@ function drawCollagePhoto(bgImg) {
   ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  // 4) Franja blanca inferior integrada dentro del cuadro
+  // 4) Franja blanca inferior integrada dentro del cuadro (con Aura y regalos bien visibles!)
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(innerX, innerY + sceneH, innerW, footerH);
 
@@ -2413,23 +2413,23 @@ function drawCollagePhoto(bgImg) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#182038';
-  ctx.font = '800 38px Outfit, sans-serif';
-  ctx.fillText(`MEOWL DE ${activeAccount.user}`, innerX + innerW / 2, innerY + sceneH + 40);
+  ctx.font = '800 32px Outfit, sans-serif';
+  ctx.fillText(`MEOWL DE ${activeAccount.user}`, innerX + innerW / 2, innerY + sceneH + 30);
 
-  ctx.fillStyle = '#4a5568';
-  ctx.font = '700 24px Outfit, sans-serif';
+  ctx.fillStyle = '#E04FD5';
+  ctx.font = '700 21px Outfit, sans-serif';
   ctx.fillText(
     `Aura Nv.${auraLv}  •  ${activeAccount.offeringsTotal} regalos  •  2026 → 2027`,
     innerX + innerW / 2,
-    innerY + sceneH + 80
+    innerY + sceneH + 66
   );
 
-  // 5) Marco dorado PNG transparente superpuesto para una integración perfecta
+  // 5) Marco dorado PNG transparente superpuesto
   if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 6;
     ctx.translate(frameX + frameW / 2, frameY + frameH / 2);
     ctx.rotate(Math.PI / 2);
     ctx.drawImage(frameOverlayImg, -frameH / 2, -frameW / 2, frameH, frameW);
@@ -2441,9 +2441,9 @@ function drawCollagePhoto(bgImg) {
     ctx,
     'FELIZ 2027',
     innerX + innerW / 2,
-    innerY + 860,
-    740,
-    '800 100px Outfit, sans-serif',
+    innerY + 585,
+    510,
+    '800 68px Outfit, sans-serif',
     '#ffffff'
   );
 
