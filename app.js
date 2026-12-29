@@ -170,6 +170,7 @@ function updateMeowlHUD() {
 
   const tier = getMagicTier(activeAccount.offeringsTotal);
   const auraLv = getAuraLevel(activeAccount.aura);
+  checkSkyLevelUnlock(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   if (copyCodeChip) copyCodeChip.classList.add('logged-in');
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
@@ -181,6 +182,35 @@ function updateMeowlHUD() {
   cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
   if (cardTierEl) cardTierEl.textContent = tier.name;
   renderGiftPanelMode();
+}
+
+let lastUnlockedSkyLevel = 1;
+const SKY_NAMES = ['Algodón', 'Aurora', 'Nebulosa', 'Galaxia', 'Sueño', 'Cristal', 'Coral', 'Estelar', 'Arcoíris', 'Ópalo'];
+
+function unlockRandomInfiniteSky(skyLv) {
+  const baseHue = Math.random();
+  const midHue = (baseHue + 0.14 + Math.random() * 0.18) % 1;
+  const botHue = (midHue + 0.14 + Math.random() * 0.22) % 1;
+  const sat = isNightMode ? 0.58 : 0.48;
+  const lTop = isNightMode ? 0.14 : 0.72;
+  const lMid = isNightMode ? 0.24 : 0.84;
+  const lBot = isNightMode ? 0.34 : 0.9;
+
+  baseSkyTop.setHSL(baseHue, sat, lTop);
+  baseSkyMid.setHSL(midHue, sat, lMid);
+  baseSkyBot.setHSL(botHue, sat * 0.9, lBot);
+  if (scene.fog) scene.fog.color.copy(baseSkyMid);
+
+  const label = SKY_NAMES[skyLv % SKY_NAMES.length];
+  showSkyToast(`Nuevo Cielo Nv.${skyLv} desbloqueado: ${label}`);
+}
+
+function checkSkyLevelUnlock(auraValue) {
+  const lv = getAuraLevel(auraValue);
+  if (lv > lastUnlockedSkyLevel) {
+    lastUnlockedSkyLevel = lv;
+    unlockRandomInfiniteSky(lv);
+  }
 }
 
 function renderGiftPanelMode() {
@@ -1230,49 +1260,6 @@ const skyMeowlPoints = new THREE.Points(
 skyMeowlPoints.frustumCulled = false;
 scene.add(skyMeowlPoints);
 
-function createPlainHeartSpriteTexture() {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 128, 128);
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(64, 108);
-  ctx.bezierCurveTo(20, 80, 10, 48, 26, 26);
-  ctx.bezierCurveTo(40, 10, 60, 20, 64, 36);
-  ctx.bezierCurveTo(68, 20, 88, 10, 102, 26);
-  ctx.bezierCurveTo(118, 48, 108, 80, 64, 108);
-  ctx.closePath();
-  ctx.fill();
-  const tex = new THREE.CanvasTexture(c);
-  if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-const skyPlainHeartPos = new Float32Array(MAX_SKY_MEOWLS * 3);
-const skyPlainHeartCol = new Float32Array(MAX_SKY_MEOWLS * 3);
-const skyPlainHeartGeo = new THREE.BufferGeometry();
-skyPlainHeartGeo.setAttribute('position', new THREE.BufferAttribute(skyPlainHeartPos, 3));
-skyPlainHeartGeo.setAttribute('color', new THREE.BufferAttribute(skyPlainHeartCol, 3));
-skyPlainHeartGeo.setDrawRange(0, 0);
-
-const skyPlainHeartPoints = new THREE.Points(
-  skyPlainHeartGeo,
-  new THREE.PointsMaterial({
-    size: 1.9,
-    map: createPlainHeartSpriteTexture(),
-    vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-    alphaTest: 0.02,
-    toneMapped: false,
-    sizeAttenuation: true,
-  })
-);
-skyPlainHeartPoints.frustumCulled = false;
-scene.add(skyPlainHeartPoints);
-
 const skyStarPos = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyStarCol = new Float32Array(MAX_SKY_MEOWLS * 3);
 const skyStarGeo = new THREE.BufferGeometry();
@@ -1298,10 +1285,9 @@ scene.add(skyStarPoints);
 
 function syncSkyMeowlPoints(islandList) {
   const threshold = MAX_MINI_MEOWLS + MAX_SPACE_PNG_MEOWLS + MAX_SPACE_GIF_MEOWLS;
-  const totalExtra = Math.max(0, Math.min(MAX_SKY_MEOWLS * 3, islandList.length - threshold));
+  const totalExtra = Math.max(0, Math.min(MAX_SKY_MEOWLS * 2, islandList.length - threshold));
   const cTmp = new THREE.Color();
   let heartCount = 0;
-  let plainHeartCount = 0;
   let starCount = 0;
   for (let i = 0; i < totalExtra; i++) {
     const item = islandList[threshold + i];
@@ -1312,7 +1298,7 @@ function syncSkyMeowlPoints(islandList) {
     const py = -1.5 + ((i % 7) - 3) * 1.45 + ring * 0.35;
     const pz = Math.sin(ang) * rad - 2.0;
 
-    if (i % 3 === 0 && heartCount < MAX_SKY_MEOWLS) {
+    if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
       const hIdx = (item?.varIdx != null ? item.varIdx : i * 3) % PASTEL_PALETTE.length;
       cTmp.set(PASTEL_PALETTE[Math.abs(hIdx)]);
       skyMeowlPos[heartCount * 3] = px;
@@ -1322,16 +1308,6 @@ function syncSkyMeowlPoints(islandList) {
       skyMeowlCol[heartCount * 3 + 1] = cTmp.g;
       skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
       heartCount++;
-    } else if (i % 3 === 1 && plainHeartCount < MAX_SKY_MEOWLS) {
-      const pIdx = ((item?.varIdx != null ? item.varIdx : i * 5) + plainHeartCount * 3) % PASTEL_PALETTE.length;
-      cTmp.set(PASTEL_PALETTE[Math.abs(pIdx)]);
-      skyPlainHeartPos[plainHeartCount * 3] = px;
-      skyPlainHeartPos[plainHeartCount * 3 + 1] = py;
-      skyPlainHeartPos[plainHeartCount * 3 + 2] = pz;
-      skyPlainHeartCol[plainHeartCount * 3] = cTmp.r;
-      skyPlainHeartCol[plainHeartCount * 3 + 1] = cTmp.g;
-      skyPlainHeartCol[plainHeartCount * 3 + 2] = cTmp.b;
-      plainHeartCount++;
     } else if (starCount < MAX_SKY_MEOWLS) {
       const sIdx = ((item?.varIdx != null ? item.varIdx : i * 3) + starCount * 3) % PASTEL_PALETTE.length;
       cTmp.set(PASTEL_PALETTE[Math.abs(sIdx)]);
@@ -1345,15 +1321,10 @@ function syncSkyMeowlPoints(islandList) {
     }
   }
   skyMeowlGeo.setDrawRange(0, heartCount);
-  skyPlainHeartGeo.setDrawRange(0, plainHeartCount);
   skyStarGeo.setDrawRange(0, starCount);
   if (heartCount > 0) {
     skyMeowlGeo.attributes.position.needsUpdate = true;
     skyMeowlGeo.attributes.color.needsUpdate = true;
-  }
-  if (plainHeartCount > 0) {
-    skyPlainHeartGeo.attributes.position.needsUpdate = true;
-    skyPlainHeartGeo.attributes.color.needsUpdate = true;
   }
   if (starCount > 0) {
     skyStarGeo.attributes.position.needsUpdate = true;
@@ -2784,6 +2755,7 @@ function animate() {
       launchInfiniteRocketFrom(slot);
       if (activeAccount) {
         activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
+        checkSkyLevelUnlock(activeAccount.aura);
       }
     }
   }
@@ -2797,11 +2769,9 @@ function animate() {
     sg.sprite.position.y = sg.baseY + Math.sin(elapsed * 1.4 + sg.phase) * sg.bobAmp;
   }
 
-  // Animar corazones de Meowl, corazones pasteles lisos y estrellas pasteles orbitando y flotando
+  // Animar corazones de Meowl y estrellas pasteles orbitando y flotando
   skyMeowlPoints.rotation.y = elapsed * 0.14;
   skyMeowlPoints.position.y = Math.sin(elapsed * 0.9) * 0.65;
-  skyPlainHeartPoints.rotation.y = -elapsed * 0.18;
-  skyPlainHeartPoints.position.y = Math.sin(elapsed * 1.15 + 1.4) * 0.8;
   skyStarPoints.rotation.y = elapsed * 0.22;
   skyStarPoints.position.y = Math.sin(elapsed * 1.3 + 2.6) * 0.7;
 
