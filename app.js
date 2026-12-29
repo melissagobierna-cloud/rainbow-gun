@@ -156,6 +156,7 @@ function updateMeowlHUD() {
     if (photoBtn) photoBtn.style.display = 'none';
     authView.style.display = 'flex';
     accountView.style.display = 'none';
+    renderGiftPanelMode();
     return;
   }
 
@@ -179,6 +180,49 @@ function updateMeowlHUD() {
   cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
   cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
   if (cardTierEl) cardTierEl.textContent = tier.name;
+  renderGiftPanelMode();
+}
+
+function renderGiftPanelMode() {
+  const sendForm = document.getElementById('gift-send-form');
+  const readList = document.getElementById('gift-read-list');
+  const subSpan = visitorBar ? visitorBar.querySelector('.visitor-info span') : null;
+  const isOwnAccount = Boolean(activeAccount && (!visitedCode || visitedCode === activeAccount.user));
+
+  if (!sendForm || !readList) return;
+
+  if (isOwnAccount) {
+    sendForm.style.display = 'none';
+    readList.style.display = 'flex';
+    if (visitorTitleEl) visitorTitleEl.textContent = `Mis Regalos (${activeAccount.islandRockets.length})`;
+    if (subSpan) subSpan.textContent = 'Solo lectura · No podés auto-regalarte';
+    const rockets = activeAccount.islandRockets || [];
+    if (rockets.length === 0) {
+      readList.innerHTML = '<div class="gift-read-empty">Aún no recibiste regalos. ¡Compartí tu link para que te dejen dedicatorias!</div>';
+    } else {
+      readList.innerHTML = '';
+      const slice = rockets.slice(-30).reverse();
+      for (let i = 0; i < slice.length; i++) {
+        const g = slice[i];
+        const card = document.createElement('div');
+        card.className = 'gift-read-item';
+        const title = document.createElement('strong');
+        title.textContent = g.giftName || g.label || 'Regalo Meowl';
+        const body = document.createElement('span');
+        body.textContent = g.msg || '';
+        card.appendChild(title);
+        card.appendChild(body);
+        readList.appendChild(card);
+      }
+    }
+  } else {
+    sendForm.style.display = 'flex';
+    readList.style.display = 'none';
+    if (visitorTitleEl) {
+      visitorTitleEl.textContent = visitedCode ? `Regalo 2027 para ${visitedCode}` : 'Regalo de Fin de Año 2027';
+    }
+    if (subSpan) subSpan.textContent = 'Suma regalos y eleva tu Aura';
+  }
 }
 
 // ---------- State ----------
@@ -1189,7 +1233,8 @@ function syncSkyMeowlPoints(islandList) {
     const pz = Math.sin(ang) * rad - 2.0;
 
     if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
-      cTmp.set(HEART_PALETTE[Math.abs(seed + i) % HEART_PALETTE.length]);
+      const vHeart = MEOWL_VARIATIONS[Math.abs(seed + i) % MEOWL_VARIATIONS.length];
+      cTmp.set(vHeart.mCol);
       skyMeowlPos[heartCount * 3] = px;
       skyMeowlPos[heartCount * 3 + 1] = py;
       skyMeowlPos[heartCount * 3 + 2] = pz;
@@ -1198,7 +1243,8 @@ function syncSkyMeowlPoints(islandList) {
       skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
       heartCount++;
     } else if (starCount < MAX_SKY_MEOWLS) {
-      cTmp.set(STAR_PALETTE[Math.abs(seed + i) % STAR_PALETTE.length]);
+      const vStar = MEOWL_VARIATIONS[Math.abs(seed + i + 3) % MEOWL_VARIATIONS.length];
+      cTmp.set(vStar.mCol);
       skyStarPos[starCount * 3] = px;
       skyStarPos[starCount * 3 + 1] = py;
       skyStarPos[starCount * 3 + 2] = pz;
@@ -2226,12 +2272,12 @@ function drawFramedPhotoWithImg() {
     }
   }
 
-  // Título principal (sin "de fin de año", sin paréntesis, con brillos) + info abajo + mensaje 2027 debajo del recuadro
+  // Recuadro principal con título e info de la cuenta
   const auraLv = getAuraLevel(activeAccount.aura);
   const pillW = Math.min(920, innerW - 36);
   const pillH = 84;
   const pillX = (outW - pillW) / 2;
-  const pillY = innerY + innerH - pillH - 44;
+  const pillY = innerY + innerH - pillH - 28;
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#E04FD5';
   ctx.lineWidth = 3;
@@ -2262,43 +2308,40 @@ function drawFramedPhotoWithImg() {
     pillY + 61
   );
 
-  // Mensaje lindo felicitando por el 2027 debajo de la nube/recuadro
+  // Mensaje lindo 2027 en la parte inferior del marco: blanco con contorno rosa, súper grande
+  const wishFontSize = isLandscape ? 52 : 38;
   ctx.save();
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = '#3d0a38';
-  ctx.font = '800 20px Outfit, sans-serif';
-  ctx.fillText(
-    '¡Feliz 2027! Que se cumplan todos tus sueños ✨',
-    outW / 2,
-    pillY + pillH + 22
-  );
+  ctx.font = `800 ${wishFontSize}px Outfit, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = isLandscape ? 10 : 8;
+  ctx.strokeStyle = '#E04FD5';
+  ctx.fillStyle = '#ffffff';
+  const wishY = outH - Math.round((outH - (innerY + innerH)) / 2) - 4;
+  const wishText = '¡Feliz 2027! Que se cumplan tus sueños';
+  ctx.strokeText(wishText, outW / 2, wishY);
+  ctx.fillText(wishText, outW / 2, wishY);
   ctx.restore();
 
-  // "MEOWL AURA" 30% más grande (30px), SIN caja/nube, solo texto junto al PNG de Meowl + regalo rosa
-  const bx = innerX + 22;
+  // "MEOWL AURA" y PNG 50% más grandes, SIN regalo y con "CERTIFICADO OFICIAL"
+  const bx = innerX + 24;
   const by = innerY + 18;
   if (meowlPhotoBadgeImg.complete && meowlPhotoBadgeImg.naturalWidth > 0) {
-    ctx.drawImage(meowlPhotoBadgeImg, bx, by, 44, 60);
+    ctx.drawImage(meowlPhotoBadgeImg, bx, by, 66, 90);
   }
-  const gx = bx + 48;
-  const gy = by + 28;
-  ctx.fillStyle = '#ffb8f4';
-  ctx.fillRect(gx, gy + 6, 22, 18);
-  ctx.fillStyle = '#ff9ef0';
-  ctx.fillRect(gx - 2, gy + 2, 26, 6);
-  ctx.fillStyle = '#ffe6fb';
-  ctx.fillRect(gx + 9, gy + 2, 4, 22);
-  ctx.fillRect(gx, gy + 13, 22, 3);
 
   ctx.save();
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
-  ctx.shadowBlur = 10;
+  ctx.shadowColor = 'rgba(255, 255, 255, 0.94)';
+  ctx.shadowBlur = 12;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 30px Outfit, sans-serif';
-  ctx.fillText('MEOWL AURA', bx + 80, by + 34);
+  ctx.font = '800 45px Outfit, sans-serif';
+  ctx.fillText('MEOWL AURA', bx + 78, by + 34);
+  ctx.font = '800 22px Outfit, sans-serif';
+  ctx.fillStyle = '#3d0a38';
+  ctx.fillText('CERTIFICADO OFICIAL', bx + 80, by + 70);
   ctx.restore();
 
   const link = document.createElement('a');
@@ -2360,6 +2403,10 @@ if (debugGiftSlider) {
 }
 
 sendOfferingBtn.addEventListener('click', async () => {
+  if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
+    showSkyToast('No podés enviarte regalos a vos mismo. Solo podés leer los que te dejan.');
+    return;
+  }
   const giftName = giftNameInput ? giftNameInput.value.trim() : '';
   const userMsg = giftMsgInput ? giftMsgInput.value.trim() : '';
   if (!giftName) {
