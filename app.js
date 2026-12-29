@@ -2334,134 +2334,114 @@ frameOverlayImg.src = './frame-gold.png';
 const meowlPhotoBadgeImg = new Image();
 meowlPhotoBadgeImg.src = './meowl-sprite.png';
 
-function drawFramedPhotoWithImg() {
+const COLLAGE_FRAMES = ['./frame-pink.jpg', './frame-mc.jpg', './frame-xp.jpg'];
+let nextCollageIdx = 0;
+
+function drawArchedText(ctx, text, cx, cy, radius, font, color) {
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
+
+  const chars = text.split('');
+  const step = 0.082;
+  const startAngle = -((chars.length - 1) * step) / 2;
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const angle = startAngle + i * step;
+    ctx.save();
+    ctx.translate(cx + Math.sin(angle) * radius, cy - Math.cos(angle) * radius);
+    ctx.rotate(angle);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawCollagePhoto(bgImg) {
   renderer.render(scene, camera);
 
-  const srcW = canvas.width || window.innerWidth;
-  const srcH = canvas.height || window.innerHeight;
-  const isLandscape = srcW >= srcH;
-
-  // Horizontal (1500x1099) o vertical (1099x1500) según la orientación de la escena
-  const outW = isLandscape ? 1500 : 1099;
-  const outH = isLandscape ? 1099 : 1500;
+  const outW = 1920;
+  const outH = 1080;
   const out = document.createElement('canvas');
   out.width = outW;
   out.height = outH;
   const ctx = out.getContext('2d');
 
-  // Fondo blanco marfil limpio detrás de la apertura del marco dorado
-  ctx.fillStyle = '#fffdf7';
-  ctx.fillRect(0, 0, outW, outH);
+  // 1) Fondo collage base con el marco dorado, bola disco, perros y Meowl
+  ctx.drawImage(bgImg, 0, 0, outW, outH);
 
-  // Recorte centrado dentro de la apertura transparente del marco dorado
-  const innerX = Math.round(outW * (isLandscape ? 0.105 : 0.12));
-  const innerY = Math.round(outH * (isLandscape ? 0.12 : 0.105));
-  const innerW = Math.round(outW * (isLandscape ? 0.79 : 0.76));
-  const innerH = Math.round(outH * (isLandscape ? 0.76 : 0.79));
+  // 2) Apertura interior del marco dorado (coordenadas exactas 1920x1080)
+  const innerX = 415;
+  const innerY = 66;
+  const innerW = 1105;
+  const innerH = 838;
+  const footerH = 112;
+  const sceneH = innerH - footerH;
 
-  const scale = Math.max(innerW / srcW, innerH / srcH);
+  // Escena 3D de Meowl centrada y recortada dentro de la apertura
+  const srcW = canvas.width || window.innerWidth;
+  const srcH = canvas.height || window.innerHeight;
+  const scale = Math.max(innerW / srcW, sceneH / srcH);
   const drawW = srcW * scale;
   const drawH = srcH * scale;
   const drawX = innerX + (innerW - drawW) / 2;
-  const drawY = innerY + (innerH - drawH) / 2;
+  const drawY = innerY + (sceneH - drawH) / 2;
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(innerX, innerY, innerW, innerH);
+  ctx.rect(innerX, innerY, innerW, sceneH);
   ctx.clip();
   ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  // Dibujar el marco dorado por encima (rotado 90° en modo horizontal)
-  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
-    if (isLandscape) {
-      ctx.save();
-      ctx.translate(outW / 2, outH / 2);
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(frameOverlayImg, -outH / 2, -outW / 2, outH, outW);
-      ctx.restore();
-    } else {
-      ctx.drawImage(frameOverlayImg, 0, 0, outW, outH);
-    }
-  }
+  // 3) Franja blanca inferior estilo referencia (MEOWL DE USUARIO + Aura + regalos + 2026 -> 2027)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(innerX, innerY + sceneH, innerW, footerH);
 
-  // Recuadro principal con título e info de la cuenta
   const auraLv = getAuraLevel(activeAccount.aura);
-  const pillW = Math.min(920, innerW - 36);
-  const pillH = 84;
-  const pillX = (outW - pillW) / 2;
-  const pillY = innerY + innerH - pillH - 28;
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#E04FD5';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 18);
-  ctx.fill();
-  ctx.stroke();
-
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.save();
-  ctx.shadowColor = '#F274E9';
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 31px Outfit, sans-serif';
-  ctx.fillText(
-    `✦ ¡MIS MEOWL REGALOS ${activeAccount.user}! ✦`,
-    outW / 2,
-    pillY + 30
-  );
-  ctx.restore();
+  ctx.fillStyle = '#182038';
+  ctx.font = '800 38px Outfit, sans-serif';
+  ctx.fillText(`MEOWL DE ${activeAccount.user}`, innerX + innerW / 2, innerY + sceneH + 40);
 
-  ctx.fillStyle = '#3d0a38';
-  ctx.font = '700 19px Outfit, sans-serif';
+  ctx.fillStyle = '#4a5568';
+  ctx.font = '700 24px Outfit, sans-serif';
   ctx.fillText(
-    `Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
-    outW / 2,
-    pillY + 61
+    `Aura Nv.${auraLv}  •  ${activeAccount.offeringsTotal} regalos  •  2026 → 2027`,
+    innerX + innerW / 2,
+    innerY + sceneH + 80
   );
 
-  // Mensaje lindo 2027 en la parte inferior del marco: blanco con contorno rosa, súper grande
-  const wishFontSize = isLandscape ? 52 : 38;
-  ctx.save();
-  ctx.font = `800 ${wishFontSize}px Outfit, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = isLandscape ? 10 : 8;
-  ctx.strokeStyle = '#E04FD5';
-  ctx.fillStyle = '#ffffff';
-  const wishY = outH - Math.round((outH - (innerY + innerH)) / 2) - 4;
-  const wishText = '¡Feliz 2027! Que se cumplan tus sueños';
-  ctx.strokeText(wishText, outW / 2, wishY);
-  ctx.fillText(wishText, outW / 2, wishY);
-  ctx.restore();
-
-  // "MEOWL AURA" y PNG 50% más grandes, SIN regalo y con "CERTIFICADO OFICIAL"
-  const bx = innerX + 24;
-  const by = innerY + 18;
-  if (meowlPhotoBadgeImg.complete && meowlPhotoBadgeImg.naturalWidth > 0) {
-    ctx.drawImage(meowlPhotoBadgeImg, bx, by, 66, 90);
-  }
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.94)';
-  ctx.shadowBlur = 12;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 45px Outfit, sans-serif';
-  ctx.fillText('MEOWL AURA', bx + 78, by + 34);
-  ctx.font = '800 22px Outfit, sans-serif';
-  ctx.fillStyle = '#3d0a38';
-  ctx.fillText('CERTIFICADO OFICIAL', bx + 80, by + 70);
-  ctx.restore();
+  // 4) Texto arqueado "FELIZ 2027" blanco en la parte superior del cuadro
+  drawArchedText(
+    ctx,
+    'FELIZ 2027',
+    innerX + innerW / 2,
+    innerY + 890,
+    760,
+    '800 104px Outfit, sans-serif',
+    '#ffffff'
+  );
 
   const link = document.createElement('a');
   link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
   link.click();
-  showSkyToast('📷✨ ¡Foto con marco dorado descargada! 💖');
+  showSkyToast('Foto collage 2027 descargada.');
+}
+
+function drawFramedPhotoWithImg() {
+  const frameUrl = COLLAGE_FRAMES[nextCollageIdx % COLLAGE_FRAMES.length];
+  nextCollageIdx++;
+  const img = new Image();
+  img.onload = () => drawCollagePhoto(img);
+  img.src = frameUrl;
 }
 
 function takeFramedPhoto() {
