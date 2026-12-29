@@ -185,11 +185,10 @@ function updateMeowlHUD() {
 }
 
 let lastUnlockedSkyTier = 0;
-const SKY_NAMES = ['Algodón', 'Aurora', 'Nebulosa', 'Galaxia', 'Sueño', 'Cristal', 'Coral', 'Estelar', 'Arcoíris', 'Ópalo'];
 const unlockedSkies = [
   {
     level: 1,
-    name: 'Base',
+    name: 'Cielo',
     top: new THREE.Color('#8bd4ff'),
     mid: new THREE.Color('#c8ecff'),
     bot: new THREE.Color('#f7e8ff'),
@@ -224,7 +223,7 @@ function unlockRandomInfiniteSky(skyLv) {
 
   const skyObj = {
     level: skyLv,
-    name: SKY_NAMES[skyLv % SKY_NAMES.length],
+    name: 'Cielo',
     top: new THREE.Color().setHSL(baseHue, sat, lTop),
     mid: new THREE.Color().setHSL(midHue, sat, lMid),
     bot: new THREE.Color().setHSL(botHue, sat * 0.9, lBot),
@@ -233,7 +232,7 @@ function unlockRandomInfiniteSky(skyLv) {
   activeSkyIdx = unlockedSkies.length - 1;
   applyUnlockedSky(skyObj);
 
-  showSkyToast(`Nuevo Cielo Nv.${skyLv}: ${skyObj.name} (tocá el corazón de cielo para cambiar)`);
+  showSkyToast(`Nuevo Cielo Nv.${skyLv} desbloqueado (tocá el corazón de cielo para cambiar)`);
 }
 
 function cycleUnlockedSky() {
@@ -1228,9 +1227,8 @@ function createHeartSpriteTexture() {
       const aspect = (img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1);
       const drawH = 92;
       const drawW = drawH * aspect;
-      ctx.globalAlpha = 0.5;
-      ctx.drawImage(img, 64 - drawW / 2, 16, drawW, drawH);
       ctx.globalAlpha = 1.0;
+      ctx.drawImage(img, 64 - drawW / 2, 14, drawW, drawH);
     }
     ctx.restore();
     tex.needsUpdate = true;
@@ -1774,10 +1772,10 @@ meowlSpinGroup.add(gunRig);
 const gunRecoilGroup = new THREE.Group();
 gunRig.add(gunRecoilGroup);
 
-// Accesorios alternativos del dueño (solo 1 activo a la vez: pistola, violín, cerveza o ninguno)
+// Accesorios alternativos del dueño (solo 1 activo a la vez: violín por defecto, pistola, cerveza o ninguno)
 const violinRig = new THREE.Group();
 violinRig.position.set(1.75, 0.25, 0.85);
-violinRig.visible = false;
+violinRig.visible = true;
 meowlSpinGroup.add(violinRig);
 
 const beerRig = new THREE.Group();
@@ -1785,7 +1783,8 @@ beerRig.position.set(1.75, 0.1, 0.85);
 beerRig.visible = false;
 meowlSpinGroup.add(beerRig);
 
-let activeAccessory = 'gun';
+let activeAccessory = 'violin';
+gunRig.visible = false;
 function setActiveAccessory(accId) {
   activeAccessory = accId;
   gunRig.visible = accId === 'gun';
