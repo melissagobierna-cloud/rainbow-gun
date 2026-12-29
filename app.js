@@ -186,6 +186,32 @@ function updateMeowlHUD() {
 
 let lastUnlockedSkyLevel = 1;
 const SKY_NAMES = ['Algodón', 'Aurora', 'Nebulosa', 'Galaxia', 'Sueño', 'Cristal', 'Coral', 'Estelar', 'Arcoíris', 'Ópalo'];
+const unlockedSkies = [
+  {
+    level: 1,
+    name: 'Base',
+    top: new THREE.Color('#8bd4ff'),
+    mid: new THREE.Color('#c8ecff'),
+    bot: new THREE.Color('#f7e8ff'),
+  },
+];
+let activeSkyIdx = 0;
+
+function updateSkyChipLabel() {
+  const skyEl = document.getElementById('hud-sky-name');
+  if (!skyEl) return;
+  const current = unlockedSkies[activeSkyIdx] || unlockedSkies[0];
+  skyEl.textContent = `${current.name} (${activeSkyIdx + 1}/${unlockedSkies.length})`;
+}
+
+function applyUnlockedSky(sky) {
+  if (!sky) return;
+  baseSkyTop.copy(sky.top);
+  baseSkyMid.copy(sky.mid);
+  baseSkyBot.copy(sky.bot);
+  if (scene.fog) scene.fog.color.copy(baseSkyMid);
+  updateSkyChipLabel();
+}
 
 function unlockRandomInfiniteSky(skyLv) {
   const baseHue = Math.random();
@@ -196,13 +222,33 @@ function unlockRandomInfiniteSky(skyLv) {
   const lMid = isNightMode ? 0.24 : 0.84;
   const lBot = isNightMode ? 0.34 : 0.9;
 
-  baseSkyTop.setHSL(baseHue, sat, lTop);
-  baseSkyMid.setHSL(midHue, sat, lMid);
-  baseSkyBot.setHSL(botHue, sat * 0.9, lBot);
-  if (scene.fog) scene.fog.color.copy(baseSkyMid);
+  const skyObj = {
+    level: skyLv,
+    name: SKY_NAMES[skyLv % SKY_NAMES.length],
+    top: new THREE.Color().setHSL(baseHue, sat, lTop),
+    mid: new THREE.Color().setHSL(midHue, sat, lMid),
+    bot: new THREE.Color().setHSL(botHue, sat * 0.9, lBot),
+  };
+  unlockedSkies.push(skyObj);
+  activeSkyIdx = unlockedSkies.length - 1;
+  applyUnlockedSky(skyObj);
 
-  const label = SKY_NAMES[skyLv % SKY_NAMES.length];
-  showSkyToast(`Nuevo Cielo Nv.${skyLv} desbloqueado: ${label}`);
+  showSkyToast(`Nuevo Cielo Nv.${skyLv}: ${skyObj.name} (tocá el corazón de cielo para cambiar)`);
+}
+
+function cycleUnlockedSky() {
+  if (unlockedSkies.length <= 1) {
+    showSkyToast('Subí tu Aura para desbloquear más cielos aleatorios.');
+    return;
+  }
+  activeSkyIdx = (activeSkyIdx + 1) % unlockedSkies.length;
+  const sky = unlockedSkies[activeSkyIdx];
+  applyUnlockedSky(sky);
+  showSkyToast(`Cielo: ${sky.name} (${activeSkyIdx + 1}/${unlockedSkies.length})`);
+}
+
+if (hudAuraChip) {
+  hudAuraChip.addEventListener('click', cycleUnlockedSky);
 }
 
 function checkSkyLevelUnlock(auraValue) {
