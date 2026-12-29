@@ -2375,60 +2375,61 @@ function drawCollagePhoto(bgImg) {
   // 1) Fondo collage base (ahora limpio en el centro, sin marco pegado)
   ctx.drawImage(bgImg, 0, 0, outW, outH);
 
-  // 2) Posición del marco dorado más compacto para NO tapar ningún sticker existente
-  const frameW = 940;
-  const frameH = Math.round(frameW * (1466 / 2000)); // ~689px
-  const frameX = Math.round((outW - frameW) / 2); // 490
-  const frameY = 76;
+  // 2) Posición del marco dorado centrada entre los stickers (referencias 5, 8 y 11)
+  const frameW = 1220;
+  const frameH = Math.round(frameW * (1466 / 2000)); // 894px
+  const frameX = Math.round((outW - frameW) / 2); // 350
+  const frameY = 38;
 
-  // Apertura interior visible del marco dorado (respetando el borde interno real)
-  const innerX = frameX + Math.round(frameW * 0.115);
-  const innerY = frameY + Math.round(frameH * 0.125);
-  const innerW = Math.round(frameW * 0.77);
-  const innerH = Math.round(frameH * 0.75);
-  const footerH = 92;
-  const sceneH = innerH - footerH;
+  // Coordenadas EXACTAS de la apertura transparente de frame-gold.png rotado 90° horario
+  const holeX = frameX + Math.round(frameW * 0.108);
+  const holeY = frameY + Math.round(frameH * 0.151);
+  const holeW = Math.round(frameW * 0.768);
+  const holeH = Math.round(frameH * 0.694);
+  const footerH = 108;
+  const sceneH = holeH - footerH;
 
-  // 3) Escena 3D de Meowl centrada y recortada dentro de la apertura
+  // 3) Escena 3D de Meowl (extendida 6px bajo el borde para cero costuras)
+  const pad = 6;
   const srcW = canvas.width || window.innerWidth;
   const srcH = canvas.height || window.innerHeight;
-  const scale = Math.max(innerW / srcW, sceneH / srcH);
+  const scale = Math.max((holeW + pad * 2) / srcW, (sceneH + pad * 2) / srcH);
   const drawW = srcW * scale;
   const drawH = srcH * scale;
-  const drawX = innerX + (innerW - drawW) / 2;
-  const drawY = innerY + (sceneH - drawH) / 2;
+  const drawX = holeX - pad + (holeW + pad * 2 - drawW) / 2;
+  const drawY = holeY - pad + (sceneH + pad * 2 - drawH) / 2;
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(innerX, innerY, innerW, sceneH);
+  ctx.rect(holeX - pad, holeY - pad, holeW + pad * 2, sceneH + pad * 2);
   ctx.clip();
   ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  // 4) Franja blanca inferior integrada dentro del cuadro (con Aura y regalos bien visibles!)
+  // 4) Franja blanca inferior 100% dentro del área visible (textos negros con emojis)
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(innerX, innerY + sceneH, innerW, footerH);
+  ctx.fillRect(holeX - pad, holeY + sceneH, holeW + pad * 2, footerH + pad);
 
   const auraLv = getAuraLevel(activeAccount.aura);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#182038';
-  ctx.font = '800 32px Outfit, sans-serif';
-  ctx.fillText(`MEOWL DE ${activeAccount.user}`, innerX + innerW / 2, innerY + sceneH + 30);
+  ctx.fillStyle = '#111111';
+  ctx.font = '800 34px Outfit, sans-serif';
+  ctx.fillText(`MEOWL DE ${activeAccount.user}`, holeX + holeW / 2, holeY + sceneH + 34);
 
-  ctx.fillStyle = '#E04FD5';
-  ctx.font = '700 21px Outfit, sans-serif';
+  ctx.fillStyle = '#111111';
+  ctx.font = '700 22px Outfit, sans-serif';
   ctx.fillText(
-    `Aura Nv.${auraLv}  •  ${activeAccount.offeringsTotal} regalos  •  2026 → 2027`,
-    innerX + innerW / 2,
-    innerY + sceneH + 66
+    `✨ Aura Nv.${auraLv}  •  💗 ${activeAccount.offeringsTotal} regalos  •  2026 → 2027`,
+    holeX + holeW / 2,
+    holeY + sceneH + 76
   );
 
   // 5) Marco dorado PNG transparente superpuesto
   if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 20;
+    ctx.shadowBlur = 22;
     ctx.shadowOffsetY = 6;
     ctx.translate(frameX + frameW / 2, frameY + frameH / 2);
     ctx.rotate(Math.PI / 2);
@@ -2436,14 +2437,14 @@ function drawCollagePhoto(bgImg) {
     ctx.restore();
   }
 
-  // 6) Texto arqueado "FELIZ 2027" blanco en la parte superior del cuadro
+  // 6) Texto arqueado "FELIZ 2027" blanco dentro de la parte superior visible del cuadro
   drawArchedText(
     ctx,
     'FELIZ 2027',
-    innerX + innerW / 2,
-    innerY + 585,
-    510,
-    '800 68px Outfit, sans-serif',
+    holeX + holeW / 2,
+    holeY + 590,
+    515,
+    '800 84px Outfit, sans-serif',
     '#ffffff'
   );
 
