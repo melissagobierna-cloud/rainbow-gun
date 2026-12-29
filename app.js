@@ -170,7 +170,7 @@ function updateMeowlHUD() {
 
   const tier = getMagicTier(activeAccount.offeringsTotal);
   const auraLv = getAuraLevel(activeAccount.aura);
-  checkSkyLevelUnlock(activeAccount.aura);
+  if (isFiring) checkSkyLevelUnlock(activeAccount.aura);
   hudCodeEl.textContent = activeAccount.user;
   if (copyCodeChip) copyCodeChip.classList.add('logged-in');
   hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
@@ -184,7 +184,7 @@ function updateMeowlHUD() {
   renderGiftPanelMode();
 }
 
-let lastUnlockedSkyLevel = 1;
+let lastUnlockedSkyTier = 0;
 const SKY_NAMES = ['Algodón', 'Aurora', 'Nebulosa', 'Galaxia', 'Sueño', 'Cristal', 'Coral', 'Estelar', 'Arcoíris', 'Ópalo'];
 const unlockedSkies = [
   {
@@ -238,7 +238,7 @@ function unlockRandomInfiniteSky(skyLv) {
 
 function cycleUnlockedSky() {
   if (unlockedSkies.length <= 1) {
-    showSkyToast('Subí tu Aura para desbloquear más cielos aleatorios.');
+    showSkyToast('Farmeá Aura con START: desbloqueás un cielo cada 20 niveles.');
     return;
   }
   activeSkyIdx = (activeSkyIdx + 1) % unlockedSkies.length;
@@ -252,10 +252,12 @@ if (hudAuraChip) {
 }
 
 function checkSkyLevelUnlock(auraValue) {
+  if (!isFiring) return;
   const lv = getAuraLevel(auraValue);
-  if (lv > lastUnlockedSkyLevel) {
-    lastUnlockedSkyLevel = lv;
-    unlockRandomInfiniteSky(lv);
+  const skyTier = Math.floor(lv / 20);
+  if (skyTier > lastUnlockedSkyTier) {
+    lastUnlockedSkyTier = skyTier;
+    unlockRandomInfiniteSky(skyTier * 20);
   }
 }
 
