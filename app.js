@@ -1233,8 +1233,8 @@ function syncSkyMeowlPoints(islandList) {
     const pz = Math.sin(ang) * rad - 2.0;
 
     if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
-      const vHeart = MEOWL_VARIATIONS[Math.abs(seed + i) % MEOWL_VARIATIONS.length];
-      cTmp.set(vHeart.mCol);
+      const hIdx = (item?.varIdx != null ? item.varIdx : i * 7) % MEOWL_VARIATIONS.length;
+      cTmp.set(MEOWL_VARIATIONS[Math.abs(hIdx)].mCol);
       skyMeowlPos[heartCount * 3] = px;
       skyMeowlPos[heartCount * 3 + 1] = py;
       skyMeowlPos[heartCount * 3 + 2] = pz;
@@ -1243,8 +1243,8 @@ function syncSkyMeowlPoints(islandList) {
       skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
       heartCount++;
     } else if (starCount < MAX_SKY_MEOWLS) {
-      const vStar = MEOWL_VARIATIONS[Math.abs(seed + i + 3) % MEOWL_VARIATIONS.length];
-      cTmp.set(vStar.mCol);
+      const sIdx = ((item?.varIdx != null ? item.varIdx : i * 3) + starCount * 7) % MEOWL_VARIATIONS.length;
+      cTmp.set(MEOWL_VARIATIONS[Math.abs(sIdx)].mCol);
       skyStarPos[starCount * 3] = px;
       skyStarPos[starCount * 3 + 1] = py;
       skyStarPos[starCount * 3 + 2] = pz;
