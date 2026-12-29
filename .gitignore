@@ -1,0 +1,25 @@
+# Entornos y secretos (NUNCA subir a Git)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Scripts de deploy (privados / infraestructura local)
+deploy_scripts/
+.deploy_staging/
+
+# Dependencias y caches
+node_modules/
+server/.cache-*.json
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.bak

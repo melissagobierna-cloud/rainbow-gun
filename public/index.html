@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
+  <link rel="stylesheet" href="css/style.css?v=69" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-fx" aria-hidden="true">
+      <span class="fx-star fx-s1">✦</span>
+      <span class="fx-star fx-s2">✦</span>
+      <span class="fx-star fx-s3">✦</span>
+      <span class="fx-star fx-s4">✦</span>
+    </div>
+    <div class="loading-card y2k-window">
+      <div class="y2k-titlebar">
+        <span>MEOWL AURA 2027</span>
+        <span class="y2k-dots">_ □ ×</span>
+      </div>
+      <div class="loading-inner">
+        <img src="./meowl-sprite.png" alt="Meowl" class="loading-meowl-img" />
+        <p class="loading-title">Cargando cielo...</p>
+        <div class="loading-bar-track">
+          <div id="loading-bar" class="loading-bar-fill"></div>
+        </div>
+        <span id="loading-percent" class="loading-percent">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="hud-header">
+    <div class="brand">
+      <img src="./meowl-sprite.png" alt="Meowl" class="brand-meowl-logo" />
+      <div>
+        <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO!</h1>
+        <p class="brand-sub">Recibe regalos y eleva tu <span class="aura-rainbow">Aura</span> 2027</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="photo-btn" class="icon-btn capture-btn is-hidden" title="Descargar foto con marco dorado" aria-label="Descargar foto" type="button">
+        <span>📷</span>
+      </button>
+      <button id="share-btn" class="icon-btn" title="Mi Cuenta MEOWL AURA" aria-label="Mi Cuenta" type="button">
+        <span>🔑</span>
+      </button>
+      <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Nocturno / Claro)" aria-label="Cambiar modo de cielo" type="button">
+        <span id="theme-icon">🌙</span>
+      </button>
+      <button id="sound-btn" class="icon-btn" title="Sonido" aria-label="Alternar sonido" type="button">
+        <span id="sound-icon">🔇</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Banner de cielo visitado (cuando ves el cielo de otro usuario) -->
+  <div id="visited-sky-banner" class="visited-sky-banner is-hidden" aria-live="polite">
+    <span id="visited-sky-text">Visitando cielo</span>
+    <button id="go-my-sky-btn" class="visited-sky-btn" type="button">Ir a mi cielo</button>
+  </div>
+
+  <!-- HUD de Sesión y Cielo Activo -->
+  <section class="meowl-hud" aria-live="polite">
+    <div class="hud-chip code-chip" id="copy-code-chip" title="Entrar o Crear tu Cuenta MEOWL AURA">
+      <span class="chip-kicker" id="hud-account-kicker">MI CUENTA</span>
+      <strong id="hud-code">Invitado (Sin cuenta)</strong>
+    </div>
+    <div class="hud-chip is-hidden" id="hud-aura-chip">
+      <span class="chip-kicker">CIELO AURA DE MEOWL</span>
+      <strong id="hud-aura">Nv.1 · 0</strong>
+    </div>
+    <div class="hud-chip is-hidden" id="hud-offerings-chip">
+      <span class="chip-kicker">REGALOS DE FIN DE AÑO</span>
+      <strong id="hud-offerings">0</strong>
+    </div>
+    <div class="hud-chip acc-owner-chip is-hidden" id="owner-acc-bar">
+      <span class="chip-kicker">ACCESORIO</span>
+      <div class="acc-switch-row">
+        <button class="acc-opt-btn active" data-acc="gun" type="button" aria-label="Pistola arcoíris">🔫</button>
+        <button class="acc-opt-btn" data-acc="violin" type="button" aria-label="Violín">🎻</button>
+        <button class="acc-opt-btn" data-acc="beer" type="button" aria-label="Cerveza">🍺</button>
+        <button class="acc-opt-btn" data-acc="none" type="button" aria-label="Sin accesorio">🚫</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slider Secreto de Vista Previa (tecla P) -->
+  <div id="debug-gift-panel" class="debug-gift-panel" aria-hidden="true">
+    <div class="debug-gift-head">
+      <span>🎁 Vista previa Regalos</span>
+      <strong id="debug-gift-val">0</strong>
+    </div>
+    <input id="debug-gift-slider" type="range" min="0" max="1000" step="1" value="0" />
+    <small>Solo vista previa local · Tecla P para cerrar</small>
+  </div>
+
+  <!-- Toast de Regalos de Fin de Año y Eventos -->
+  <div id="sky-toast" class="sky-toast" role="status" aria-live="polite"></div>
+
+  <!-- Botón Corazón Flotante con Regalo Rosa -->
+  <button id="gift-fab" class="gift-fab" title="Abrir ventana de regalos" aria-label="Abrir regalos" type="button">
+    <svg class="pink-gift-icon" viewBox="0 0 48 48" width="84" height="84" aria-hidden="true">
+      <rect x="8" y="20" width="32" height="22" rx="4" fill="#ffb8f4" />
+      <rect x="6" y="14" width="36" height="8" rx="3" fill="#ff9ef0" />
+      <rect x="21" y="14" width="6" height="28" fill="#ffe6fb" />
+      <rect x="8" y="28" width="32" height="4" fill="#ffe6fb" />
+      <path d="M24 14 C17 5 9 8 14 14 Z" fill="#ffd1f8" />
+      <path d="M24 14 C31 5 39 8 34 14 Z" fill="#ffd1f8" />
+      <circle cx="24" cy="14" r="3.2" fill="#ffe6fb" />
+    </svg>
+  </button>
+
+  <!-- Panel de Regalos (cualquier persona puede regalar SIN cuenta; NO autoregalos; recibir requiere cuenta) -->
+  <div id="visitor-bar" class="visitor-bar">
+    <div class="visitor-header">
+      <div class="visitor-info">
+        <strong id="visitor-title">Dejar Regalo 2027</strong>
+        <span id="visitor-subtitle">Sin cuenta necesaria · Para cuentas registradas</span>
+      </div>
+      <button id="toggle-gift-panel" class="minimize-btn" title="Cerrar" type="button">×</button>
+    </div>
+    <div id="visitor-body" class="visitor-body">
+      <div class="visitor-meowl-banner">
+        <img src="./meowl-sprite.png" alt="Meowl" class="visitor-meowl-img" />
+        <span id="visitor-banner-copy">Cualquier persona puede dejar un regalo sin necesidad de cuenta.</span>
+      </div>
+
+      <!-- Aviso de bloqueo cuando intentás ver tu propio panel de regalo -->
+      <div id="self-gift-notice" class="self-gift-notice is-hidden">
+        <p id="self-gift-text">🚫 No podés dejarte autoregalos. Compartí tu link para recibir regalos o elegí el usuario de un amigo.</p>
+        <div class="self-gift-actions">
+          <button id="self-copy-link-btn" class="offering-btn" type="button">Copiar mi link</button>
+          <button id="gift-another-friend-btn" class="mine-btn" type="button">Regalar a un amigo</button>
+        </div>
+      </div>
+
+      <!-- Formulario de envío de regalo -->
+      <form id="gift-form" class="gift-form" novalidate>
+        <div id="recipient-field-wrap" class="gift-field-wrap">
+          <label class="gift-field-label" for="gift-recipient-input">Para (usuario con cuenta)</label>
+          <input id="gift-recipient-input" class="gift-msg-input" type="text" maxlength="20" placeholder="Ej: facu2027" autocomplete="off" required />
+        </div>
+        <div id="sender-field-wrap" class="gift-field-wrap">
+          <label class="gift-field-label" for="gift-sender-input">De parte de (opcional, sin cuenta)</label>
+          <input id="gift-sender-input" class="gift-msg-input" type="text" maxlength="30" placeholder="Tu nombre o dejalo vacío (Anónimo)" autocomplete="off" />
+        </div>
+        <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="30" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
+        <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="140" placeholder="Dedicatoria de Año Nuevo 2027..." required />
+        <p id="gift-form-feedback" class="form-feedback is-hidden" role="alert"></p>
+        <div class="visitor-actions">
+          <button id="send-offering-btn" class="offering-btn" type="submit">Enviar Regalo</button>
+          <button id="create-mine-btn" class="mine-btn" type="button">Mi Cuenta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <main class="hud-controls">
+    <div class="control-row">
+      <button id="start-btn" class="start-btn" disabled type="button">
+        <span class="btn-label">START</span>
+      </button>
+    </div>
+    <p class="hud-hint">🐾 Arrastra para rotar • Rueda para acercar ✨</p>
+  </main>
+
+  <!-- Modal Cuenta MEOWL AURA (Sistema de usuarios propio persistente, paralelo a JPConnect) -->
+  <div id="viral-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <button id="close-viral-modal" class="modal-close" aria-label="Cerrar" type="button">✕</button>
+      <div class="viral-badge">CUENTA MEOWL AURA · PARA RECIBIR REGALOS 2027</div>
+
+      <div class="modal-meowl-banner">
+        <span class="sparkle-star">✦</span>
+        <img src="./meowl-sprite.png" alt="Meowl" class="modal-meowl-img" />
+        <div class="modal-ny-copy">
+          <strong>¡Feliz Año Nuevo 2027!</strong>
+          <span>Creá tu cuenta para recibir regalos y elevar tu Aura</span>
+        </div>
+        <span class="sparkle-star">✦</span>
+      </div>
+
+      <!-- Vista Login / Registro -->
+      <div id="auth-view" class="auth-view">
+        <div class="auth-tabs" role="tablist">
+          <button id="tab-login-btn" class="auth-tab-btn active" type="button" role="tab" aria-selected="true">Iniciar Sesión</button>
+          <button id="tab-register-btn" class="auth-tab-btn" type="button" role="tab" aria-selected="false">Crear Cuenta</button>
+        </div>
+
+        <p class="modal-sub">Para <strong>recibir</strong> regalos necesitás una cuenta. Para <strong>dejar</strong> un regalo a un amigo no hace falta registrarse (y no valen autoregalos).</p>
+
+        <!-- Form Login -->
+        <form id="login-form" class="auth-fields" novalidate>
+          <input id="login-identifier" type="text" maxlength="80" placeholder="Usuario o Email" autocomplete="username" required />
+          <input id="login-password" type="password" maxlength="72" placeholder="Contraseña" autocomplete="current-password" required />
+          <p id="login-feedback" class="form-feedback is-hidden" role="alert"></p>
+          <button id="login-submit-btn" class="modal-primary-btn" type="submit">Entrar a mi Cielo</button>
+        </form>
+
+        <!-- Form Registro -->
+        <form id="register-form" class="auth-fields is-hidden" novalidate>
+          <input id="reg-username" type="text" maxlength="20" placeholder="Usuario único (3-20 letras/números)" autocomplete="username" required />
+          <input id="reg-email" type="email" maxlength="100" placeholder="Email (opcional)" autocomplete="email" />
+          <input id="reg-password" type="password" maxlength="72" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="new-password" required />
+          <input id="reg-password2" type="password" maxlength="72" placeholder="Repetir contraseña" autocomplete="new-password" required />
+          <p id="register-feedback" class="form-feedback is-hidden" role="alert"></p>
+          <button id="register-submit-btn" class="modal-primary-btn" type="submit">Crear mi Cuenta MEOWL AURA</button>
+        </form>
+
+        <!-- Descubrir cielos registrados -->
+        <div id="leaderboard-box" class="leaderboard-box is-hidden">
+          <span class="leaderboard-title">✨ Cielos registrados para dejar regalos:</span>
+          <div id="leaderboard-list" class="leaderboard-list"></div>
+        </div>
+      </div>
+
+      <!-- Vista Cuenta Activa -->
+      <div id="account-view" class="account-view is-hidden">
+        <h2>MEOWL AURA · <span id="card-code">USUARIO</span></h2>
+        <div class="social-card" id="social-card">
+          <div class="social-stats">
+            <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
+            <div><span>Regalos recibidos</span><strong id="card-offerings">0</strong></div>
+          </div>
+          <div class="social-greet" id="card-greet">¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria.</div>
+        </div>
+
+        <form id="greeting-form" class="greeting-edit-row" novalidate>
+          <input id="greeting-input" class="gift-msg-input" type="text" maxlength="120" placeholder="Tu mensaje de bienvenida para tus amigos..." />
+          <button id="save-greeting-btn" class="mine-btn save-greet-btn" type="submit">Guardar</button>
+        </form>
+
+        <div id="share-url-preview" class="share-url-preview"></div>
+        <button id="copy-viral-btn" class="modal-primary-btn" type="button">Copiar Link para recibir Regalos 2027</button>
+        <button id="visit-own-sky-btn" class="mine-btn is-hidden" type="button">Volver a mi propio Cielo</button>
+
+        <div class="gifts-inbox-wrap">
+          <div class="gifts-inbox-head">
+            <span>🎁 Regalos en tu Cielo</span>
+            <span id="gifts-inbox-count">0</span>
+          </div>
+          <div id="gifts-inbox-list" class="gifts-inbox-list"></div>
+        </div>
+
+        <button id="logout-btn" class="logout-btn" type="button">Cerrar sesión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orden FSC obligatorio: config.js -> auth.js -> app.js -> fsc-button.js -->
+  <script src="js/config.js?v=69"></script>
+  <script src="js/auth.js?v=69"></script>
+  <script type="module" src="js/app.js?v=69"></script>
+  <script src="https://vps-4455523-x.dattaweb.com/fscauth/js/fsc-button.js" data-fsc-pos="top-left" data-fsc-size="34" data-fsc-footer="0" data-fsc-perfil="0"></script>
+</body>
+
+</html>

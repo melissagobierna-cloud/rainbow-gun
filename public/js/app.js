@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from './vendor/three.module.js';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 // ---------- Error Guard para pantalla de carga ----------
 window.addEventListener('error', (ev) => {
@@ -24,19 +24,32 @@ const themeBtn = document.getElementById('theme-btn');
 const themeIcon = document.getElementById('theme-icon');
 const shareBtn = document.getElementById('share-btn');
 const copyCodeChip = document.getElementById('copy-code-chip');
+const hudAccountKicker = document.getElementById('hud-account-kicker');
 const hudCodeEl = document.getElementById('hud-code');
 const hudAuraEl = document.getElementById('hud-aura');
 const hudOfferingsEl = document.getElementById('hud-offerings');
-const hudTierEl = document.getElementById('hud-tier');
 const hudAuraChip = document.getElementById('hud-aura-chip');
 const hudOfferingsChip = document.getElementById('hud-offerings-chip');
-const hudTierChip = document.getElementById('hud-tier-chip');
 const ownerAccBar = document.getElementById('owner-acc-bar');
 const skyToastEl = document.getElementById('sky-toast');
+const visitedSkyBanner = document.getElementById('visited-sky-banner');
+const visitedSkyText = document.getElementById('visited-sky-text');
+const goMySkyBtn = document.getElementById('go-my-sky-btn');
 const visitorBar = document.getElementById('visitor-bar');
 const visitorTitleEl = document.getElementById('visitor-title');
+const visitorSubtitleEl = document.getElementById('visitor-subtitle');
+const visitorBannerCopy = document.getElementById('visitor-banner-copy');
+const selfGiftNotice = document.getElementById('self-gift-notice');
+const selfGiftText = document.getElementById('self-gift-text');
+const selfCopyLinkBtn = document.getElementById('self-copy-link-btn');
+const giftAnotherFriendBtn = document.getElementById('gift-another-friend-btn');
+const giftForm = document.getElementById('gift-form');
+const giftRecipientInput = document.getElementById('gift-recipient-input');
+const senderFieldWrap = document.getElementById('sender-field-wrap');
+const giftSenderInput = document.getElementById('gift-sender-input');
 const giftNameInput = document.getElementById('gift-name-input');
 const giftMsgInput = document.getElementById('gift-msg-input');
+const giftFormFeedback = document.getElementById('gift-form-feedback');
 const photoBtn = document.getElementById('photo-btn');
 const debugGiftPanel = document.getElementById('debug-gift-panel');
 const debugGiftSlider = document.getElementById('debug-gift-slider');
@@ -49,23 +62,38 @@ const viralModal = document.getElementById('viral-modal');
 const closeViralModal = document.getElementById('close-viral-modal');
 const authView = document.getElementById('auth-view');
 const accountView = document.getElementById('account-view');
-const authUserInput = document.getElementById('auth-user');
-const authPassInput = document.getElementById('auth-pass');
-const authSubmitBtn = document.getElementById('auth-submit-btn');
+const tabLoginBtn = document.getElementById('tab-login-btn');
+const tabRegisterBtn = document.getElementById('tab-register-btn');
+const loginForm = document.getElementById('login-form');
+const loginIdentifierInput = document.getElementById('login-identifier');
+const loginPasswordInput = document.getElementById('login-password');
+const loginFeedback = document.getElementById('login-feedback');
+const loginSubmitBtn = document.getElementById('login-submit-btn');
+const registerForm = document.getElementById('register-form');
+const regUsernameInput = document.getElementById('reg-username');
+const regEmailInput = document.getElementById('reg-email');
+const regPasswordInput = document.getElementById('reg-password');
+const regPassword2Input = document.getElementById('reg-password2');
+const registerFeedback = document.getElementById('register-feedback');
+const registerSubmitBtn = document.getElementById('register-submit-btn');
+const leaderboardBox = document.getElementById('leaderboard-box');
+const leaderboardList = document.getElementById('leaderboard-list');
 const logoutBtn = document.getElementById('logout-btn');
 const cardCodeEl = document.getElementById('card-code');
 const cardAuraEl = document.getElementById('card-aura');
 const cardOfferingsEl = document.getElementById('card-offerings');
-const cardTierEl = document.getElementById('card-tier');
 const cardGreetEl = document.getElementById('card-greet');
+const greetingForm = document.getElementById('greeting-form');
+const greetingInput = document.getElementById('greeting-input');
 const shareUrlPreview = document.getElementById('share-url-preview');
 const copyViralBtn = document.getElementById('copy-viral-btn');
+const visitOwnSkyBtn = document.getElementById('visit-own-sky-btn');
+const giftsInboxCount = document.getElementById('gifts-inbox-count');
+const giftsInboxList = document.getElementById('gifts-inbox-list');
 
-// ---------- Sesión Secreta en Memoria (NO se crea Meowl ni se guarda en el navegador) ----------
+// ---------- Parámetros de URL y Estado del Sistema de Usuarios + Regalos ----------
 const urlParams = new URLSearchParams(window.location.search);
-const visitedCode = (urlParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
-let pendingUrlGift = urlParams.get('ofrenda');
-let pendingUrlMsg = (urlParams.get('msg') || '').slice(0, 60);
+let visitedCode = (urlParams.get('code') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20);
 
 // 20 Variaciones distintas de Meowls + Cuetes con colores CONTRASTANTES!
 const MEOWL_VARIATIONS = [
@@ -108,22 +136,23 @@ function createRandomRocketData(customMsg = '', forcedSeed = null, customGiftNam
   };
 }
 
-// La cuenta solo vive en RAM mientras la sesión está abierta con usuario + contraseña secreta
+// Cuenta logueada real (persistida en MongoDB via RainbowAuth)
 let activeAccount = null;
-// Regalos visibles en la isla aunque el visitante esté en modo invitado
-const guestIslandRockets = [];
+// Cielo actualmente visible (el propio del usuario logueado o el de ?code=USUARIO)
+let viewedSky = null;
+let visitedSkyNotFound = false;
+let forceGiftAnotherFriend = false;
+// Vista previa local del slider tecla P (nunca altera la base de datos)
+let debugPreviewRockets = null;
+// Acumulador para sincronizar Aura al backend sin saturar requests
+let pendingAuraDelta = 0;
+let pendingShotsDelta = 0;
+let auraSyncTimer = null;
 
 function getIslandRockets() {
-  return activeAccount ? activeAccount.islandRockets : guestIslandRockets;
-}
-
-async function hashSecret(user, pass) {
-  const raw = `${user}:${pass}`;
-  if (window.crypto && window.crypto.subtle) {
-    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  }
-  return btoa(raw);
+  if (debugPreviewRockets !== null) return debugPreviewRockets;
+  if (viewedSky && Array.isArray(viewedSky.gifts)) return viewedSky.gifts;
+  return [];
 }
 
 function getMagicTier(count) {
@@ -134,7 +163,7 @@ function getMagicTier(count) {
 }
 
 function getAuraLevel(aura) {
-  return Math.max(1, Math.floor(Math.sqrt(aura / 40)) + 1);
+  return Math.max(1, Math.floor(Math.sqrt((aura || 0) / 40)) + 1);
 }
 
 let toastTimer = null;
@@ -142,43 +171,295 @@ function showSkyToast(msg) {
   skyToastEl.textContent = msg;
   skyToastEl.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 3800);
+  toastTimer = setTimeout(() => skyToastEl.classList.remove('visible'), 4000);
 }
 
-function updateMeowlHUD() {
-  if (!activeAccount) {
-    hudCodeEl.textContent = 'Invitado (Sin Meowl)';
-    if (copyCodeChip) copyCodeChip.classList.remove('logged-in');
-    hudAuraChip.style.display = 'none';
-    hudOfferingsChip.style.display = 'none';
-    if (hudTierChip) hudTierChip.style.display = 'none';
-    if (ownerAccBar) ownerAccBar.style.display = 'none';
-    if (photoBtn) photoBtn.style.display = 'none';
-    authView.style.display = 'flex';
-    accountView.style.display = 'none';
+function setFeedback(el, message, type = 'error') {
+  if (!el) return;
+  if (!message) {
+    el.textContent = '';
+    el.classList.add('is-hidden');
+    el.classList.remove('error', 'success');
+    return;
+  }
+  el.textContent = message;
+  el.classList.remove('is-hidden', 'error', 'success');
+  el.classList.add(type === 'success' ? 'success' : 'error');
+}
+
+function getPublicBaseUrl() {
+  if (window.CONFIG && window.CONFIG.PUBLIC_URL) {
+    return window.CONFIG.PUBLIC_URL;
+  }
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
+function getMyShareUrl() {
+  if (!activeAccount) return getPublicBaseUrl();
+  return `${getPublicBaseUrl()}?code=${encodeURIComponent(activeAccount.username)}`;
+}
+
+function scheduleAuraSync() {
+  if (!activeAccount || !viewedSky || !viewedSky.isOwner) return;
+  if (auraSyncTimer) return;
+  auraSyncTimer = setTimeout(async () => {
+    auraSyncTimer = null;
+    await flushAuraSync();
+  }, 3500);
+}
+
+async function flushAuraSync() {
+  if (!activeAccount || !window.RainbowAuth || (pendingAuraDelta <= 0 && pendingShotsDelta <= 0)) return;
+  const auraDelta = pendingAuraDelta;
+  const shotsDelta = pendingShotsDelta;
+  pendingAuraDelta = 0;
+  pendingShotsDelta = 0;
+  try {
+    const res = await window.RainbowAuth.syncAura(auraDelta, shotsDelta);
+    if (res.ok && res.data) {
+      activeAccount.aura = res.data.aura;
+      activeAccount.shotsCount = res.data.shotsCount;
+      if (viewedSky && viewedSky.isOwner) {
+        viewedSky.aura = res.data.aura;
+      }
+      updateMeowlHUD();
+    }
+  } catch (_) {
+    // reintentar en el próximo ciclo si falla red
+  }
+}
+
+window.addEventListener('pagehide', () => {
+  if (pendingAuraDelta > 0 || pendingShotsDelta > 0) {
+    flushAuraSync();
+  }
+});
+
+function renderGiftsInbox() {
+  if (!giftsInboxList || !giftsInboxCount) return;
+  giftsInboxList.textContent = '';
+
+  const gifts = activeAccount && viewedSky && viewedSky.isOwner
+    ? viewedSky.gifts
+    : (activeAccount && Array.isArray(activeAccount._ownGifts) ? activeAccount._ownGifts : []);
+
+  giftsInboxCount.textContent = String(gifts.length);
+
+  if (gifts.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'gifts-inbox-empty';
+    empty.textContent = 'Todavía no recibiste regalos. Compartí tu link para que tus amigos te dejen uno sin registrarse.';
+    giftsInboxList.appendChild(empty);
     return;
   }
 
-  authView.style.display = 'none';
-  accountView.style.display = 'flex';
-  hudAuraChip.style.display = 'flex';
-  hudOfferingsChip.style.display = 'flex';
-  if (hudTierChip) hudTierChip.style.display = 'none';
-  if (ownerAccBar) ownerAccBar.style.display = 'flex';
-  if (photoBtn) photoBtn.style.display = 'inline-flex';
+  for (const g of gifts) {
+    const row = document.createElement('div');
+    row.className = 'gift-inbox-item';
 
-  const tier = getMagicTier(activeAccount.offeringsTotal);
-  const auraLv = getAuraLevel(activeAccount.aura);
-  hudCodeEl.textContent = activeAccount.user;
-  if (copyCodeChip) copyCodeChip.classList.add('logged-in');
-  hudAuraEl.textContent = `Nv.${auraLv} · ${activeAccount.aura.toLocaleString('es-AR')}`;
-  hudOfferingsEl.textContent = `${activeAccount.islandRockets.length} en isla (${activeAccount.offeringsTotal} total)`;
-  if (hudTierEl) hudTierEl.textContent = tier.name;
+    const meta = document.createElement('div');
+    meta.className = 'gift-inbox-meta';
 
-  cardCodeEl.textContent = activeAccount.user;
-  cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
-  cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
-  if (cardTierEl) cardTierEl.textContent = tier.name;
+    const title = document.createElement('span');
+    title.className = 'gift-inbox-title';
+    title.textContent = `🎁 ${g.giftName || g.label}`;
+
+    const msg = document.createElement('span');
+    msg.className = 'gift-inbox-msg';
+    msg.textContent = `"${g.message || g.msg || ''}"`;
+
+    const from = document.createElement('span');
+    from.className = 'gift-inbox-from';
+    const who = g.senderName || 'Anónimo';
+    from.textContent = `De: ${who}${g.senderIsGuest ? ' (invitado)' : ''}`;
+
+    meta.appendChild(title);
+    meta.appendChild(msg);
+    meta.appendChild(from);
+    row.appendChild(meta);
+
+    if (g.id) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'gift-del-btn';
+      delBtn.textContent = 'Borrar';
+      let confirmTimeout = null;
+      delBtn.addEventListener('click', async () => {
+        if (!delBtn.classList.contains('confirming')) {
+          delBtn.classList.add('confirming');
+          delBtn.textContent = '¿Seguro?';
+          clearTimeout(confirmTimeout);
+          confirmTimeout = setTimeout(() => {
+            delBtn.classList.remove('confirming');
+            delBtn.textContent = 'Borrar';
+          }, 3000);
+          return;
+        }
+        delBtn.disabled = true;
+        const res = await window.RainbowAuth.deleteGift(g.id);
+        if (res.ok) {
+          if (viewedSky && viewedSky.isOwner) {
+            viewedSky.gifts = viewedSky.gifts.filter((item) => item.id !== g.id);
+            viewedSky.offeringsTotal = res.data.offeringsTotal;
+          }
+          if (activeAccount) {
+            activeAccount.offeringsTotal = res.data.offeringsTotal;
+            if (Array.isArray(activeAccount._ownGifts)) {
+              activeAccount._ownGifts = activeAccount._ownGifts.filter((item) => item.id !== g.id);
+            }
+          }
+          syncOrbitingOfferings();
+          updateMeowlHUD();
+          showSkyToast('Regalo eliminado de tu cielo.');
+        } else {
+          delBtn.disabled = false;
+          delBtn.classList.remove('confirming');
+          delBtn.textContent = 'Borrar';
+          showSkyToast(res.data?.error || 'No se pudo borrar el regalo.');
+        }
+      });
+      row.appendChild(delBtn);
+    }
+
+    giftsInboxList.appendChild(row);
+  }
+}
+
+function updateGiftPanelUI() {
+  if (!visitorBar) return;
+  setFeedback(giftFormFeedback, '');
+
+  const isViewingSky = Boolean(viewedSky);
+  const blockedSelf = Boolean(isViewingSky && !viewedSky.canSendGift && !forceGiftAnotherFriend);
+
+  if (blockedSelf) {
+    visitorTitleEl.textContent = `Tu Cielo (@${viewedSky.username})`;
+    if (visitorSubtitleEl) visitorSubtitleEl.textContent = 'Regla MEOWL AURA: no valen autoregalos';
+    if (visitorBannerCopy) visitorBannerCopy.textContent = 'Compartí tu link para que otros te dejen regalos, o regalale a un amigo.';
+    if (selfGiftNotice) selfGiftNotice.classList.remove('is-hidden');
+    if (giftForm) giftForm.classList.add('is-hidden');
+    if (selfGiftText) {
+      selfGiftText.textContent = viewedSky.isOwner
+        ? '🚫 No podés dejarte autoregalos. Compartí tu link para recibir regalos o elegí el usuario de un amigo.'
+        : '🚫 No podés dejarte autoregalos desde tu propio navegador. Si querés, regalale a otro usuario.';
+    }
+    if (selfCopyLinkBtn) {
+      selfCopyLinkBtn.classList.toggle('is-hidden', !activeAccount);
+    }
+    return;
+  }
+
+  if (selfGiftNotice) selfGiftNotice.classList.add('is-hidden');
+  if (giftForm) giftForm.classList.remove('is-hidden');
+
+  if (isViewingSky && !forceGiftAnotherFriend && viewedSky.canSendGift) {
+    visitorTitleEl.textContent = `Regalo 2027 para @${viewedSky.username}`;
+    if (visitorSubtitleEl) visitorSubtitleEl.textContent = 'Cualquiera puede regalar sin cuenta';
+    if (visitorBannerCopy) visitorBannerCopy.textContent = `Dejá un Meowl regalo en el cielo de @${viewedSky.username}. No necesitás registrarte.`;
+    if (giftRecipientInput) {
+      giftRecipientInput.value = viewedSky.username;
+      giftRecipientInput.readOnly = true;
+    }
+  } else {
+    visitorTitleEl.textContent = 'Dejar Regalo 2027';
+    if (visitorSubtitleEl) visitorSubtitleEl.textContent = 'Sin cuenta necesaria · Destinatario con cuenta';
+    if (visitorBannerCopy) visitorBannerCopy.textContent = 'Escribí el usuario de un amigo registrado para dejarle un regalo en su cielo.';
+    if (giftRecipientInput) {
+      if (forceGiftAnotherFriend) {
+        giftRecipientInput.value = '';
+      }
+      giftRecipientInput.readOnly = false;
+    }
+  }
+
+  if (senderFieldWrap) {
+    senderFieldWrap.classList.toggle('is-hidden', Boolean(activeAccount));
+  }
+  if (createMineBtn) {
+    createMineBtn.textContent = activeAccount ? 'Mi Cuenta' : 'Crear Cuenta';
+  }
+}
+
+function updateMeowlHUD() {
+  // 1. Chip de cuenta
+  if (activeAccount) {
+    if (hudAccountKicker) hudAccountKicker.textContent = 'MI CUENTA';
+    hudCodeEl.textContent = `@${activeAccount.username}`;
+    if (copyCodeChip) copyCodeChip.classList.add('logged-in');
+    authView.classList.add('is-hidden');
+    accountView.classList.remove('is-hidden');
+
+    const ownAura = viewedSky && viewedSky.isOwner ? viewedSky.aura : activeAccount.aura;
+    const ownOff = viewedSky && viewedSky.isOwner ? viewedSky.offeringsTotal : activeAccount.offeringsTotal;
+    const ownLv = getAuraLevel(ownAura);
+
+    cardCodeEl.textContent = `@${activeAccount.username}`;
+    cardAuraEl.textContent = `Nv.${ownLv} (${(ownAura || 0).toLocaleString('es-AR')})`;
+    cardOfferingsEl.textContent = String(ownOff || 0);
+    cardGreetEl.textContent = activeAccount.greeting || '¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria.';
+    if (greetingInput && document.activeElement !== greetingInput) {
+      greetingInput.value = activeAccount.greeting || '';
+    }
+    shareUrlPreview.textContent = getMyShareUrl();
+    if (visitOwnSkyBtn) {
+      const viewingOther = Boolean(visitedCode && visitedCode.toLowerCase() !== activeAccount.username.toLowerCase());
+      visitOwnSkyBtn.classList.toggle('is-hidden', !viewingOther);
+    }
+    renderGiftsInbox();
+  } else {
+    if (hudAccountKicker) hudAccountKicker.textContent = 'MI CUENTA';
+    hudCodeEl.textContent = 'Invitado (Sin cuenta)';
+    if (copyCodeChip) copyCodeChip.classList.remove('logged-in');
+    authView.classList.remove('is-hidden');
+    accountView.classList.add('is-hidden');
+  }
+
+  // 2. Chips de cielo (visibles tanto en tu propio cielo como al visitar el cielo de un amigo)
+  if (viewedSky) {
+    hudAuraChip.classList.remove('is-hidden');
+    hudOfferingsChip.classList.remove('is-hidden');
+    if (photoBtn) photoBtn.classList.remove('is-hidden');
+    const skyAuraLv = getAuraLevel(viewedSky.aura);
+    hudAuraEl.textContent = `Nv.${skyAuraLv} · ${(viewedSky.aura || 0).toLocaleString('es-AR')}`;
+    const shownCount = getIslandRockets().length;
+    hudOfferingsEl.textContent = `${shownCount} en cielo (${viewedSky.offeringsTotal || 0} total)`;
+    if (ownerAccBar) {
+      ownerAccBar.classList.toggle('is-hidden', !viewedSky.isOwner);
+    }
+  } else {
+    hudAuraChip.classList.add('is-hidden');
+    hudOfferingsChip.classList.add('is-hidden');
+    if (ownerAccBar) ownerAccBar.classList.add('is-hidden');
+    if (photoBtn) photoBtn.classList.add('is-hidden');
+  }
+
+  // 3. Banner cuando estás visitando un ?code= ajeno o inexistente
+  if (visitedSkyBanner) {
+    const viewingOtherRegistered = Boolean(
+      viewedSky && (!activeAccount || !viewedSky.isOwner)
+    );
+    if (viewingOtherRegistered) {
+      visitedSkyBanner.classList.remove('is-hidden');
+      if (visitedSkyText) {
+        visitedSkyText.textContent = `✨ Cielo de @${viewedSky.username} · ${viewedSky.offeringsTotal} regalo${viewedSky.offeringsTotal === 1 ? '' : 's'}`;
+      }
+      if (goMySkyBtn) {
+        goMySkyBtn.textContent = activeAccount ? 'Ir a mi cielo' : 'Crear mi cuenta';
+      }
+    } else if (visitedSkyNotFound && visitedCode) {
+      visitedSkyBanner.classList.remove('is-hidden');
+      if (visitedSkyText) {
+        visitedSkyText.textContent = `⚠️ @${visitedCode} no tiene cuenta (para recibir regalos hay que tener cuenta)`;
+      }
+      if (goMySkyBtn) {
+        goMySkyBtn.textContent = activeAccount ? 'Ir a mi cielo' : 'Crear cuenta';
+      }
+    } else {
+      visitedSkyBanner.classList.add('is-hidden');
+    }
+  }
+
+  updateGiftPanelUI();
 }
 
 // ---------- State ----------
@@ -1901,10 +2182,15 @@ function fireShot(multiplier = 1) {
   updateMuzzleTransform();
 
   shotCount++;
-  if (activeAccount) {
+  if (activeAccount && viewedSky && viewedSky.isOwner) {
     // Los cohetes en tu isla y tu popularidad ayudan a farmear mucha más Aura al disparar!
-    const popularityBonus = 1 + activeAccount.offeringsTotal * 0.25 + activeAccount.islandRockets.length * 0.5;
-    activeAccount.aura += Math.round(25 * popularityBonus * (multiplier > 1 ? 2 : 1));
+    const popularityBonus = 1 + (viewedSky.offeringsTotal || 0) * 0.25 + viewedSky.gifts.length * 0.5;
+    const gained = Math.round(25 * popularityBonus * (multiplier > 1 ? 2 : 1));
+    activeAccount.aura = (activeAccount.aura || 0) + gained;
+    viewedSky.aura = activeAccount.aura;
+    pendingAuraDelta += gained;
+    pendingShotsDelta += 1;
+    scheduleAuraSync();
     updateMeowlHUD();
   }
   // Cada 100 disparos: efecto 67 + aumenta rapidez del aura + modo loco!
@@ -2062,103 +2348,351 @@ themeBtn.addEventListener('click', () => {
   applySkyMode();
 });
 
-// ---------- Modal Auth Secreto (Usuario + Contraseña) & Cohetes sin cuenta ----------
-function getMyShareUrl() {
-  if (!activeAccount) return window.location.origin + window.location.pathname;
-  return `${window.location.origin}${window.location.pathname}?code=${activeAccount.user}`;
+// ---------- Sistema de Usuarios MEOWL AURA (Real, Persistente) & Regalos ----------
+async function loadSkyByUsername(username, { updateUrl = false, silentNotFound = false } = {}) {
+  if (!window.RainbowAuth) return false;
+  const clean = String(username || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20);
+  if (!clean) return false;
+
+  const res = await window.RainbowAuth.getSky(clean);
+  if (!res.ok) {
+    viewedSky = null;
+    visitedSkyNotFound = res.status === 404;
+    visitedCode = clean;
+    syncOrbitingOfferings();
+    updateMeowlHUD();
+    if (!silentNotFound) {
+      showSkyToast(res.data?.error || 'Esa cuenta no existe. Para recibir regalos hay que tener una cuenta.');
+    }
+    return false;
+  }
+
+  visitedSkyNotFound = false;
+  forceGiftAnotherFriend = false;
+  const owner = res.data.owner;
+  const gifts = Array.isArray(res.data.gifts) ? res.data.gifts : [];
+  const viewer = res.data.viewer || {};
+  viewedSky = {
+    username: owner.username,
+    displayName: owner.displayName || owner.username,
+    greeting: owner.greeting || '',
+    accessory: owner.accessory || 'gun',
+    aura: owner.aura || 0,
+    offeringsTotal: owner.offeringsTotal || 0,
+    gifts,
+    isOwner: Boolean(viewer.isOwner),
+    canSendGift: Boolean(viewer.canSendGift),
+    cannotSendReason: viewer.cannotSendReason || null,
+  };
+  visitedCode = owner.username;
+  if (viewedSky.isOwner && activeAccount) {
+    activeAccount.aura = owner.aura || 0;
+    activeAccount.offeringsTotal = owner.offeringsTotal || 0;
+    activeAccount.accessory = owner.accessory || 'gun';
+    activeAccount._ownGifts = gifts;
+  }
+  setActiveAccessory(viewedSky.accessory || 'gun');
+
+  if (updateUrl) {
+    const nextUrl = `${window.location.pathname}?code=${encodeURIComponent(owner.username)}`;
+    window.history.replaceState({}, document.title, nextUrl);
+  }
+
+  syncOrbitingOfferings();
+  updateMeowlHUD();
+  return true;
 }
 
-function openViralModal() {
-  if (activeAccount) {
+async function loadOwnSky({ updateUrl = false } = {}) {
+  if (!activeAccount || !window.RainbowAuth) return false;
+  const res = await window.RainbowAuth.getMyGifts();
+  if (!res.ok) return false;
+
+  visitedSkyNotFound = false;
+  forceGiftAnotherFriend = false;
+  const owner = res.data.owner;
+  const gifts = Array.isArray(res.data.gifts) ? res.data.gifts : [];
+  activeAccount = Object.assign({}, activeAccount, owner, { _ownGifts: gifts });
+  viewedSky = {
+    username: owner.username,
+    displayName: owner.displayName || owner.username,
+    greeting: owner.greeting || '',
+    accessory: owner.accessory || 'gun',
+    aura: owner.aura || 0,
+    offeringsTotal: owner.offeringsTotal || 0,
+    gifts,
+    isOwner: true,
+    canSendGift: false,
+    cannotSendReason: 'SELF_GIFT_FORBIDDEN',
+  };
+  visitedCode = '';
+  setActiveAccessory(viewedSky.accessory || 'gun');
+
+  if (updateUrl) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  syncOrbitingOfferings();
+  updateMeowlHUD();
+  return true;
+}
+
+async function loadLeaderboard() {
+  if (!leaderboardBox || !leaderboardList || !window.RainbowAuth) return;
+  try {
+    const res = await window.RainbowAuth.getLeaderboard();
+    if (!res.ok || !Array.isArray(res.data.skies) || res.data.skies.length === 0) {
+      leaderboardBox.classList.add('is-hidden');
+      return;
+    }
+    leaderboardList.textContent = '';
+    for (const sky of res.data.skies) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'leaderboard-chip';
+      btn.textContent = `@${sky.username} (${sky.offeringsTotal} 🎁)`;
+      btn.addEventListener('click', async () => {
+        viralModal.classList.remove('open');
+        const ok = await loadSkyByUsername(sky.username, { updateUrl: true });
+        if (ok) {
+          showSkyToast(`Visitando el cielo de @${sky.username}. ¡Dejale un regalo!`);
+        }
+      });
+      leaderboardList.appendChild(btn);
+    }
+    leaderboardBox.classList.remove('is-hidden');
+  } catch (_) {
+    leaderboardBox.classList.add('is-hidden');
+  }
+}
+
+function setAuthTab(tab) {
+  const isLogin = tab === 'login';
+  if (tabLoginBtn) {
+    tabLoginBtn.classList.toggle('active', isLogin);
+    tabLoginBtn.setAttribute('aria-selected', String(isLogin));
+  }
+  if (tabRegisterBtn) {
+    tabRegisterBtn.classList.toggle('active', !isLogin);
+    tabRegisterBtn.setAttribute('aria-selected', String(!isLogin));
+  }
+  if (loginForm) loginForm.classList.toggle('is-hidden', !isLogin);
+  if (registerForm) registerForm.classList.toggle('is-hidden', isLogin);
+  setFeedback(loginFeedback, '');
+  setFeedback(registerFeedback, '');
+}
+
+if (tabLoginBtn) tabLoginBtn.addEventListener('click', () => setAuthTab('login'));
+if (tabRegisterBtn) tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+
+function openViralModal(defaultTab = 'login') {
+  if (!activeAccount) {
+    setAuthTab(defaultTab);
+    loadLeaderboard();
+  } else {
     shareUrlPreview.textContent = getMyShareUrl();
+    if (!Array.isArray(activeAccount._ownGifts)) {
+      window.RainbowAuth.getMyGifts().then((res) => {
+        if (res.ok && activeAccount) {
+          activeAccount._ownGifts = res.data.gifts || [];
+          activeAccount.offeringsTotal = res.data.owner?.offeringsTotal ?? activeAccount.offeringsTotal;
+          activeAccount.aura = res.data.owner?.aura ?? activeAccount.aura;
+          updateMeowlHUD();
+        }
+      });
+    }
   }
   updateMeowlHUD();
   viralModal.classList.add('open');
 }
 
-shareBtn.addEventListener('click', openViralModal);
-copyCodeChip.addEventListener('click', openViralModal);
+shareBtn.addEventListener('click', () => openViralModal('login'));
+copyCodeChip.addEventListener('click', () => openViralModal('login'));
 closeViralModal.addEventListener('click', () => viralModal.classList.remove('open'));
 viralModal.addEventListener('click', (e) => {
   if (e.target === viralModal) viralModal.classList.remove('open');
 });
 
-authSubmitBtn.addEventListener('click', async () => {
-  const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
-  const pass = authPassInput.value;
-  if (!user || pass.length < 3) {
-    showSkyToast('Ingresá tu usuario y una contraseña secreta (mín. 3 caracteres).');
-    return;
-  }
-  const passHash = await hashSecret(user, pass);
-  activeAccount = {
-    user,
-    passHash,
-    aura: 0,
-    offeringsTotal: 0,
-    islandRockets: [],
-  };
-  authPassInput.value = '';
+if (goMySkyBtn) {
+  goMySkyBtn.addEventListener('click', async () => {
+    if (activeAccount) {
+      await loadOwnSky({ updateUrl: true });
+      showSkyToast(`Volviste a tu cielo @${activeAccount.username} ✨`);
+    } else {
+      openViralModal('register');
+    }
+  });
+}
 
-  // Si entró con un cohete + mensaje en el link para su usuario, dejarlo en la isla de Meowl!
-  if (pendingUrlGift && (!visitedCode || visitedCode === user)) {
-    const rData = createRandomRocketData(pendingUrlMsg, pendingUrlGift);
-    activeAccount.offeringsTotal += 1;
-    activeAccount.islandRockets.push(rData);
-    pendingUrlGift = null;
-    pendingUrlMsg = '';
-    showSkyToast(`🎁✨ "${rData.label}" en tu isla: "${rData.msg}" 💖`);
-  } else {
-    showSkyToast(`Bienvenido ${user}. Recibe regalos de fin de año para elevar tu Aura y tu Cielo 2027.`);
-  }
+if (visitOwnSkyBtn) {
+  visitOwnSkyBtn.addEventListener('click', async () => {
+    viralModal.classList.remove('open');
+    await loadOwnSky({ updateUrl: true });
+    showSkyToast(`Volviste a tu cielo @${activeAccount.username} ✨`);
+  });
+}
 
-  shareUrlPreview.textContent = getMyShareUrl();
-  syncOrbitingOfferings();
-  updateMeowlHUD();
-});
+if (loginForm) {
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setFeedback(loginFeedback, '');
+    const identifier = loginIdentifierInput ? loginIdentifierInput.value.trim() : '';
+    const password = loginPasswordInput ? loginPasswordInput.value : '';
+    if (!identifier || !password) {
+      setFeedback(loginFeedback, 'Ingresá tu usuario (o email) y contraseña.');
+      return;
+    }
 
-logoutBtn.addEventListener('click', () => {
+    if (loginSubmitBtn) loginSubmitBtn.disabled = true;
+    const res = await window.RainbowAuth.login({ identifier, password });
+    if (loginSubmitBtn) loginSubmitBtn.disabled = false;
+
+    if (!res.ok) {
+      setFeedback(loginFeedback, res.data?.error || 'Usuario o contraseña incorrectos.');
+      return;
+    }
+
+    activeAccount = res.data.user;
+    if (loginPasswordInput) loginPasswordInput.value = '';
+    if (visitedCode && visitedCode.toLowerCase() !== activeAccount.username.toLowerCase()) {
+      await loadSkyByUsername(visitedCode);
+      const mine = await window.RainbowAuth.getMyGifts();
+      if (mine.ok) activeAccount._ownGifts = mine.data.gifts || [];
+    } else {
+      await loadOwnSky({ updateUrl: Boolean(visitedCode) });
+    }
+    updateMeowlHUD();
+    showSkyToast(`¡Bienvenido @${activeAccount.username}! Tu cielo 2027 está listo.`);
+  });
+}
+
+if (registerForm) {
+  registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setFeedback(registerFeedback, '');
+    const username = regUsernameInput ? regUsernameInput.value.trim() : '';
+    const email = regEmailInput ? regEmailInput.value.trim() : '';
+    const password = regPasswordInput ? regPasswordInput.value : '';
+    const password2 = regPassword2Input ? regPassword2Input.value : '';
+
+    if (!/^[a-zA-Z0-9_-]{3,20}$/.test(username)) {
+      setFeedback(registerFeedback, 'El usuario debe tener 3 a 20 caracteres (letras, números, - o _).');
+      return;
+    }
+    if (password.length < 6) {
+      setFeedback(registerFeedback, 'La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (password !== password2) {
+      setFeedback(registerFeedback, 'Las contraseñas no coinciden.');
+      return;
+    }
+
+    if (registerSubmitBtn) registerSubmitBtn.disabled = true;
+    const res = await window.RainbowAuth.register({ username, email, password });
+    if (registerSubmitBtn) registerSubmitBtn.disabled = false;
+
+    if (!res.ok) {
+      setFeedback(registerFeedback, res.data?.error || 'No se pudo crear la cuenta.');
+      return;
+    }
+
+    activeAccount = res.data.user;
+    if (regPasswordInput) regPasswordInput.value = '';
+    if (regPassword2Input) regPassword2Input.value = '';
+    await loadOwnSky({ updateUrl: true });
+    updateMeowlHUD();
+    showSkyToast(`🎉 ¡Cuenta @${activeAccount.username} creada! Compartí tu link para recibir regalos 2027.`);
+  });
+}
+
+if (greetingForm) {
+  greetingForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activeAccount || !greetingInput) return;
+    const greeting = greetingInput.value.trim();
+    if (!greeting) return;
+    const res = await window.RainbowAuth.updateProfile({ greeting });
+    if (res.ok && res.data.user) {
+      activeAccount.greeting = res.data.user.greeting;
+      if (viewedSky && viewedSky.isOwner) viewedSky.greeting = res.data.user.greeting;
+      updateMeowlHUD();
+      showSkyToast('Mensaje de bienvenida guardado ✨');
+    } else {
+      showSkyToast(res.data?.error || 'No se pudo guardar el mensaje.');
+    }
+  });
+}
+
+logoutBtn.addEventListener('click', async () => {
+  await flushAuraSync();
+  await window.RainbowAuth.logout();
   activeAccount = null;
-  setActiveAccessory('gun');
-  syncOrbitingOfferings();
+  forceGiftAnotherFriend = false;
+  if (visitedCode) {
+    await loadSkyByUsername(visitedCode);
+  } else {
+    viewedSky = null;
+    setActiveAccessory('gun');
+    syncOrbitingOfferings();
+  }
   updateMeowlHUD();
-  showSkyToast('Sesión cerrada. Ningún dato quedó guardado en el navegador.');
+  viralModal.classList.remove('open');
+  showSkyToast('Sesión cerrada correctamente.');
 });
 
 document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    if (!activeAccount) return;
-    setActiveAccessory(btn.dataset.acc);
+  btn.addEventListener('click', async () => {
+    if (!activeAccount || !viewedSky || !viewedSky.isOwner) return;
+    const acc = btn.dataset.acc;
+    setActiveAccessory(acc);
+    viewedSky.accessory = acc;
+    activeAccount.accessory = acc;
+    await window.RainbowAuth.updateProfile({ accessory: acc });
   });
 });
 
-copyViralBtn.addEventListener('click', async () => {
-  if (!activeAccount) return;
+async function copyShareLinkToClipboard(buttonEl) {
+  if (!activeAccount) {
+    openViralModal('register');
+    return;
+  }
   const url = getMyShareUrl();
-  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) 🎫✨ -> ${url}`;
+  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWL AURA (@${activeAccount.username}) ✨ -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = 'Link copiado para Año Nuevo 2027';
-    setTimeout(() => (copyViralBtn.textContent = 'Copiar Link para recibir Regalos 2027'), 2200);
+    if (buttonEl) {
+      const orig = buttonEl.textContent;
+      buttonEl.textContent = '¡Link copiado!';
+      setTimeout(() => {
+        buttonEl.textContent = orig;
+      }, 2200);
+    }
+    showSkyToast('Link copiado. Compartilo para recibir regalos 2027 🎁');
   } catch {
-    showSkyToast('Copiá el link de arriba para compartir.');
+    showSkyToast(`Compartí tu link: ${url}`);
   }
-});
-
-// Si entró con ?ofrenda=... sin iniciar sesión, avisar que necesita su contraseña secreta para recibirlo
-if (pendingUrlGift) {
-  showSkyToast('🔐 Entrá con tu usuario y contraseña secreta (🔑) para recibir tu regalo de fin de año 🎁');
 }
 
-// Cualquier persona (sin tener Meowl) puede dejar un regalo de fin de año con su mensaje
-if (visitedCode) {
-  visitorTitleEl.textContent = `Regalo 2027 para ${visitedCode}`;
-} else {
-  visitorTitleEl.textContent = 'Regalo de Fin de Año 2027';
+copyViralBtn.addEventListener('click', () => copyShareLinkToClipboard(copyViralBtn));
+if (selfCopyLinkBtn) {
+  selfCopyLinkBtn.addEventListener('click', () => copyShareLinkToClipboard(selfCopyLinkBtn));
+}
+if (giftAnotherFriendBtn) {
+  giftAnotherFriendBtn.addEventListener('click', () => {
+    forceGiftAnotherFriend = true;
+    updateGiftPanelUI();
+    if (giftRecipientInput) giftRecipientInput.focus();
+  });
 }
 
 if (giftFab) {
   giftFab.addEventListener('click', () => {
+    const willOpen = !visitorBar.classList.contains('open');
+    if (willOpen) {
+      forceGiftAnotherFriend = false;
+      updateGiftPanelUI();
+    }
     visitorBar.classList.toggle('open');
   });
 }
@@ -2166,16 +2700,19 @@ if (giftFab) {
 if (toggleGiftPanelBtn) {
   toggleGiftPanelBtn.addEventListener('click', () => {
     visitorBar.classList.remove('open');
+    forceGiftAnotherFriend = false;
   });
 }
 
-// ---------- Foto con Marco Dorado (Solo Usuario Logueado) ----------
+// ---------- Foto con Marco Dorado ----------
 const frameOverlayImg = new Image();
 frameOverlayImg.src = './frame-gold.png';
 const meowlPhotoBadgeImg = new Image();
 meowlPhotoBadgeImg.src = './meowl-sprite.png';
 
 function drawFramedPhotoWithImg() {
+  const skyTarget = viewedSky || activeAccount;
+  if (!skyTarget) return;
   renderer.render(scene, camera);
 
   const srcW = canvas.width || window.innerWidth;
@@ -2226,8 +2763,7 @@ function drawFramedPhotoWithImg() {
     }
   }
 
-  // Título principal (sin "de fin de año", sin paréntesis, con brillos) + info abajo + mensaje 2027 debajo del recuadro
-  const auraLv = getAuraLevel(activeAccount.aura);
+  const auraLv = getAuraLevel(skyTarget.aura);
   const pillW = Math.min(920, innerW - 36);
   const pillH = 84;
   const pillX = (outW - pillW) / 2;
@@ -2248,7 +2784,7 @@ function drawFramedPhotoWithImg() {
   ctx.fillStyle = '#E04FD5';
   ctx.font = '800 31px Outfit, sans-serif';
   ctx.fillText(
-    `✦ ¡MIS MEOWL REGALOS ${activeAccount.user}! ✦`,
+    `✦ ¡MIS MEOWL REGALOS ${skyTarget.username.toUpperCase()}! ✦`,
     outW / 2,
     pillY + 30
   );
@@ -2257,12 +2793,11 @@ function drawFramedPhotoWithImg() {
   ctx.fillStyle = '#3d0a38';
   ctx.font = '700 19px Outfit, sans-serif';
   ctx.fillText(
-    `Aura Nv.${auraLv} · ${activeAccount.offeringsTotal} regalos`,
+    `Aura Nv.${auraLv} · ${skyTarget.offeringsTotal || 0} regalos`,
     outW / 2,
     pillY + 61
   );
 
-  // Mensaje lindo felicitando por el 2027 debajo de la nube/recuadro
   ctx.save();
   ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
   ctx.shadowBlur = 8;
@@ -2275,7 +2810,6 @@ function drawFramedPhotoWithImg() {
   );
   ctx.restore();
 
-  // "MEOWL AURA" 30% más grande (30px), SIN caja/nube, solo texto junto al PNG de Meowl + regalo rosa
   const bx = innerX + 22;
   const by = innerY + 18;
   if (meowlPhotoBadgeImg.complete && meowlPhotoBadgeImg.naturalWidth > 0) {
@@ -2302,14 +2836,14 @@ function drawFramedPhotoWithImg() {
   ctx.restore();
 
   const link = document.createElement('a');
-  link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
+  link.download = `meowl-aura-2027-${skyTarget.username.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
   link.click();
   showSkyToast('📷✨ ¡Foto con marco dorado descargada! 💖');
 }
 
 function takeFramedPhoto() {
-  if (!activeAccount) return;
+  if (!viewedSky && !activeAccount) return;
   if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
     drawFramedPhotoWithImg();
   } else {
@@ -2319,19 +2853,23 @@ function takeFramedPhoto() {
 
 if (photoBtn) photoBtn.addEventListener('click', takeFramedPhoto);
 
-// ---------- Slider de cantidad de regalos (Tecla P) ----------
+// ---------- Slider de Vista Previa Local (Tecla P — NO altera la BD) ----------
 function setGiftCountTo(targetCount) {
   const n = Math.max(0, Math.min(1000, parseInt(targetCount, 10) || 0));
-  const list = getIslandRockets();
-  while (list.length < n) {
-    list.push(createRandomRocketData(`Regalo #${list.length + 1} · ¡Feliz Año Nuevo 2027!`, (list.length + 1) * 7919, `Meowl ${list.length + 1}`));
+  if (!debugPreviewRockets) {
+    debugPreviewRockets = [];
   }
-  if (list.length > n) {
-    list.length = n;
+  while (debugPreviewRockets.length < n) {
+    debugPreviewRockets.push(
+      createRandomRocketData(
+        `Vista previa #${debugPreviewRockets.length + 1}`,
+        (debugPreviewRockets.length + 1) * 7919,
+        `Meowl ${debugPreviewRockets.length + 1}`
+      )
+    );
   }
-  if (activeAccount) {
-    activeAccount.offeringsTotal = n;
-    updateMeowlHUD();
+  if (debugPreviewRockets.length > n) {
+    debugPreviewRockets.length = n;
   }
   if (debugGiftVal) debugGiftVal.textContent = String(n);
   if (debugGiftSlider) debugGiftSlider.value = String(n);
@@ -2349,6 +2887,9 @@ window.addEventListener('keydown', (e) => {
       const current = getIslandRockets().length;
       if (debugGiftSlider) debugGiftSlider.value = String(current);
       if (debugGiftVal) debugGiftVal.textContent = String(current);
+    } else {
+      debugPreviewRockets = null;
+      syncOrbitingOfferings();
     }
   }
 });
@@ -2359,58 +2900,111 @@ if (debugGiftSlider) {
   });
 }
 
-sendOfferingBtn.addEventListener('click', async () => {
-  const giftName = giftNameInput ? giftNameInput.value.trim() : '';
-  const userMsg = giftMsgInput ? giftMsgInput.value.trim() : '';
-  if (!giftName) {
-    showSkyToast('🐱 ¡Escribí el nombre del Meowl regalo para poder enviarlo! ✨');
-    if (giftNameInput) giftNameInput.focus();
-    return;
-  }
-  if (!userMsg) {
-    showSkyToast('Escribí una dedicatoria cute para dejar tu regalo.');
-    if (giftMsgInput) giftMsgInput.focus();
-    return;
-  }
+// ---------- Enviar Regalo (Sin cuenta necesaria; NO autoregalos; Destinatario requiere cuenta) ----------
+if (giftForm) {
+  giftForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setFeedback(giftFormFeedback, '');
 
-  const rData = createRandomRocketData(userMsg, null, giftName);
-  const targetUser = visitedCode || (activeAccount ? activeAccount.user : 'TU-AMIGO');
-  const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&name=${encodeURIComponent(rData.giftName)}&msg=${encodeURIComponent(rData.msg)}`;
+    const recipientUsername = giftRecipientInput ? giftRecipientInput.value.trim() : '';
+    const senderName = giftSenderInput ? giftSenderInput.value.trim() : '';
+    const giftName = giftNameInput ? giftNameInput.value.trim() : '';
+    const userMsg = giftMsgInput ? giftMsgInput.value.trim() : '';
 
-  ensureAudio();
-  playPrizeFanfare();
-  spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
-  spawnShockRing(rData.hue);
+    if (!recipientUsername) {
+      setFeedback(giftFormFeedback, 'Escribí el usuario de la cuenta que va a recibir el regalo.');
+      if (giftRecipientInput) giftRecipientInput.focus();
+      return;
+    }
 
-  if (activeAccount && (!visitedCode || visitedCode === activeAccount.user)) {
-    activeAccount.offeringsTotal += 1;
-    activeAccount.islandRockets.push(rData);
+    if (activeAccount && recipientUsername.toLowerCase() === activeAccount.username.toLowerCase()) {
+      setFeedback(giftFormFeedback, '🚫 No podés dejarte autoregalos. Compartí tu link para que otros te regalen.');
+      showSkyToast('🚫 No podés dejarte autoregalos.');
+      return;
+    }
+
+    if (!giftName) {
+      setFeedback(giftFormFeedback, 'Escribí el nombre del Meowl regalo para poder enviarlo.');
+      if (giftNameInput) giftNameInput.focus();
+      return;
+    }
+
+    if (!userMsg) {
+      setFeedback(giftFormFeedback, 'Escribí una dedicatoria de Año Nuevo 2027.');
+      if (giftMsgInput) giftMsgInput.focus();
+      return;
+    }
+
+    if (sendOfferingBtn) sendOfferingBtn.disabled = true;
+    const res = await window.RainbowAuth.sendGift({
+      recipientUsername,
+      giftName,
+      message: userMsg,
+      senderName: activeAccount ? undefined : senderName,
+    });
+    if (sendOfferingBtn) sendOfferingBtn.disabled = false;
+
+    if (!res.ok) {
+      const errMsg = res.data?.error || 'No se pudo enviar el regalo.';
+      setFeedback(giftFormFeedback, errMsg, 'error');
+      showSkyToast(errMsg);
+      return;
+    }
+
+    const createdGift = res.data.gift;
+    const recipientInfo = res.data.recipient;
+
+    ensureAudio();
+    playPrizeFanfare();
+    spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), createdGift.hue);
+    spawnShockRing(createdGift.hue);
+
     if (giftNameInput) giftNameInput.value = '';
     if (giftMsgInput) giftMsgInput.value = '';
-    syncOrbitingOfferings();
-    updateMeowlHUD();
-    showSkyToast(`🎁💖 ¡"${rData.giftName}" sumado a tu cielo! "${rData.msg}" ✨`);
+    setFeedback(giftFormFeedback, `🎁 ¡"${createdGift.giftName}" enviado a @${recipientInfo.username}!`, 'success');
+    showSkyToast(`🎁✨ ¡"${createdGift.giftName}" dejado en el cielo de @${recipientInfo.username}!`);
+
+    if (viewedSky && viewedSky.username.toLowerCase() === recipientInfo.username.toLowerCase()) {
+      viewedSky.gifts.unshift(createdGift);
+      viewedSky.aura = recipientInfo.aura;
+      viewedSky.offeringsTotal = recipientInfo.offeringsTotal;
+      debugPreviewRockets = null;
+      syncOrbitingOfferings();
+      updateMeowlHUD();
+    } else {
+      forceGiftAnotherFriend = false;
+      await loadSkyByUsername(recipientInfo.username, { updateUrl: true });
+    }
+  });
+}
+
+createMineBtn.addEventListener('click', () => {
+  openViralModal(activeAccount ? 'login' : 'register');
+});
+
+// ---------- Inicialización de Sesión + Cielo (con retry por orden de carga FSC) ----------
+async function initMeowlApp() {
+  if (typeof window.RainbowAuth === 'undefined' || typeof window.CONFIG === 'undefined') {
+    setTimeout(initMeowlApp, 80);
     return;
   }
 
-  guestIslandRockets.push(rData);
-  if (giftNameInput) giftNameInput.value = '';
-  if (giftMsgInput) giftMsgInput.value = '';
-  syncOrbitingOfferings();
-
-  try {
-    await navigator.clipboard.writeText(`Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser}) -> "${rData.msg}" ${giftLink}`);
-    showSkyToast(`"${rData.giftName}" visible en el cielo. Link copiado para ${targetUser}.`);
-  } catch {
-    showSkyToast(`"${rData.giftName}" agregado al cielo.`);
+  const session = await window.RainbowAuth.verifySession();
+  if (session.ok && session.user) {
+    activeAccount = session.user;
   }
-});
 
-createMineBtn.addEventListener('click', openViralModal);
+  if (visitedCode) {
+    await loadSkyByUsername(visitedCode);
+  } else if (activeAccount) {
+    await loadOwnSky();
+  } else {
+    syncOrbitingOfferings();
+    updateMeowlHUD();
+  }
+}
 
-syncOrbitingOfferings();
-updateMeowlHUD();
-
+initMeowlApp();
 applySkyMode();
 
 window.addEventListener('resize', () => {
@@ -2640,8 +3234,12 @@ function animate() {
     if (slot.fireTimer <= 0) {
       slot.fireTimer = 1.4 + Math.random() * 1.8;
       launchInfiniteRocketFrom(slot);
-      if (activeAccount) {
-        activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
+      if (activeAccount && viewedSky && viewedSky.isOwner) {
+        const bonus = Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
+        activeAccount.aura = (activeAccount.aura || 0) + bonus;
+        viewedSky.aura = activeAccount.aura;
+        pendingAuraDelta += bonus;
+        scheduleAuraSync();
       }
     }
   }
@@ -2673,7 +3271,7 @@ function animate() {
   }
 
   // Embellecer mundo, estrellas, capa de hasta 1.000 Meowls y aura según popularidad
-  const totalOff = activeAccount ? activeAccount.offeringsTotal : 0;
+  const totalOff = viewedSky ? (viewedSky.offeringsTotal || 0) : 0;
   const tier = getMagicTier(totalOff);
   skyMeowlPoints.rotation.y = elapsed * (isFiring ? 0.35 : 0.12);
   starField.material.size = 0.52 + (tier.level - 1) * 0.16;

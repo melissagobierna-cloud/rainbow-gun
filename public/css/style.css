@@ -1140,3 +1140,295 @@ body {
     opacity: 0;
   }
 }
+
+/* ---------- FSC & MEOWL AURA Real User System Styles ---------- */
+#fscFooterFijo,
+#fscFooterApps,
+.fsc-footer-boton {
+  display: none !important;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.visited-sky-banner {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #F274E9;
+  color: #3d0a38;
+  font-size: 0.8rem;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(242, 116, 233, 0.28);
+  max-width: 92vw;
+}
+
+.visited-sky-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: none;
+  background: #F274E9;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.visited-sky-btn:hover {
+  background: #d849cf;
+}
+
+.gift-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gift-field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gift-field-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #7a194a;
+  letter-spacing: 0.02em;
+}
+
+.gift-msg-input[readonly] {
+  background: #fff3fd;
+  color: #7a194a;
+  font-weight: 700;
+}
+
+.self-gift-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff0fa;
+  border: 1.5px solid #F274E9;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #5c0f3f;
+  line-height: 1.35;
+}
+
+.self-gift-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.form-feedback {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 8px;
+  line-height: 1.3;
+}
+
+.form-feedback.error {
+  background: #ffe3ec;
+  border: 1.5px solid #d6336c;
+  color: #8c123d;
+}
+
+.form-feedback.success {
+  background: #e6fcf5;
+  border: 1.5px solid #12b886;
+  color: #0b5d44;
+}
+
+.modal-card {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-sub {
+  font-size: 0.8rem;
+  color: #4a1236;
+  line-height: 1.35;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #fff0fa;
+  border: 1.5px solid rgba(242, 116, 233, 0.45);
+}
+
+.auth-tab-btn {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #69123f;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.auth-tab-btn.active {
+  background: #F274E9;
+  color: #ffffff;
+}
+
+.greeting-edit-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.save-greet-btn {
+  flex: 0 0 auto;
+  padding: 9px 12px;
+  white-space: nowrap;
+}
+
+.gifts-inbox-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff6fd;
+  border: 1.5px solid rgba(242, 116, 233, 0.55);
+}
+
+.gifts-inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #69123f;
+}
+
+.gifts-inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.gifts-inbox-empty {
+  font-size: 0.76rem;
+  color: #7a194a;
+  opacity: 0.8;
+  text-align: center;
+  padding: 8px 4px;
+}
+
+.gift-inbox-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid rgba(242, 116, 233, 0.45);
+}
+
+.gift-inbox-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gift-inbox-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #3d0a38;
+  word-break: break-word;
+}
+
+.gift-inbox-msg {
+  font-size: 0.75rem;
+  color: #5c1946;
+  word-break: break-word;
+}
+
+.gift-inbox-from {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #a62666;
+}
+
+.gift-del-btn {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(166, 38, 102, 0.35);
+  background: #ffffff;
+  color: #8a2c2c;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.gift-del-btn.confirming {
+  background: #d6336c;
+  border-color: #d6336c;
+  color: #ffffff;
+}
+
+.leaderboard-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(242, 116, 233, 0.5);
+}
+
+.leaderboard-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #7a194a;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.leaderboard-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #F274E9;
+  background: #fff5fc;
+  color: #4f0c2f;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.leaderboard-chip:hover {
+  background: #F274E9;
+  color: #ffffff;
+}
+

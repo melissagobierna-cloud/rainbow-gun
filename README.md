@@ -1,17 +1,49 @@
-# Meowl & Rainbow P88
+# MEOWL AURA (Rainbow Gun) — Ecosistema Fullscreen (FSC)
 
-Página web interactiva en 3D (lista para GitHub Pages) con **Meowl** en el centro y la **Walther P88** a su lado bajo un cielo celeste claro. Al pulsar el botón **START**, Meowl da giros de **360°** y baila al ritmo mientras la pistola dispara brillos multicolores arcoíris que alteran el cielo de forma aleatoria.
+Experiencia 3D interactiva con **Meowl**, accesorios intercambiables (**Walther P88**, **Violín**, **Cerveza**), fuegos artificiales arcoíris y sistema completo de cuentas y **Regalos de Fin de Año 2027**.
 
-## Archivos
-- `index.html` — Estructura de la página e importación de Three.js
-- `style.css` — Estilos modernos tipo glassmorphism y botón arcoíris
-- `app.js` — Escena 3D, carga de ambos modelos `.glb`, giro/baile de Meowl, partículas arcoíris, cielo celeste reactivo y audio opcional
-- `meowl.glb` — Modelo 3D de Meowl
-- `walther_p88_gun.glb` — Modelo 3D de la Walther P88
+## Reglas de MEOWL AURA
+1. **Cualquier usuario puede dejar un regalo sin necesidad de cuenta** (visitando `?code=<usuario>` o ingresando el usuario destinatario en el panel de regalos).
+2. **No puedes dejarte autoregalos** (validado en interfaz y bloqueado en servidor tanto por sesión JWT como por navegador/dispositivo).
+3. **Si quieres recibir regalos debes tener una cuenta** (registro/login persistente en MongoDB, paralelo a `jpconnect`, con cielo persistente, bandeja de regalos, progreso de Aura, accesorios y foto con marco dorado).
 
-## Cómo publicarlo en GitHub Pages
-1. Crea un repositorio nuevo y público en GitHub (por ejemplo `meowl-rainbow-p88`).
-2. Sube los 5 archivos (`index.html`, `style.css`, `app.js`, `meowl.glb`, `walther_p88_gun.glb`) a la rama `main`.
-3. Ve a **Settings → Pages**.
-4. En **Source**, selecciona `Deploy from a branch`, elige la rama `main` y carpeta `/ (root)`, y pulsa **Save**.
-5. En unos minutos tu página estará disponible en `https://<tu-usuario>.github.io/meowl-rainbow-p88/`.
+## Estructura del proyecto (estándar FSC)
+```text
+rainbow-gun/
+├── server.js               # Backend Express (Puerto 3265, BASE_PATH=/rainbowgun)
+├── models/                 # Modelos Mongoose (User, Gift)
+├── middleware/             # Autenticación JWT y control de dispositivo anti-autoregalo
+├── routes/                 # API auth, gifts/sky y contrato /api/fsc/assets
+├── public/                 # Todo el frontend (HTML/CSS/JS separados + Three.js + modelos 3D)
+│   ├── index.html
+│   ├── css/style.css
+│   ├── js/
+│   │   ├── config.js       # window.CONFIG (auto-detecta local vs VPS/producción)
+│   │   ├── auth.js         # Cliente del sistema de usuarios y regalos
+│   │   ├── app.js          # Escena 3D Three.js + lógica interactiva
+│   │   └── vendor/         # Three.js 0.145.0 local (sin importmap inline)
+│   ├── meowls-gif/
+│   └── *.glb / *.png
+├── tests/                  # Pruebas automatizadas de API y cumplimiento FSC
+├── install.bat             # Instalación de dependencias + creación de .env
+├── run.bat                 # Libera SOLO el puerto 3265 y levanta npm run dev
+├── .env.example            # Plantilla de variables de entorno
+└── deploy_scripts/         # Scripts de deploy dual-hosting VPS + FTP (gitignored)
+```
+
+## Ejecución en local
+```bat
+install.bat
+run.bat
+```
+- App local: `http://localhost:3265/rainbowgun/`
+- Healthcheck: `http://localhost:3265/rainbowgun/health`
+
+## Pruebas automatizadas
+```bash
+npm run test:compliance
+npm test
+```
+
+## Producción
+- Sitio público: `https://fullscreencode.com/rainbowgun/`
