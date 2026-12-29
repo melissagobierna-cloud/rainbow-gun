@@ -1723,8 +1723,23 @@ function triggerRandomSkyAlteration(hue, intensity = 1) {
   spawnShockRing(hue);
 }
 
+const gamerBtn = document.getElementById('gamer-btn');
+const gamerIcon = document.getElementById('gamer-icon');
+let isGamerMode = false;
+
+function applyGamerMode() {
+  document.body.classList.toggle('gamer-mode', isGamerMode);
+  if (gamerIcon) gamerIcon.textContent = isGamerMode ? '💗' : '🎮';
+}
+
+if (gamerBtn) {
+  gamerBtn.addEventListener('click', () => {
+    isGamerMode = !isGamerMode;
+    applyGamerMode();
+  });
+}
+
 function applySkyMode() {
-  document.body.classList.toggle('gamer-mode', isNightMode);
   if (isNightMode) {
     baseSkyTop.copy(nightBaseTop);
     baseSkyMid.copy(nightBaseMid);
@@ -2438,16 +2453,17 @@ function drawCollagePhoto(bgImg) {
     ctx.restore();
   }
 
-  // 6) Texto arqueado "FELIZ 2027" blanco dentro de la parte superior visible del cuadro
-  drawArchedText(
-    ctx,
-    'FELIZ 2027',
-    holeX + holeW / 2,
-    holeY + 590,
-    515,
-    '800 84px Outfit, sans-serif',
-    '#ffffff'
-  );
+  // 6) Texto "FELIZ 2027" debajo del marco dorado (según marca de referencia)
+  ctx.save();
+  ctx.font = '800 92px Outfit, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 5;
+  ctx.fillText('FELIZ 2027', outW / 2, frameY + frameH + 62);
+  ctx.restore();
 
   const link = document.createElement('a');
   link.download = `meowl-aura-2027-${activeAccount.user.toLowerCase()}.png`;
