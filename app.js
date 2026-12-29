@@ -1739,21 +1739,63 @@ function triggerRandomSkyAlteration(hue, intensity = 1) {
 
 const gamerBtn = document.getElementById('gamer-btn');
 const gamerIcon = document.getElementById('gamer-icon');
+const greenBtn = document.getElementById('green-btn');
+const greenIcon = document.getElementById('green-icon');
 let isGamerMode = false;
+let isGreenMode = false;
+let xpSkyTex = null;
 
-function applyGamerMode() {
+function applyThemeModes() {
   document.body.classList.toggle('gamer-mode', isGamerMode);
+  document.body.classList.toggle('green-mode', isGreenMode);
   if (gamerIcon) gamerIcon.textContent = isGamerMode ? '🩷' : '🎮';
+  if (greenIcon) greenIcon.textContent = isGreenMode ? '🩷' : '🌿';
+
+  if (isGreenMode) {
+    if (!xpSkyTex) {
+      xpSkyTex = new THREE.TextureLoader().load('./xp-sky.jpg', (tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+        if (isGreenMode) {
+          scene.background = tex;
+          scene.environment = tex;
+        }
+      });
+      xpSkyTex.mapping = THREE.EquirectangularReflectionMapping;
+      if ('colorSpace' in xpSkyTex) xpSkyTex.colorSpace = THREE.SRGBColorSpace;
+    }
+    skyDome.visible = false;
+    scene.background = xpSkyTex;
+    scene.environment = xpSkyTex;
+    if (scene.fog) scene.fog.density = 0;
+  } else {
+    skyDome.visible = true;
+    scene.environment = null;
+    if (!(scene.background instanceof THREE.Color)) {
+      scene.background = new THREE.Color('#a8e0ff');
+    }
+    applySkyMode();
+  }
 }
 
 if (gamerBtn) {
   gamerBtn.addEventListener('click', () => {
     isGamerMode = !isGamerMode;
-    applyGamerMode();
+    if (isGamerMode) isGreenMode = false;
+    applyThemeModes();
+  });
+}
+
+if (greenBtn) {
+  greenBtn.addEventListener('click', () => {
+    isGreenMode = !isGreenMode;
+    if (isGreenMode) isGamerMode = false;
+    applyThemeModes();
   });
 }
 
 function applySkyMode() {
+  if (isGreenMode) return;
   if (isNightMode) {
     baseSkyTop.copy(nightBaseTop);
     baseSkyMid.copy(nightBaseMid);
