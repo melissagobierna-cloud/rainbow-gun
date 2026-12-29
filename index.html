@@ -5,9 +5,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
+  <meta name="description" content="¡Feliz Año Nuevo 2027! Recibe regalos de tus amigos, eleva tu Aura y desbloquea cielos infinitos con Meowl." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://melissagobierna-cloud.github.io/rainbow-gun/" />
+  <meta property="og:title" content="MEOWL AURA ¡FELIZ AÑO NUEVO 2027!" />
+  <meta property="og:description" content="Dejame un regalo con dedicatoria para elevar mi Aura 2027. ¡Sin cuenta!" />
+  <meta property="og:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-preview.jpg" />
+  <meta property="og:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-preview-pink.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MEOWL AURA ¡FELIZ AÑO NUEVO 2027!" />
+  <meta name="twitter:description" content="Dejame un regalo con dedicatoria para elevar mi Aura 2027." />
+  <meta name="twitter:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-preview.jpg" />
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="style.css?v=86" />
+  <link rel="stylesheet" href="style.css?v=87" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -215,6 +226,10 @@
           </div>
           <div class="social-greet" id="card-greet">Feliz Año Nuevo 2027. Dejame un regalo de fin de año con dedicatoria.</div>
         </div>
+        <div class="share-preview-row">
+          <img src="./og-preview.jpg" alt="Vista previa Feliz 2027 XP" />
+          <img src="./og-preview-pink.jpg" alt="Vista previa Feliz 2027 Rosa" />
+        </div>
         <div id="share-url-preview" class="share-url-preview"></div>
         <button id="copy-viral-btn" class="modal-primary-btn share-cta-btn">🔗✨ ¡COMPARTIR LINK PARA RECIBIR REGALOS 2027! 🎁🎉</button>
         <button id="logout-btn" class="logout-btn">Cerrar sesión (limpiar memoria)</button>
@@ -230,19 +245,19 @@
         <button id="close-tuto-x" class="tuto-x-btn" aria-label="Cerrar">×</button>
       </div>
       <div class="tuto-content">
-        <div class="tuto-images">
-          <figure>
-            <img src="./tuto-1.jpg" alt="Farmear Aura" />
-            <figcaption>Farmear Aura</figcaption>
-          </figure>
-          <figure>
-            <img src="./tuto-2.jpg" alt="Recibir regalos" />
-            <figcaption>Llená tu cielo</figcaption>
-          </figure>
-          <figure>
-            <img src="./tuto-3.jpg" alt="Modo Gamer" />
-            <figcaption>Modo Gamer</figcaption>
-          </figure>
+        <div class="tuto-gallery">
+          <button id="tuto-prev" class="tuto-nav-btn" aria-label="Imagen anterior">‹</button>
+          <div class="tuto-slides">
+            <figure class="tuto-slide active">
+              <img src="./tuto-1.jpg" alt="Farmear Aura" />
+              <figcaption>1 / 2 · Farmear Aura</figcaption>
+            </figure>
+            <figure class="tuto-slide">
+              <img src="./tuto-2.jpg" alt="Recibir hasta 1.000 regalos" />
+              <figcaption>2 / 2 · Llená tu cielo con hasta 1.000 regalos</figcaption>
+            </figure>
+          </div>
+          <button id="tuto-next" class="tuto-nav-btn" aria-label="Siguiente imagen">›</button>
         </div>
         <div class="tuto-steps">
           <p><strong>1. Cómo farmear Aura:</strong> Tocá <b>START</b> para disparar y subir tu nivel de Aura. Cada <b>20 niveles</b> desbloqueás un nuevo cielo aleatorio (tocá el corazón de cielo para cambiar entre ellos).</p>
@@ -254,7 +269,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=86"></script>
+  <script type="module" src="app.js?v=87"></script>
 </body>
 
 </html>
