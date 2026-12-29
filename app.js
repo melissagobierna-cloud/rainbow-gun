@@ -1166,16 +1166,16 @@ function createHeartSpriteTexture() {
 }
 
 const PASTEL_PALETTE = [
-  '#ffd6e7', // rosa pastel
-  '#ffc8e8', // chicle suave
-  '#f8c8ff', // lila rosado
-  '#e2d4ff', // lavanda pastel
-  '#cce8ff', // celeste bebé
-  '#c8f7f0', // menta agua
-  '#d4f8dc', // verde pastel
-  '#fff5c2', // amarillo crema
-  '#ffe0cc', // durazno pastel
-  '#ffffff', // blanco perla
+  '#ff85c0', // rosa chicle pastel
+  '#ff99d6', // rosa algodón
+  '#e091ff', // lila pastel
+  '#b388ff', // lavanda suave
+  '#64b5f6', // celeste pastel
+  '#4dd0e1', // turquesa agua
+  '#69f0ae', // menta pastel
+  '#ffd54f', // amarillo manteca
+  '#ffab91', // durazno pastel
+  '#f48fb1', // frambuesa suave
 ];
 
 function createStarSpriteTexture() {
@@ -1223,6 +1223,7 @@ const skyMeowlPoints = new THREE.Points(
     transparent: true,
     depthWrite: false,
     alphaTest: 0.02,
+    toneMapped: false,
     sizeAttenuation: true,
   })
 );
@@ -1265,6 +1266,7 @@ const skyPlainHeartPoints = new THREE.Points(
     transparent: true,
     depthWrite: false,
     alphaTest: 0.02,
+    toneMapped: false,
     sizeAttenuation: true,
   })
 );
@@ -1287,6 +1289,7 @@ const skyStarPoints = new THREE.Points(
     transparent: true,
     depthWrite: false,
     alphaTest: 0.02,
+    toneMapped: false,
     sizeAttenuation: true,
   })
 );
@@ -2793,6 +2796,14 @@ function animate() {
     sg.sprite.position.z = Math.sin(a) * sg.radius;
     sg.sprite.position.y = sg.baseY + Math.sin(elapsed * 1.4 + sg.phase) * sg.bobAmp;
   }
+
+  // Animar corazones de Meowl, corazones pasteles lisos y estrellas pasteles orbitando y flotando
+  skyMeowlPoints.rotation.y = elapsed * 0.14;
+  skyMeowlPoints.position.y = Math.sin(elapsed * 0.9) * 0.65;
+  skyPlainHeartPoints.rotation.y = -elapsed * 0.18;
+  skyPlainHeartPoints.position.y = Math.sin(elapsed * 1.15 + 1.4) * 0.8;
+  skyStarPoints.rotation.y = elapsed * 0.22;
+  skyStarPoints.position.y = Math.sin(elapsed * 1.3 + 2.6) * 0.7;
 
   // Animar los 35 cuetes infinitos volando hacia el cielo y explotando con efectos distintos!
   for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
