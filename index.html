@@ -7,7 +7,7 @@
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="style.css?v=85" />
+  <link rel="stylesheet" href="style.css?v=86" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -182,7 +182,7 @@
   <div id="viral-modal" class="modal-backdrop">
     <div class="modal-card">
       <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
-      <div class="viral-badge">ACCESO PRIVADO · NO SE GUARDA EN EL NAVEGADOR</div>
+      <div class="viral-badge">ACCESO PRIVADO</div>
 
       <div class="modal-meowl-banner">
         <span class="sparkle-star">✦</span>
@@ -222,7 +222,39 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=85"></script>
+  <!-- Ventana Tutorial / Cómo Jugar (Solo en Modo Rosa antes de comenzar) -->
+  <div id="tuto-modal" class="modal-backdrop tuto-backdrop">
+    <div class="modal-card tuto-card">
+      <div class="y2k-titlebar tuto-titlebar">
+        <span>¿CÓMO JUGAR? · MEOWL AURA 2027</span>
+        <button id="close-tuto-x" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="tuto-content">
+        <div class="tuto-images">
+          <figure>
+            <img src="./tuto-1.jpg" alt="Farmear Aura" />
+            <figcaption>Farmear Aura</figcaption>
+          </figure>
+          <figure>
+            <img src="./tuto-2.jpg" alt="Recibir regalos" />
+            <figcaption>Llená tu cielo</figcaption>
+          </figure>
+          <figure>
+            <img src="./tuto-3.jpg" alt="Modo Gamer" />
+            <figcaption>Modo Gamer</figcaption>
+          </figure>
+        </div>
+        <div class="tuto-steps">
+          <p><strong>1. Cómo farmear Aura:</strong> Tocá <b>START</b> para disparar y subir tu nivel de Aura. Cada <b>20 niveles</b> desbloqueás un nuevo cielo aleatorio (tocá el corazón de cielo para cambiar entre ellos).</p>
+          <p><strong>2. Cómo ayudan los regalos:</strong> Compartí tu link privado. Cualquier amigo puede dejarte un regalo con dedicatoria sin cuenta, y <b>cada regalo suma +0.20×</b> a tu multiplicador de Aura.</p>
+          <p><strong>3. Hasta 1.000 regalos:</strong> Tu cielo puede recibir hasta <b>1.000 regalos</b> que llenan el espacio de Mini Meowls 3D, imágenes, corazones de Meowl y estrellas pasteles.</p>
+        </div>
+        <button id="close-tuto-btn" class="modal-primary-btn tuto-play-btn">¡Entendido, a jugar! 🩷</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=86"></script>
 </body>
 
 </html>
