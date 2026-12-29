@@ -1228,9 +1228,8 @@ function createHeartSpriteTexture() {
       const aspect = (img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1);
       const drawH = 92;
       const drawW = drawH * aspect;
-      ctx.globalAlpha = 0.88;
-      ctx.drawImage(img, 64 - drawW / 2, 18, drawW, drawH);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1.0;
+      ctx.drawImage(img, 64 - drawW / 2, 16, drawW, drawH);
     }
     ctx.restore();
     tex.needsUpdate = true;
@@ -1295,12 +1294,12 @@ skyMeowlGeo.setDrawRange(0, 0);
 const skyMeowlPoints = new THREE.Points(
   skyMeowlGeo,
   new THREE.PointsMaterial({
-    size: 2.2,
+    size: 2.25,
     map: createHeartSpriteTexture(),
     vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-    alphaTest: 0.02,
+    transparent: false,
+    depthWrite: true,
+    alphaTest: 0.45,
     toneMapped: false,
     sizeAttenuation: true,
   })
