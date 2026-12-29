@@ -2372,18 +2372,24 @@ function drawCollagePhoto(bgImg) {
   out.height = outH;
   const ctx = out.getContext('2d');
 
-  // 1) Fondo collage base con el marco dorado, bola disco, perros y Meowl
+  // 1) Fondo collage base (ahora limpio en el centro, sin marco pegado)
   ctx.drawImage(bgImg, 0, 0, outW, outH);
 
-  // 2) Apertura interior del marco dorado (coordenadas exactas 1920x1080)
-  const innerX = 415;
-  const innerY = 66;
-  const innerW = 1105;
-  const innerH = 838;
+  // 2) Posición del marco dorado transparente (rotado 90° horizontal, proporción 2000x1466)
+  const frameW = 1360;
+  const frameH = Math.round(frameW * (1466 / 2000)); // ~997px
+  const frameX = Math.round((outW - frameW) / 2);
+  const frameY = 30;
+
+  // Apertura interior del marco dorado (dejando un pequeño margen para que el borde tape la costura)
+  const innerX = frameX + Math.round(frameW * 0.098);
+  const innerY = frameY + Math.round(frameH * 0.112);
+  const innerW = Math.round(frameW * 0.804);
+  const innerH = Math.round(frameH * 0.776);
   const footerH = 112;
   const sceneH = innerH - footerH;
 
-  // Escena 3D de Meowl centrada y recortada dentro de la apertura
+  // 3) Escena 3D de Meowl centrada y recortada dentro de la apertura
   const srcW = canvas.width || window.innerWidth;
   const srcH = canvas.height || window.innerHeight;
   const scale = Math.max(innerW / srcW, sceneH / srcH);
@@ -2399,7 +2405,7 @@ function drawCollagePhoto(bgImg) {
   ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  // 3) Franja blanca inferior estilo referencia (MEOWL DE USUARIO + Aura + regalos + 2026 -> 2027)
+  // 4) Franja blanca inferior integrada dentro del cuadro
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(innerX, innerY + sceneH, innerW, footerH);
 
@@ -2418,14 +2424,26 @@ function drawCollagePhoto(bgImg) {
     innerY + sceneH + 80
   );
 
-  // 4) Texto arqueado "FELIZ 2027" blanco en la parte superior del cuadro
+  // 5) Marco dorado PNG transparente superpuesto para una integración perfecta
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 8;
+    ctx.translate(frameX + frameW / 2, frameY + frameH / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(frameOverlayImg, -frameH / 2, -frameW / 2, frameH, frameW);
+    ctx.restore();
+  }
+
+  // 6) Texto arqueado "FELIZ 2027" blanco en la parte superior del cuadro
   drawArchedText(
     ctx,
     'FELIZ 2027',
     innerX + innerW / 2,
-    innerY + 890,
-    760,
-    '800 104px Outfit, sans-serif',
+    innerY + 860,
+    740,
+    '800 100px Outfit, sans-serif',
     '#ffffff'
   );
 
