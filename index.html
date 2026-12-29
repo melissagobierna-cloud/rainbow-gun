@@ -5,7 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
-  <link rel="stylesheet" href="style.css?v=67" />
+  <link rel="icon" type="image/png" href="./meowl-sprite.png" />
+  <link rel="apple-touch-icon" href="./meowl-sprite.png" />
+  <link rel="stylesheet" href="style.css?v=68" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -36,6 +38,7 @@
         <span id="loading-percent" class="loading-percent">0%</span>
       </div>
     </div>
+    <p class="loading-tagline">MEOWL ELEVA TU <span class="aura-rainbow">AURA</span></p>
   </div>
 
   <!-- Top Header -->
@@ -125,16 +128,19 @@
       <button id="toggle-gift-panel" class="minimize-btn" title="Cerrar">×</button>
     </div>
     <div id="visitor-body" class="visitor-body">
-      <div class="visitor-meowl-banner">
-        <img src="./meowl-sprite.png" alt="Meowl" class="visitor-meowl-img" />
-        <span>Dejá algo especial para esta persona en Año Nuevo 2027</span>
+      <div id="gift-send-form" class="gift-send-form">
+        <div class="visitor-meowl-banner">
+          <img src="./meowl-sprite.png" alt="Meowl" class="visitor-meowl-img" />
+          <span>Dejá algo especial para esta persona en Año Nuevo 2027</span>
+        </div>
+        <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
+        <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria de Año Nuevo 2027..." required />
+        <div class="visitor-actions">
+          <button id="send-offering-btn" class="offering-btn">Enviar Regalo</button>
+          <button id="create-mine-btn" class="mine-btn">Mi Cuenta</button>
+        </div>
       </div>
-      <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
-      <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria de Año Nuevo 2027..." required />
-      <div class="visitor-actions">
-        <button id="send-offering-btn" class="offering-btn">Enviar Regalo</button>
-        <button id="create-mine-btn" class="mine-btn">Mi Cuenta</button>
-      </div>
+      <div id="gift-read-list" class="gift-read-list" style="display: none;"></div>
     </div>
   </div>
 
@@ -200,7 +206,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=67"></script>
+  <script type="module" src="app.js?v=68"></script>
 </body>
 
 </html>
