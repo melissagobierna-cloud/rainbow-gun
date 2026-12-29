@@ -127,6 +127,51 @@ body {
   50% { transform: translateX(28px); }
 }
 
+/* Brillos resplandecientes en pantalla de carga */
+.loading-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.l-spark {
+  position: absolute;
+  color: #ffffff;
+  font-size: 1.9rem;
+  text-shadow: 0 0 12px #ffffff, 0 0 26px rgba(255, 255, 255, 0.95), 0 0 38px rgba(150, 220, 255, 0.8);
+  animation: radiantSparkle 1.8s ease-in-out infinite;
+}
+
+.ls-1 { top: 14%; left: 14%; font-size: 2.2rem; animation-delay: 0s; }
+.ls-2 { top: 22%; right: 16%; font-size: 1.7rem; animation-delay: 0.4s; }
+.ls-3 { top: 42%; left: 8%; font-size: 1.6rem; animation-delay: 0.8s; }
+.ls-4 { top: 46%; right: 10%; font-size: 2.3rem; animation-delay: 1.2s; }
+.ls-5 { bottom: 22%; left: 20%; font-size: 2rem; animation-delay: 0.6s; }
+.ls-6 { bottom: 18%; right: 18%; font-size: 1.8rem; animation-delay: 1s; }
+.ls-7 { top: 30%; left: 32%; font-size: 1.4rem; animation-delay: 1.4s; }
+.ls-8 { bottom: 30%; right: 30%; font-size: 1.5rem; animation-delay: 0.2s; }
+
+@keyframes radiantSparkle {
+  0%, 100% { opacity: 0.28; transform: scale(0.65) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.3) rotate(22deg); }
+}
+
+/* Botón compartir llamativo */
+.share-cta-btn {
+  padding: 15px 16px !important;
+  font-size: 0.98rem !important;
+  letter-spacing: 0.03em;
+  border-radius: 12px !important;
+  background: linear-gradient(110deg, #ff2a85, #ff9f1c, #00f5a0, #00d2ff, #9b5de5, #ff2a85) !important;
+  background-size: 260% 260% !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 8px 24px rgba(242, 116, 233, 0.45), 0 0 18px rgba(0, 210, 255, 0.35);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  animation: gamerAuraFlow 3.5s ease infinite, softPulse 2.1s ease-in-out infinite;
+}
+
 .loading-overlay.hidden {
   opacity: 0;
   visibility: hidden;
@@ -1669,23 +1714,19 @@ body.gamer-mode .acc-opt-btn.active {
 body.gamer-mode .start-btn {
   width: auto;
   height: auto;
-  padding: 16px 52px;
+  padding: 16px 56px;
   border-radius: 999px;
   background: linear-gradient(110deg, #ff2a85, #ff9f1c, #ffe600, #00f5a0, #00d2ff, #9b5de5, #ff2a85);
   background-size: 300% 300%;
-  animation: gamerAuraFlow 4.2s ease infinite, softPulse 2.4s ease-in-out infinite;
-  box-shadow: 0 12px 35px rgba(255, 42, 133, 0.45), 0 0 28px rgba(0, 210, 255, 0.35);
+  animation: gamerAuraFlow 3.4s ease infinite, softPulse 2.2s ease-in-out infinite;
+  box-shadow: 0 12px 35px rgba(255, 42, 133, 0.5), 0 0 32px rgba(0, 210, 255, 0.4);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   filter: none;
   overflow: hidden;
 }
 
 body.gamer-mode .start-btn::before {
-  content: '';
-  display: block;
-  position: absolute;
-  inset: 3px;
-  border-radius: 999px;
-  background: rgba(8, 11, 28, 0.56);
+  display: none;
 }
 
 body.gamer-mode .hud-hint {
@@ -1787,4 +1828,39 @@ body.gamer-mode .debug-gift-panel {
 body.gamer-mode .debug-gift-head,
 body.gamer-mode .debug-gift-panel small {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+/* Quitar todos los rosas sobrantes en Modo Gamer */
+body.gamer-mode .viral-badge {
+  background: linear-gradient(110deg, #00d2ff, #7b2cbf);
+  color: #ffffff;
+}
+
+body.gamer-mode .modal-ny-copy strong,
+body.gamer-mode .gift-read-item strong {
+  color: #7ce8ff;
+}
+
+body.gamer-mode .sparkle-star {
+  color: #7ce8ff;
+  text-shadow: 0 0 10px #00d2ff, 0 0 18px #ffffff;
+}
+
+body.gamer-mode .gift-fab svg rect:nth-child(1),
+body.gamer-mode .gift-fab svg rect:nth-child(2) {
+  fill: #00d2ff;
+}
+
+body.gamer-mode .gift-fab svg rect:nth-child(3),
+body.gamer-mode .gift-fab svg rect:nth-child(4),
+body.gamer-mode .gift-fab svg circle {
+  fill: #e0f7ff;
+}
+
+body.gamer-mode .gift-fab svg path {
+  fill: #7ce8ff;
+}
+
+body.gamer-mode #debug-gift-slider {
+  accent-color: #00d2ff;
 }
