@@ -181,6 +181,8 @@ function updateMeowlHUD() {
   cardAuraEl.textContent = `Nv.${auraLv} (${activeAccount.aura})`;
   cardOfferingsEl.textContent = `${activeAccount.offeringsTotal}`;
   if (cardTierEl) cardTierEl.textContent = tier.name;
+  const waTitle = document.getElementById('wa-preview-title');
+  if (waTitle) waTitle.textContent = `MEOWL AURA ${activeAccount.user} · Dejame un regalo 2027`;
   renderGiftPanelMode();
 }
 
@@ -2357,7 +2359,7 @@ document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
 copyViralBtn.addEventListener('click', async () => {
   if (!activeAccount) return;
   const url = getMyShareUrl();
-  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) 🎫✨ -> ${url}`;
+  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWL AURA ${activeAccount.user} 🎁✨ -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
     copyViralBtn.textContent = '🎉 ¡Link copiado para Año Nuevo 2027! ✨';
@@ -2622,7 +2624,7 @@ sendOfferingBtn.addEventListener('click', async () => {
   syncOrbitingOfferings();
 
   try {
-    await navigator.clipboard.writeText(`Te dejé a "${rData.giftName}" en MEOWLAURA (${targetUser}) -> "${rData.msg}" ${giftLink}`);
+    await navigator.clipboard.writeText(`Te dejé a "${rData.giftName}" en MEOWL AURA ${targetUser} -> "${rData.msg}" ${giftLink}`);
     showSkyToast(`"${rData.giftName}" visible en el cielo. Link copiado para ${targetUser}.`);
   } catch {
     showSkyToast(`"${rData.giftName}" agregado al cielo.`);
