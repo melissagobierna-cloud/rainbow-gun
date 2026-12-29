@@ -1228,8 +1228,9 @@ function createHeartSpriteTexture() {
       const aspect = (img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1);
       const drawH = 92;
       const drawW = drawH * aspect;
-      ctx.globalAlpha = 1.0;
+      ctx.globalAlpha = 0.5;
       ctx.drawImage(img, 64 - drawW / 2, 16, drawW, drawH);
+      ctx.globalAlpha = 1.0;
     }
     ctx.restore();
     tex.needsUpdate = true;
@@ -2062,7 +2063,7 @@ function fireShot(multiplier = 1) {
   shotCount++;
   if (activeAccount) {
     // Los cohetes en tu isla y tu popularidad ayudan a farmear mucha más Aura al disparar!
-    const popularityBonus = 1 + activeAccount.offeringsTotal * 0.25 + activeAccount.islandRockets.length * 0.5;
+    const popularityBonus = 1 + activeAccount.offeringsTotal * 0.2;
     activeAccount.aura += Math.round(25 * popularityBonus * (multiplier > 1 ? 2 : 1));
     updateMeowlHUD();
   }
@@ -2800,10 +2801,6 @@ function animate() {
     if (slot.fireTimer <= 0) {
       slot.fireTimer = 1.4 + Math.random() * 1.8;
       launchInfiniteRocketFrom(slot);
-      if (activeAccount) {
-        activeAccount.aura += Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
-        checkSkyLevelUnlock(activeAccount.aura);
-      }
     }
   }
 
