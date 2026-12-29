@@ -571,11 +571,25 @@ function createStars() {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const dotTex = new THREE.CanvasTexture(c);
+
   const mat = new THREE.PointsMaterial({
-    size: 0.52,
+    size: 0.72,
+    map: dotTex,
     vertexColors: true,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.9,
+    alphaTest: 0.02,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     sizeAttenuation: true,
@@ -1729,7 +1743,7 @@ let isGamerMode = false;
 
 function applyGamerMode() {
   document.body.classList.toggle('gamer-mode', isGamerMode);
-  if (gamerIcon) gamerIcon.textContent = isGamerMode ? '💗' : '🎮';
+  if (gamerIcon) gamerIcon.textContent = isGamerMode ? '🩷' : '🎮';
 }
 
 if (gamerBtn) {
@@ -1843,6 +1857,10 @@ function updateLoadingUI() {
     loadingPercent.textContent = '100%';
     setTimeout(() => {
       loadingOverlay.classList.add('hidden');
+      const tutoModal = document.getElementById('tuto-modal');
+      if (tutoModal && !isGamerMode) {
+        tutoModal.classList.add('open');
+      }
     }, 280);
   }
 }
@@ -2258,6 +2276,18 @@ viralModal.addEventListener('click', (e) => {
   if (e.target === viralModal) viralModal.classList.remove('open');
 });
 
+const tutoModalEl = document.getElementById('tuto-modal');
+const closeTutoBtn = document.getElementById('close-tuto-btn');
+const closeTutoX = document.getElementById('close-tuto-x');
+const hideTutoModal = () => { if (tutoModalEl) tutoModalEl.classList.remove('open'); };
+if (closeTutoBtn) closeTutoBtn.addEventListener('click', hideTutoModal);
+if (closeTutoX) closeTutoX.addEventListener('click', hideTutoModal);
+if (tutoModalEl) {
+  tutoModalEl.addEventListener('click', (e) => {
+    if (e.target === tutoModalEl) hideTutoModal();
+  });
+}
+
 authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
@@ -2313,8 +2343,8 @@ copyViralBtn.addEventListener('click', async () => {
   const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWLAURA (${activeAccount.user}) 🎫✨ -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
-    copyViralBtn.textContent = 'Link copiado para Año Nuevo 2027';
-    setTimeout(() => (copyViralBtn.textContent = 'Copiar Link para recibir Regalos 2027'), 2200);
+    copyViralBtn.textContent = '🎉 ¡Link copiado para Año Nuevo 2027! ✨';
+    setTimeout(() => (copyViralBtn.textContent = '🔗✨ ¡COMPARTIR LINK PARA RECIBIR REGALOS 2027! 🎁🎉'), 2200);
   } catch {
     showSkyToast('Copiá el link de arriba para compartir.');
   }
