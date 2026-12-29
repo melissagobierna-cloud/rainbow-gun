@@ -1724,6 +1724,7 @@ function triggerRandomSkyAlteration(hue, intensity = 1) {
 }
 
 function applySkyMode() {
+  document.body.classList.toggle('gamer-mode', isNightMode);
   if (isNightMode) {
     baseSkyTop.copy(nightBaseTop);
     baseSkyMid.copy(nightBaseMid);
