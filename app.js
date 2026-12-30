@@ -2097,6 +2097,91 @@ function playPrizeFanfare() {
   });
 }
 
+// Sonido suave de click para botones de la interfaz
+function playUiClick(pitch = 1) {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  const f = (isGamerMode ? 520 : 660) * pitch;
+  osc.frequency.setValueAtTime(f, now);
+  osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.065);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.065, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.1);
+}
+
+// Sonido tierno tipo mascota (chirp/miau cortito) al tocar la pantalla o regalos
+function playPetChirp() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  const jitter = 0.88 + Math.random() * 0.32;
+  const startF = 580 * jitter;
+  osc.frequency.setValueAtTime(startF, now);
+  osc.frequency.exponentialRampToValueAtTime(startF * 1.55, now + 0.075);
+  osc.frequency.exponentialRampToValueAtTime(startF * 1.08, now + 0.19);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.085, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.22);
+}
+
+// Sonido alegre extra al enviar un regalo
+function playGiftSendSound() {
+  if (!soundEnabled || !audioCtx) return;
+  playPrizeFanfare();
+  const now = audioCtx.currentTime;
+  [1046.5, 1318.5, 1568.0, 2093.0].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    const t = now + 0.12 + i * 0.055;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.055, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.3);
+  });
+}
+
+// Click suave en botones de la interfaz
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button, .site-link-btn, .contact-mail-btn, .tuto-nav-btn');
+  if (!btn || btn.id === 'start-btn' || btn.id === 'sound-btn' || btn.id === 'send-offering-btn') return;
+  ensureAudio();
+  const p = btn.id === 'gift-fab' ? 1.2 : btn.classList.contains('acc-btn') ? 1.12 : 0.96 + Math.random() * 0.14;
+  playUiClick(p);
+});
+
+// Tocar la pantalla 3D / Meowl / regalos suena como mascota (solo tap, no al arrastrar cámara)
+let petTapDownPos = null;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  petTapDownPos = { x: e.clientX, y: e.clientY };
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!petTapDownPos) return;
+  const dist = Math.hypot(e.clientX - petTapDownPos.x, e.clientY - petTapDownPos.y);
+  petTapDownPos = null;
+  if (dist < 10) {
+    ensureAudio();
+    playPetChirp();
+  }
+});
+
 // ---------- Fire Rainbow Volley + Dance Beat + Sky Alteration ----------
 function fireShot(multiplier = 1) {
   if (!gunLoaded) return;
@@ -2659,7 +2744,7 @@ sendOfferingBtn.addEventListener('click', async () => {
   const giftLink = `${window.location.origin}${window.location.pathname}?code=${targetUser}&ofrenda=${rData.seed}&name=${encodeURIComponent(rData.giftName)}&msg=${encodeURIComponent(rData.msg)}`;
 
   ensureAudio();
-  playPrizeFanfare();
+  playGiftSendSound();
   spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), rData.hue);
   spawnShockRing(rData.hue);
 
