@@ -2439,6 +2439,89 @@ if (openSupportBtn && supportModal) openSupportBtn.addEventListener('click', () 
 if (closeSupportBtn && supportModal) closeSupportBtn.addEventListener('click', () => supportModal.classList.remove('open'));
 if (supportModal) supportModal.addEventListener('click', (e) => { if (e.target === supportModal) supportModal.classList.remove('open'); });
 
+// ---------- Radio Meowl ----------
+const RADIO_TRACKS = [
+  { title: 'Meowl Mix', src: './track-1.mp4' },
+  { title: 'New Soul [MEOWL]', src: './track-2.mp4' },
+  { title: 'Your Month Your Meowl', src: './track-3.mp4' },
+  { title: 'Minero (Orquesta del Rubius)', src: './track-4.mp4' },
+];
+const radioPanel = document.getElementById('radio-panel');
+const openRadioBtn = document.getElementById('open-radio-btn');
+const closeRadioBtn = document.getElementById('close-radio-btn');
+const radioAudio = document.getElementById('radio-audio');
+const radioNowPlaying = document.getElementById('radio-now-playing');
+const radioPlayBtn = document.getElementById('radio-play-btn');
+const radioPrevBtn = document.getElementById('radio-prev-btn');
+const radioNextBtn = document.getElementById('radio-next-btn');
+const radioVol = document.getElementById('radio-vol');
+const radioTrackBtns = Array.from(document.querySelectorAll('.radio-track-btn'));
+let radioIdx = 0;
+let radioLoaded = false;
+
+function updateRadioUI() {
+  if (radioNowPlaying && radioLoaded) {
+    radioNowPlaying.textContent = RADIO_TRACKS[radioIdx].title;
+  }
+  if (radioPlayBtn && radioAudio) {
+    radioPlayBtn.textContent = radioAudio.paused ? '▶' : '⏸';
+  }
+  radioTrackBtns.forEach((b, i) => {
+    b.classList.toggle('active', radioLoaded && i === radioIdx);
+  });
+}
+
+function playRadioTrack(idx) {
+  if (!radioAudio) return;
+  radioIdx = (idx + RADIO_TRACKS.length) % RADIO_TRACKS.length;
+  radioAudio.src = RADIO_TRACKS[radioIdx].src;
+  radioAudio.volume = radioVol ? parseFloat(radioVol.value) : 0.6;
+  radioLoaded = true;
+  radioAudio.play().catch(() => {});
+  updateRadioUI();
+}
+
+if (openRadioBtn && radioPanel) {
+  openRadioBtn.addEventListener('click', () => {
+    const isOpen = radioPanel.classList.toggle('open');
+    radioPanel.setAttribute('aria-hidden', String(!isOpen));
+  });
+}
+if (closeRadioBtn && radioPanel) {
+  closeRadioBtn.addEventListener('click', () => {
+    radioPanel.classList.remove('open');
+    radioPanel.setAttribute('aria-hidden', 'true');
+  });
+}
+if (radioPlayBtn && radioAudio) {
+  radioPlayBtn.addEventListener('click', () => {
+    if (!radioLoaded) {
+      playRadioTrack(radioIdx);
+    } else if (radioAudio.paused) {
+      radioAudio.play().catch(() => {});
+      updateRadioUI();
+    } else {
+      radioAudio.pause();
+      updateRadioUI();
+    }
+  });
+}
+if (radioPrevBtn) radioPrevBtn.addEventListener('click', () => playRadioTrack(radioIdx - 1));
+if (radioNextBtn) radioNextBtn.addEventListener('click', () => playRadioTrack(radioIdx + 1));
+if (radioVol && radioAudio) {
+  radioVol.addEventListener('input', () => {
+    radioAudio.volume = parseFloat(radioVol.value);
+  });
+}
+radioTrackBtns.forEach((b) => {
+  b.addEventListener('click', () => playRadioTrack(parseInt(b.dataset.idx, 10) || 0));
+});
+if (radioAudio) {
+  radioAudio.addEventListener('ended', () => playRadioTrack(radioIdx + 1));
+  radioAudio.addEventListener('play', updateRadioUI);
+  radioAudio.addEventListener('pause', updateRadioUI);
+}
+
 authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
