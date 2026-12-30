@@ -437,6 +437,14 @@ body.gamer-mode .contact-body h3 {
   line-height: 1.45;
 }
 
+.share-label-gamer { display: none; }
+body.gamer-mode .share-label-pink { display: none; }
+body.gamer-mode .share-label-gamer { display: inline; }
+
+.about-photos-gamer { display: none; }
+body.gamer-mode .about-photos-pink { display: none; }
+body.gamer-mode .about-photos-gamer { display: grid; }
+
 .about-photos {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -489,7 +497,15 @@ body.gamer-mode .contact-mail-btn:hover {
     flex-direction: column;
     text-align: center;
   }
-  .about-photos {
+  .share-label-gamer { display: none; }
+body.gamer-mode .share-label-pink { display: none; }
+body.gamer-mode .share-label-gamer { display: inline; }
+
+.about-photos-gamer { display: none; }
+body.gamer-mode .about-photos-pink { display: none; }
+body.gamer-mode .about-photos-gamer { display: grid; }
+
+.about-photos {
     grid-template-columns: 1fr;
   }
   .site-links {
@@ -2235,8 +2251,8 @@ body.gamer-mode .hud-hint {
 }
 
 body.gamer-mode .gift-fab {
-  width: 74px;
-  height: 74px;
+  width: 175px;
+  height: 175px;
   padding: 0;
   border-radius: 50%;
   background-image:
@@ -2247,12 +2263,34 @@ body.gamer-mode .gift-fab {
   background-size: 100% 100%, 300% 300%;
   border: 3px solid transparent;
   animation: gamerAuraFlow 4s ease infinite, giftBob 2.2s ease-in-out infinite;
-  filter: drop-shadow(0 0 16px rgba(0, 210, 255, 0.45));
+  filter: drop-shadow(0 0 18px rgba(0, 210, 255, 0.45));
 }
 
 body.gamer-mode .gift-fab svg {
-  width: 36px;
-  height: 36px;
+  width: 84px;
+  height: 84px;
+}
+
+@media (max-width: 960px) {
+  body.gamer-mode .gift-fab {
+    width: 118px;
+    height: 118px;
+  }
+  body.gamer-mode .gift-fab svg {
+    width: 58px;
+    height: 58px;
+  }
+}
+
+@media (max-width: 720px) {
+  body.gamer-mode .gift-fab {
+    width: 64px;
+    height: 64px;
+  }
+  body.gamer-mode .gift-fab svg {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 body.gamer-mode .visitor-bar,
