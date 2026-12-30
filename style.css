@@ -162,20 +162,33 @@ body {
   100% { filter: hue-rotate(360deg); }
 }
 
-/* Botón compartir con todo el arcoíris visible al mismo tiempo en ambos modos */
-.share-cta-btn,
+/* Botón compartir sin borde blanco: rosa/morado en modo rosa, mismo efecto que START en modo gamer */
+.share-cta-btn {
+  padding: 15px 16px !important;
+  font-size: 0.98rem !important;
+  letter-spacing: 0.03em;
+  border-radius: 12px !important;
+  background: linear-gradient(110deg, #F274E9, #E04FD5, #c026d3, #a855f7, #f472b6, #F274E9) !important;
+  background-size: 300% 300% !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 10px 28px rgba(224, 79, 213, 0.48), 0 0 22px rgba(168, 85, 247, 0.36);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.32);
+  animation: gamerAuraFlow 3.4s ease infinite, softPulse 2.2s ease-in-out infinite !important;
+}
+
 body.gamer-mode .share-cta-btn {
   padding: 15px 16px !important;
   font-size: 0.98rem !important;
   letter-spacing: 0.03em;
   border-radius: 12px !important;
-  background: linear-gradient(90deg, #ff2a85 0%, #ff9f1c 18%, #ffe600 34%, #00f5a0 52%, #00d2ff 70%, #9b5de5 86%, #ff2a85 100%) !important;
-  background-size: 100% 100% !important;
+  background: linear-gradient(110deg, #ff2a85, #ff9f1c, #ffe600, #00f5a0, #00d2ff, #9b5de5, #ff2a85) !important;
+  background-size: 300% 300% !important;
   color: #ffffff !important;
-  border: 2px solid #ffffff !important;
-  box-shadow: 0 8px 24px rgba(242, 116, 233, 0.48), 0 0 20px rgba(0, 210, 255, 0.38);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-  animation: fullRainbowCycle 4s linear infinite, softPulse 2s ease-in-out infinite !important;
+  border: none !important;
+  box-shadow: 0 12px 35px rgba(255, 42, 133, 0.5), 0 0 32px rgba(0, 210, 255, 0.4);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  animation: gamerAuraFlow 3.4s ease infinite, softPulse 2.2s ease-in-out infinite !important;
 }
 
 .wa-preview-card {
@@ -270,7 +283,7 @@ body.gamer-mode .share-cta-btn {
   cursor: pointer;
 }
 
-/* Botones de navegación discretos: MEOWL AURA y Contacto */
+/* Botones de navegación discretos: MEOWL AURA, CONTACTO y SOPORTE */
 .site-links {
   position: fixed;
   bottom: 10px;
@@ -278,6 +291,7 @@ body.gamer-mode .share-cta-btn {
   z-index: 18;
   display: flex;
   gap: 8px;
+  align-items: center;
 }
 
 .site-link-btn {
@@ -301,7 +315,35 @@ body.gamer-mode .share-cta-btn {
   color: #ffffff;
 }
 
-body.gamer-mode .site-link-btn {
+.meowl-about-btn,
+body.gamer-mode .meowl-about-btn {
+  position: relative;
+  overflow: hidden;
+  background: #F274E9;
+  border-color: #E04FD5;
+  color: #ffffff;
+  padding: 6px 14px;
+  box-shadow: 0 4px 12px rgba(242, 116, 233, 0.4);
+}
+
+.meowl-about-btn .meowl-btn-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.meowl-about-btn .meowl-btn-text {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+body.gamer-mode .site-link-btn:not(.meowl-about-btn) {
   background: rgba(12, 16, 40, 0.84);
   border-color: rgba(124, 232, 255, 0.6);
   color: #7ce8ff;
@@ -2109,7 +2151,7 @@ body.gamer-mode .hud-chip strong {
 }
 
 body.gamer-mode .chip-sky-sub {
-  color: #ff99dd;
+  color: #ffffff;
 }
 
 body.gamer-mode .acc-owner-chip {
