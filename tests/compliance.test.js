@@ -63,9 +63,17 @@ check('Todo el frontend vive dentro de public/ y no quedaron residuos en raiz', 
   for (const rel of requiredPublic) {
     assert.ok(fs.existsSync(path.join(PUBLIC_DIR, rel)), `Falta public/${rel}`);
   }
-  const forbiddenRoot = ['index.html', 'style.css', 'app.js', 'meowl.glb'];
+  const forbiddenRoot = ['style.css', 'app.js', 'meowl.glb'];
   for (const f of forbiddenRoot) {
     assert.ok(!fs.existsSync(path.join(ROOT, f)), `Archivo frontend suelto en raiz: ${f}`);
+  }
+  const rootIdx = path.join(ROOT, 'index.html');
+  if (fs.existsSync(rootIdx)) {
+    const content = fs.readFileSync(rootIdx, 'utf8');
+    assert.ok(
+      content.length < 2500 && content.includes('./public/'),
+      'index.html en raiz solo puede ser el redirect liviano de GitHub Pages hacia ./public/'
+    );
   }
 });
 

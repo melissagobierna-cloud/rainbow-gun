@@ -3677,10 +3677,32 @@ async function renderClownStatsModal() {
   }
 }
 
-function downloadClownDocReport() {
+async function downloadClownDocReport() {
   const data = loadAnalytics();
-  const usersArr = Object.values(data.users || {});
-  const totalGifts = usersArr.reduce((s, u) => s + (u.gifts || 0), data.giftsSent || 0);
+  const mergedUsers = Object.assign({}, data.users || {});
+  if (window.RainbowAuth) {
+    try {
+      const lb = await window.RainbowAuth.getLeaderboard();
+      if (lb.ok && Array.isArray(lb.data?.skies)) {
+        for (const s of lb.data.skies) {
+          const prev = mergedUsers[s.username] || {};
+          mergedUsers[s.username] = {
+            user: `@${s.username}`,
+            gifts: Math.max(s.offeringsTotal || 0, prev.gifts || 0),
+            device: prev.device || 'Servidor FSC',
+            browser: prev.browser || `Aura ${(s.aura || 0).toLocaleString('es-AR')}`,
+            location: prev.location || 'MongoDB',
+            lastSeen: prev.lastSeen || 'Activo',
+          };
+        }
+      }
+    } catch (_) {}
+  }
+  const usersArr = Object.values(mergedUsers);
+  const totalGifts = Math.max(
+    data.giftsSent || 0,
+    usersArr.reduce((s, u) => s + (u.gifts || 0), 0)
+  );
   const avgSec = data.sessions > 0 ? Math.round((data.totalDurationSec || 0) / data.sessions) : 0;
   const returnRate = data.visits > 0 ? Math.round(((data.returningVisits || 0) / data.visits) * 100) : 0;
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3734,10 +3756,10 @@ const clownDocBtn = document.getElementById('clown-doc-btn');
 const clownExportBtn = document.getElementById('clown-export-btn');
 const clownResetStatsBtn = document.getElementById('clown-reset-stats-btn');
 if (clownDocBtn) {
-  clownDocBtn.addEventListener('click', () => {
+  clownDocBtn.addEventListener('click', async () => {
     if (!canUseDebugGiftPanel()) return;
-    renderClownStatsModal();
-    downloadClownDocReport();
+    await renderClownStatsModal();
+    await downloadClownDocReport();
   });
 }
 

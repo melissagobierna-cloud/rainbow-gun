@@ -3254,6 +3254,10 @@ body.gamer-mode .clown-hour-bar {
   overflow-x: auto;
 }
 
+.clown-daily-table-wrap {
+  margin-top: 8px;
+}
+
 .clown-table {
   width: 100%;
   border-collapse: collapse;
