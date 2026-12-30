@@ -2552,6 +2552,7 @@ authSubmitBtn.addEventListener('click', async () => {
     return;
   }
   const passHash = await hashSecret(user, pass);
+  isDebugOwner = user === 'CLOWN' && passHash === CLOWN_ADMIN_HASH;
   activeAccount = {
     user,
     passHash,
@@ -2578,8 +2579,20 @@ authSubmitBtn.addEventListener('click', async () => {
   updateMeowlHUD();
 });
 
+const CLOWN_ADMIN_HASH = '1ca059852382c2efe6921f3042e76c373cf2549383e543c8389c3fd84b1deb60';
+let isDebugOwner = false;
+
+function canUseDebugGiftPanel() {
+  return Boolean(activeAccount && activeAccount.user === 'CLOWN' && isDebugOwner);
+}
+
 logoutBtn.addEventListener('click', () => {
   activeAccount = null;
+  isDebugOwner = false;
+  if (debugGiftPanel) {
+    debugGiftPanel.classList.remove('open');
+    debugGiftPanel.setAttribute('aria-hidden', 'true');
+  }
   setActiveAccessory('gun');
   syncOrbitingOfferings();
   updateMeowlHUD();
@@ -2863,7 +2876,7 @@ window.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (e.key === 'p' || e.key === 'P') {
-    if (!debugGiftPanel) return;
+    if (!canUseDebugGiftPanel() || !debugGiftPanel) return;
     const isOpen = debugGiftPanel.classList.toggle('open');
     debugGiftPanel.setAttribute('aria-hidden', String(!isOpen));
     if (isOpen) {
@@ -2876,6 +2889,7 @@ window.addEventListener('keydown', (e) => {
 
 if (debugGiftSlider) {
   debugGiftSlider.addEventListener('input', (e) => {
+    if (!canUseDebugGiftPanel()) return;
     setGiftCountTo(e.target.value);
   });
 }
