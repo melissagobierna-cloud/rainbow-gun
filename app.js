@@ -2311,6 +2311,42 @@ function showTutoSlide(idx) {
 if (tutoPrevBtn) tutoPrevBtn.addEventListener('click', () => showTutoSlide(tutoSlideIdx - 1));
 if (tutoNextBtn) tutoNextBtn.addEventListener('click', () => showTutoSlide(tutoSlideIdx + 1));
 
+// ---------- Lightbox para agrandar imágenes de la galería y sección MEOWL AURA ----------
+const imgLightbox = document.getElementById('img-lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxClose = document.getElementById('lightbox-close');
+const openLightbox = (src) => {
+  if (!imgLightbox || !lightboxImg) return;
+  lightboxImg.src = src;
+  imgLightbox.classList.add('open');
+  imgLightbox.setAttribute('aria-hidden', 'false');
+};
+const closeLightbox = () => {
+  if (!imgLightbox) return;
+  imgLightbox.classList.remove('open');
+  imgLightbox.setAttribute('aria-hidden', 'true');
+};
+document.querySelectorAll('.tuto-slide img, .zoomable-img').forEach((el) => {
+  el.addEventListener('click', () => openLightbox(el.src));
+});
+if (imgLightbox) imgLightbox.addEventListener('click', closeLightbox);
+if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+
+// ---------- Modales MEOWL AURA (Info) y Contacto ----------
+const aboutModal = document.getElementById('about-modal');
+const openAboutBtn = document.getElementById('open-about-btn');
+const closeAboutBtn = document.getElementById('close-about-btn');
+if (openAboutBtn && aboutModal) openAboutBtn.addEventListener('click', () => aboutModal.classList.add('open'));
+if (closeAboutBtn && aboutModal) closeAboutBtn.addEventListener('click', () => aboutModal.classList.remove('open'));
+if (aboutModal) aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.remove('open'); });
+
+const contactModal = document.getElementById('contact-modal');
+const openContactBtn = document.getElementById('open-contact-btn');
+const closeContactBtn = document.getElementById('close-contact-btn');
+if (openContactBtn && contactModal) openContactBtn.addEventListener('click', () => contactModal.classList.add('open'));
+if (closeContactBtn && contactModal) closeContactBtn.addEventListener('click', () => contactModal.classList.remove('open'));
+if (contactModal) contactModal.addEventListener('click', (e) => { if (e.target === contactModal) contactModal.classList.remove('open'); });
+
 authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
