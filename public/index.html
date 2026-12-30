@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://fullscreencode.com/rainbowgun/og-preview-pink.jpg" />
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="css/style.css?v=98" />
+  <link rel="stylesheet" href="css/style.css?v=99" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -260,14 +260,14 @@
         <span class="sparkle-star">✦</span>
       </div>
 
-      <!-- Vista Login / Registro -->
+      <!-- Vista Login / Registro / Recuperación -->
       <div id="auth-view" class="auth-view">
-        <div class="auth-tabs" role="tablist">
+        <div id="auth-tabs" class="auth-tabs" role="tablist">
           <button id="tab-login-btn" class="auth-tab-btn active" type="button" role="tab" aria-selected="true">Iniciar Sesión</button>
           <button id="tab-register-btn" class="auth-tab-btn" type="button" role="tab" aria-selected="false">Crear Cuenta</button>
         </div>
 
-        <p class="modal-sub">Para <strong>recibir</strong> regalos necesitás una cuenta. Para <strong>dejar</strong> un regalo a un amigo no hace falta registrarse (y no valen autoregalos).</p>
+        <p id="auth-modal-sub" class="modal-sub">Para <strong>recibir</strong> regalos necesitás una cuenta. Para <strong>dejar</strong> un regalo a un amigo no hace falta registrarse (y no valen autoregalos).</p>
 
         <!-- Form Login -->
         <form id="login-form" class="auth-fields" novalidate>
@@ -275,16 +275,36 @@
           <input id="login-password" type="password" maxlength="72" placeholder="Contraseña" autocomplete="current-password" required />
           <p id="login-feedback" class="form-feedback is-hidden" role="alert"></p>
           <button id="login-submit-btn" class="modal-primary-btn" type="submit">Entrar a mi Cielo</button>
+          <button id="open-forgot-btn" class="forgot-link-btn" type="button">¿Olvidaste tu contraseña?</button>
         </form>
 
         <!-- Form Registro -->
         <form id="register-form" class="auth-fields is-hidden" novalidate>
           <input id="reg-username" type="text" maxlength="20" placeholder="Usuario único (3-20 letras/números)" autocomplete="username" required />
-          <input id="reg-email" type="email" maxlength="100" placeholder="Email (opcional)" autocomplete="email" />
+          <input id="reg-email" type="email" maxlength="100" placeholder="Email (recomendado para recuperar clave)" autocomplete="email" />
           <input id="reg-password" type="password" maxlength="72" placeholder="Contraseña (mín. 6 caracteres)" autocomplete="new-password" required />
           <input id="reg-password2" type="password" maxlength="72" placeholder="Repetir contraseña" autocomplete="new-password" required />
           <p id="register-feedback" class="form-feedback is-hidden" role="alert"></p>
           <button id="register-submit-btn" class="modal-primary-btn" type="submit">Crear mi Cuenta MEOWL AURA</button>
+        </form>
+
+        <!-- Form Recuperar Contraseña (envío por mail FullscreenCode) -->
+        <form id="forgot-form" class="auth-fields is-hidden" novalidate>
+          <p class="auth-helper-copy">Ingresá el <strong>email</strong> o <strong>@usuario</strong> de tu cuenta y te enviaremos un enlace para restablecer tu contraseña.</p>
+          <input id="forgot-identifier" type="text" maxlength="100" placeholder="Tu Email o @usuario" autocomplete="email" required />
+          <p id="forgot-feedback" class="form-feedback is-hidden" role="alert"></p>
+          <button id="forgot-submit-btn" class="modal-primary-btn" type="submit">Enviar enlace de recuperación</button>
+          <button id="back-to-login-btn" class="forgot-link-btn" type="button">← Volver a Iniciar Sesión</button>
+        </form>
+
+        <!-- Form Restablecer Contraseña (al abrir ?reset=TOKEN desde el mail) -->
+        <form id="reset-form" class="auth-fields is-hidden" novalidate>
+          <p id="reset-helper-copy" class="auth-helper-copy">Elegí una nueva contraseña para tu cuenta MEOWL AURA.</p>
+          <input id="reset-password" type="password" maxlength="72" placeholder="Nueva contraseña (mín. 6 caracteres)" autocomplete="new-password" required />
+          <input id="reset-password2" type="password" maxlength="72" placeholder="Repetir nueva contraseña" autocomplete="new-password" required />
+          <p id="reset-feedback" class="form-feedback is-hidden" role="alert"></p>
+          <button id="reset-submit-btn" class="modal-primary-btn" type="submit">Guardar Nueva Contraseña</button>
+          <button id="cancel-reset-btn" class="forgot-link-btn" type="button">← Volver a Iniciar Sesión</button>
         </form>
 
         <!-- Descubrir cielos registrados -->
@@ -310,8 +330,13 @@
           <button id="save-greeting-btn" class="mine-btn save-greet-btn" type="submit">Guardar</button>
         </form>
 
+        <form id="email-form" class="greeting-edit-row" novalidate>
+          <input id="account-email-input" class="gift-msg-input" type="email" maxlength="100" placeholder="Email para recuperar contraseña..." autocomplete="email" />
+          <button id="save-email-btn" class="mine-btn save-greet-btn" type="submit">Guardar Email</button>
+        </form>
+
         <div class="wa-preview-card">
-          <img id="wa-preview-img" src="./og-preview-pink.jpg" alt="Vista previa MEOWL AURA 2027" />
+          <img id="wa-preview-img" src="./og-preview-pink.jpg" alt="Vista previa MEOWL AURA 2027" loading="lazy" decoding="async" />
           <div class="wa-preview-body">
             <strong id="wa-preview-title">MEOWL AURA · Dejame un regalo 2027</strong>
             <p>Visitá mi cielo de Meowl, mirá mis regalos y dejame una dedicatoria para el 2027. ¡Sin cuenta!</p>
@@ -351,11 +376,11 @@
           <button id="tuto-prev" class="tuto-nav-btn" aria-label="Imagen anterior" type="button">‹</button>
           <div class="tuto-slides">
             <figure class="tuto-slide active">
-              <img src="./tuto-1.jpg" alt="Farmear Aura" />
+              <img src="./tuto-1.jpg" alt="Farmear Aura" decoding="async" />
               <figcaption>1 / 2 · Farmear Aura</figcaption>
             </figure>
             <figure class="tuto-slide">
-              <img src="./tuto-2.jpg" alt="Recibir hasta 1.000 regalos" />
+              <img src="./tuto-2.jpg" alt="Recibir hasta 1.000 regalos" loading="lazy" decoding="async" />
               <figcaption>2 / 2 · Llená tu cielo con hasta 1.000 regalos</figcaption>
             </figure>
           </div>
@@ -393,14 +418,14 @@
           </div>
         </div>
         <div class="about-photos about-photos-pink">
-          <img src="./tuto-1.jpg" alt="Meowl Aura en juego" class="zoomable-img" />
-          <img src="./tuto-2.jpg" alt="Cielo lleno de regalos" class="zoomable-img" />
-          <img src="./og-preview-pink.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" />
+          <img src="./tuto-1.jpg" alt="Meowl Aura en juego" class="zoomable-img" loading="lazy" decoding="async" />
+          <img src="./tuto-2.jpg" alt="Cielo lleno de regalos" class="zoomable-img" loading="lazy" decoding="async" />
+          <img src="./og-preview-pink.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" loading="lazy" decoding="async" />
         </div>
         <div class="about-photos about-photos-gamer">
-          <img src="./about-1.jpg" alt="Cielo Meowl Aura lleno de regalos" class="zoomable-img" />
-          <img src="./about-2.jpg" alt="Meowl Aura con violín" class="zoomable-img" />
-          <img src="./about-3.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" />
+          <img src="./about-1.jpg" alt="Cielo Meowl Aura lleno de regalos" class="zoomable-img" loading="lazy" decoding="async" />
+          <img src="./about-2.jpg" alt="Meowl Aura con violín" class="zoomable-img" loading="lazy" decoding="async" />
+          <img src="./about-3.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" loading="lazy" decoding="async" />
         </div>
       </div>
     </div>
@@ -439,9 +464,9 @@
   </div>
 
   <!-- Orden FSC obligatorio: config.js -> auth.js -> app.js -> fsc-button.js -->
-  <script src="js/config.js?v=98"></script>
-  <script src="js/auth.js?v=98"></script>
-  <script type="module" src="js/app.js?v=98"></script>
+  <script src="js/config.js?v=99"></script>
+  <script src="js/auth.js?v=99"></script>
+  <script type="module" src="js/app.js?v=99"></script>
   <script src="https://vps-4455523-x.dattaweb.com/fscauth/js/fsc-button.js" data-fsc-pos="top-left" data-fsc-size="34" data-fsc-footer="0" data-fsc-perfil="0"></script>
 </body>
 

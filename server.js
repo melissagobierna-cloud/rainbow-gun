@@ -93,10 +93,21 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// --- Estáticos (public/) montados con y sin BASE_PATH ---
+// --- Estáticos (public/) montados con y sin BASE_PATH + cache inteligente para móviles ---
 const publicDir = path.join(__dirname, 'public');
-app.use(BASE_PATH, express.static(publicDir));
-app.use(express.static(publicDir));
+const staticOptions = {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (/\.(glb|mp4|png|jpe?g|gif)$/i.test(filePath) || /[\\/]vendor[\\/]/.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
+  },
+};
+app.use(BASE_PATH, express.static(publicDir, staticOptions));
+app.use(express.static(publicDir, staticOptions));
 
 // --- API Routes (con y sin BASE_PATH) ---
 const authRoutes = require('./routes/auth');

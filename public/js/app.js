@@ -62,6 +62,8 @@ const viralModal = document.getElementById('viral-modal');
 const closeViralModal = document.getElementById('close-viral-modal');
 const authView = document.getElementById('auth-view');
 const accountView = document.getElementById('account-view');
+const authTabsEl = document.getElementById('auth-tabs');
+const authModalSub = document.getElementById('auth-modal-sub');
 const tabLoginBtn = document.getElementById('tab-login-btn');
 const tabRegisterBtn = document.getElementById('tab-register-btn');
 const loginForm = document.getElementById('login-form');
@@ -69,6 +71,7 @@ const loginIdentifierInput = document.getElementById('login-identifier');
 const loginPasswordInput = document.getElementById('login-password');
 const loginFeedback = document.getElementById('login-feedback');
 const loginSubmitBtn = document.getElementById('login-submit-btn');
+const openForgotBtn = document.getElementById('open-forgot-btn');
 const registerForm = document.getElementById('register-form');
 const regUsernameInput = document.getElementById('reg-username');
 const regEmailInput = document.getElementById('reg-email');
@@ -76,6 +79,18 @@ const regPasswordInput = document.getElementById('reg-password');
 const regPassword2Input = document.getElementById('reg-password2');
 const registerFeedback = document.getElementById('register-feedback');
 const registerSubmitBtn = document.getElementById('register-submit-btn');
+const forgotForm = document.getElementById('forgot-form');
+const forgotIdentifierInput = document.getElementById('forgot-identifier');
+const forgotFeedback = document.getElementById('forgot-feedback');
+const forgotSubmitBtn = document.getElementById('forgot-submit-btn');
+const backToLoginBtn = document.getElementById('back-to-login-btn');
+const resetForm = document.getElementById('reset-form');
+const resetHelperCopy = document.getElementById('reset-helper-copy');
+const resetPasswordInput = document.getElementById('reset-password');
+const resetPassword2Input = document.getElementById('reset-password2');
+const resetFeedback = document.getElementById('reset-feedback');
+const resetSubmitBtn = document.getElementById('reset-submit-btn');
+const cancelResetBtn = document.getElementById('cancel-reset-btn');
 const leaderboardBox = document.getElementById('leaderboard-box');
 const leaderboardList = document.getElementById('leaderboard-list');
 const logoutBtn = document.getElementById('logout-btn');
@@ -85,6 +100,8 @@ const cardOfferingsEl = document.getElementById('card-offerings');
 const cardGreetEl = document.getElementById('card-greet');
 const greetingForm = document.getElementById('greeting-form');
 const greetingInput = document.getElementById('greeting-input');
+const emailForm = document.getElementById('email-form');
+const accountEmailInput = document.getElementById('account-email-input');
 const shareUrlPreview = document.getElementById('share-url-preview');
 const copyViralBtn = document.getElementById('copy-viral-btn');
 const visitOwnSkyBtn = document.getElementById('visit-own-sky-btn');
@@ -93,6 +110,7 @@ const giftsInboxList = document.getElementById('gifts-inbox-list');
 
 // ---------- Parámetros de URL y Estado del Sistema de Usuarios + Regalos ----------
 const urlParams = new URLSearchParams(window.location.search);
+let pendingResetToken = (urlParams.get('reset') || urlParams.get('resetToken') || '').trim();
 let visitedCode = (urlParams.get('code') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20);
 
 // 20 Variaciones distintas de Meowls + Cuetes con colores CONTRASTANTES!
@@ -524,6 +542,9 @@ function updateMeowlHUD() {
     if (greetingInput && document.activeElement !== greetingInput) {
       greetingInput.value = activeAccount.greeting || '';
     }
+    if (accountEmailInput && document.activeElement !== accountEmailInput) {
+      accountEmailInput.value = activeAccount.email || '';
+    }
     const waTitle = document.getElementById('wa-preview-title');
     if (waTitle) {
       waTitle.textContent = `MEOWL AURA @${activeAccount.username} · Dejame un regalo 2027`;
@@ -650,13 +671,18 @@ const currentSkyTop = baseSkyTop.clone();
 const currentSkyMid = baseSkyMid.clone();
 const currentSkyBot = baseSkyBot.clone();
 
-// ---------- Renderer & Scene ----------
+// ---------- Detección Móvil + Renderer & Scene ----------
+const IS_MOBILE =
+  /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '') ||
+  (window.matchMedia && window.matchMedia('(max-width: 820px)').matches);
+const MAX_PIXEL_RATIO = IS_MOBILE ? 1.0 : 1.15;
+
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !IS_MOBILE,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1085,9 +1111,9 @@ const fallingMeowlGroup = new THREE.Group();
 scene.add(fallingMeowlGroup);
 const fallingMeowls = [];
 
-// ---------- Pool Optimizado: 100 Mini Meowls 3D + 2.000 Puntos Meowl + GIFs/Imágenes Volando (2D + 3D) ----------
-const MAX_MINI_MEOWLS = 100;
-const MAX_FLYING_ROCKETS = 24;
+// ---------- Pool Optimizado (adaptativo móvil/desktop): Mini Meowls 3D + 2.000 Puntos GPU + Sprites ----------
+const MAX_MINI_MEOWLS = IS_MOBILE ? 36 : 100;
+const MAX_FLYING_ROCKETS = IS_MOBILE ? 16 : 24;
 
 const offerings3DGroup = new THREE.Group();
 scene.add(offerings3DGroup);
@@ -1197,20 +1223,22 @@ let warmupTimer = null;
 let warmupIdx = 0;
 function startBackgroundPoolWarmup() {
   if (warmupTimer) return;
+  const targetWarmup = Math.min(MAX_MINI_MEOWLS, Math.max(4, getIslandRockets().length));
+  warmupIdx = 0;
   const step = () => {
     if (!rocketTemplates.meowl) return;
-    while (warmupIdx < MAX_MINI_MEOWLS && miniMeowlPool[warmupIdx].meowlNode) {
+    while (warmupIdx < targetWarmup && miniMeowlPool[warmupIdx].meowlNode) {
       warmupIdx++;
     }
-    if (warmupIdx >= MAX_MINI_MEOWLS) {
+    if (warmupIdx >= targetWarmup) {
       warmupTimer = null;
       return;
     }
     ensureMiniMeowlSlot(warmupIdx);
     warmupIdx++;
-    warmupTimer = setTimeout(step, 35);
+    warmupTimer = setTimeout(step, 45);
   };
-  warmupTimer = setTimeout(step, 200);
+  warmupTimer = setTimeout(step, 350);
 }
 
 function applyVariationMaterial(slot) {
@@ -1777,8 +1805,8 @@ const muzzleFlashSprite = new THREE.Sprite(muzzleFlashMat);
 muzzleFlashSprite.scale.set(2.8, 2.8, 1);
 scene.add(muzzleFlashSprite);
 
-// ---------- Rainbow Sparkle Particle Pool (Optimized for smooth 60 FPS!) ----------
-const MAX_PARTICLES = 850;
+// ---------- Rainbow Sparkle Particle Pool (Optimized for smooth 60 FPS on Mobile & Desktop!) ----------
+const MAX_PARTICLES = IS_MOBILE ? 550 : 850;
 const pPositions = new Float32Array(MAX_PARTICLES * 3);
 const pColors = new Float32Array(MAX_PARTICLES * 3);
 const pSizes = new Float32Array(MAX_PARTICLES);
@@ -2128,6 +2156,11 @@ function setActiveAccessory(accId) {
 
 const muzzleAnchor = new THREE.Object3D();
 const muzzleDirAnchor = new THREE.Object3D();
+// Posición por defecto inmediata para poder disparar apenas carga Meowl (antes de Stage 2)
+muzzleAnchor.position.set(0.65, 1.35, 0);
+muzzleDirAnchor.position.set(1.15, 2.22, 0);
+gunRecoilGroup.add(muzzleAnchor);
+gunRecoilGroup.add(muzzleDirAnchor);
 
 const worldMuzzlePos = new THREE.Vector3();
 const worldMuzzleDir = new THREE.Vector3();
@@ -2141,17 +2174,21 @@ function updateMuzzleTransform() {
   worldMuzzleDir.copy(tmpDirTarget).sub(worldMuzzlePos).normalize();
 }
 
-// ---------- Dual Model Loading Progress ----------
-const loadProgress = { meowl: 0, gun: 0 };
+// ---------- Carga Progresiva en 2 Etapas (Prioriza Móvil: solo ~3.1 MB para empezar a jugar) ----------
+const loadProgress = { meowl: 0, primaryAcc: 0 };
 let meowlLoaded = false;
+let primaryAccLoaded = false;
 let gunLoaded = false;
+let loadingDismissed = false;
+let secondaryAssetsStarted = false;
 
 function updateLoadingUI() {
-  const total = Math.round((loadProgress.meowl * 0.68 + loadProgress.gun * 0.32) * 100);
+  const total = Math.round((loadProgress.meowl * 0.74 + loadProgress.primaryAcc * 0.26) * 100);
   loadingBar.style.width = `${Math.min(100, total)}%`;
   loadingPercent.textContent = `${Math.min(100, total)}%`;
 
-  if (meowlLoaded && gunLoaded) {
+  if (meowlLoaded && primaryAccLoaded && !loadingDismissed) {
+    loadingDismissed = true;
     startBtn.disabled = false;
     if (burstBtn) burstBtn.disabled = false;
     loadingBar.style.width = '100%';
@@ -2159,16 +2196,17 @@ function updateLoadingUI() {
     setTimeout(() => {
       loadingOverlay.classList.add('hidden');
       const tutoModal = document.getElementById('tuto-modal');
-      if (tutoModal && !isGamerMode) {
+      if (tutoModal && !isGamerMode && !pendingResetToken) {
         tutoModal.classList.add('open');
       }
-    }, 280);
+      startSecondaryAssetLoad();
+    }, 220);
   }
 }
 
 const loader = new GLTFLoader();
 
-// Load Meowl (center hero)
+// Etapa 1A: Cargar Meowl principal (2.16 MB optimizado con meshopt + quantize)
 loader.load(
   './meowl.glb',
   (gltf) => {
@@ -2197,8 +2235,9 @@ loader.load(
     syncOrbitingOfferings();
     startBackgroundPoolWarmup();
 
-    // Crear pool de 10 Meowls que caen y bailan tras el evento 67 (comparten geometría/material)
-    for (let i = 0; i < 10; i++) {
+    // Pool de Meowls que caen y bailan tras el evento 67 (comparten BufferGeometry en GPU)
+    const fallingCount = IS_MOBILE ? 6 : 10;
+    for (let i = 0; i < fallingCount; i++) {
       const clone = model.clone();
       clone.visible = false;
       fallingMeowlGroup.add(clone);
@@ -2219,7 +2258,7 @@ loader.load(
     updateLoadingUI();
   },
   (xhr) => {
-    const totalBytes = xhr.total > 0 ? xhr.total : 30055924;
+    const totalBytes = xhr.total > 0 ? xhr.total : 2266000;
     loadProgress.meowl = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
     updateLoadingUI();
   },
@@ -2229,65 +2268,7 @@ loader.load(
   }
 );
 
-// Load Walther P88 (companion rainbow shooter)
-loader.load(
-  './walther_p88_gun.glb',
-  (gltf) => {
-    const model = gltf.scene;
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const targetScale = 2.8 / maxDim;
-
-    const flipGroup = new THREE.Group();
-    model.scale.setScalar(targetScale);
-    model.position.copy(center).multiplyScalar(-targetScale);
-    flipGroup.add(model);
-
-    model.traverse((child) => {
-      if (child.isMesh && child.material) {
-        child.material.envMapIntensity = 1.25;
-        child.material.needsUpdate = true;
-      }
-    });
-
-    const normalizedMuzzle = new THREE.Vector3(
-      (box.min.x - center.x) * targetScale - 0.03,
-      (box.min.y + size.y * 0.84 - center.y) * targetScale,
-      0
-    );
-    muzzleAnchor.position.copy(normalizedMuzzle);
-    muzzleDirAnchor.position.copy(normalizedMuzzle).add(new THREE.Vector3(-1, 0, 0));
-    flipGroup.add(muzzleAnchor);
-    flipGroup.add(muzzleDirAnchor);
-
-    flipGroup.rotation.y = Math.PI;
-    const tiltGroup = new THREE.Group();
-    tiltGroup.add(flipGroup);
-    tiltGroup.rotation.z = 1.04; // ~60° upward-right toward the sky
-
-    gunRecoilGroup.add(tiltGroup);
-    gunLoaded = true;
-    loadProgress.gun = 1;
-    updateLoadingUI();
-  },
-  (xhr) => {
-    const totalBytes = xhr.total > 0 ? xhr.total : 11465808;
-    loadProgress.gun = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
-    updateLoadingUI();
-  },
-  (err) => {
-    console.error('Error cargando walther_p88_gun.glb:', err);
-    loadingPercent.textContent = 'Error al cargar walther_p88_gun.glb';
-  }
-);
-
-// Cargar accesorios opcionales del dueño (Violín y Cerveza) sin bloquear la carga inicial
-function loadOwnerAccessory(url, targetGroup, targetSize, rotZ = 0) {
+function loadOwnerAccessory(url, targetGroup, targetSize, rotZ = 0, onDone, onProgress) {
   loader.load(
     url,
     (gltf) => {
@@ -2303,38 +2284,112 @@ function loadOwnerAccessory(url, targetGroup, targetSize, rotZ = 0) {
       m.position.copy(ctr).multiplyScalar(-sc);
       m.rotation.z = rotZ;
       targetGroup.add(m);
+      if (onDone) onDone();
     },
-    undefined,
-    (err) => console.warn(`No se pudo cargar ${url}:`, err)
+    onProgress,
+    (err) => {
+      console.warn(`No se pudo cargar ${url}:`, err);
+      if (onDone) onDone();
+    }
   );
 }
-loadOwnerAccessory('./violin.glb', violinRig, 2.7, -0.35);
-loadOwnerAccessory('./beer_mug.glb', beerRig, 1.9, -0.15);
 
-// Load 3D Rocket Accessory Model (firework_red_rocket.glb)
-loader.load(
-  './firework_red_rocket.glb',
-  (gltf) => {
-    const m = gltf.scene;
-    const box = new THREE.Box3().setFromObject(m);
-    const sz = new THREE.Vector3();
-    const ctr = new THREE.Vector3();
-    box.getSize(sz);
-    box.getCenter(ctr);
-    const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
-    const sc = 1.65 / maxDim;
-    m.scale.setScalar(sc);
-    m.position.copy(ctr).multiplyScalar(-sc);
-    const wrap = new THREE.Group();
-    wrap.add(m);
-    rocketTemplates.red = wrap;
-    hydrateMiniMeowlPool();
-    buildFlyingRocketPool();
-    syncOrbitingOfferings();
+// Etapa 1B: Cargar accesorio visible por defecto (Violín, 0.94 MB optimizado)
+loadOwnerAccessory(
+  './violin.glb',
+  violinRig,
+  2.7,
+  -0.35,
+  () => {
+    primaryAccLoaded = true;
+    loadProgress.primaryAcc = 1;
+    updateLoadingUI();
   },
-  undefined,
-  (err) => console.warn('No se pudo cargar firework_red_rocket.glb:', err)
+  (xhr) => {
+    const totalBytes = xhr.total > 0 ? xhr.total : 983000;
+    loadProgress.primaryAcc = Math.min(0.99, (xhr.loaded || 0) / totalBytes);
+    updateLoadingUI();
+  }
 );
+
+// Etapa 2 (Background): Cargar pistola (438 KB), cerveza (75 KB) y cohete (48 KB) sin competir con Etapa 1
+function startSecondaryAssetLoad() {
+  if (secondaryAssetsStarted) return;
+  secondaryAssetsStarted = true;
+
+  loader.load(
+    './walther_p88_gun.glb',
+    (gltf) => {
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const maxDim = Math.max(size.x, size.y, size.z);
+      const targetScale = 2.8 / maxDim;
+
+      const flipGroup = new THREE.Group();
+      model.scale.setScalar(targetScale);
+      model.position.copy(center).multiplyScalar(-targetScale);
+      flipGroup.add(model);
+
+      model.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material.envMapIntensity = 1.25;
+          child.material.needsUpdate = true;
+        }
+      });
+
+      const normalizedMuzzle = new THREE.Vector3(
+        (box.min.x - center.x) * targetScale - 0.03,
+        (box.min.y + size.y * 0.84 - center.y) * targetScale,
+        0
+      );
+      muzzleAnchor.position.copy(normalizedMuzzle);
+      muzzleDirAnchor.position.copy(normalizedMuzzle).add(new THREE.Vector3(-1, 0, 0));
+      flipGroup.add(muzzleAnchor);
+      flipGroup.add(muzzleDirAnchor);
+
+      flipGroup.rotation.y = Math.PI;
+      const tiltGroup = new THREE.Group();
+      tiltGroup.add(flipGroup);
+      tiltGroup.rotation.z = 1.04; // ~60° upward-right toward the sky
+
+      gunRecoilGroup.add(tiltGroup);
+      gunLoaded = true;
+    },
+    undefined,
+    (err) => console.warn('No se pudo cargar walther_p88_gun.glb:', err)
+  );
+
+  loadOwnerAccessory('./beer_mug.glb', beerRig, 1.9, -0.15);
+
+  loader.load(
+    './firework_red_rocket.glb',
+    (gltf) => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = new THREE.Vector3();
+      const ctr = new THREE.Vector3();
+      box.getSize(sz);
+      box.getCenter(ctr);
+      const maxDim = Math.max(sz.x, sz.y, sz.z) || 1;
+      const sc = 1.65 / maxDim;
+      m.scale.setScalar(sc);
+      m.position.copy(ctr).multiplyScalar(-sc);
+      const wrap = new THREE.Group();
+      wrap.add(m);
+      rocketTemplates.red = wrap;
+      hydrateMiniMeowlPool();
+      buildFlyingRocketPool();
+      syncOrbitingOfferings();
+    },
+    undefined,
+    (err) => console.warn('No se pudo cargar firework_red_rocket.glb:', err)
+  );
+}
 
 // ---------- Web Audio Sparkle & Beat Synth ----------
 function ensureAudio() {
@@ -2476,7 +2531,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
 // ---------- Fire Rainbow Volley + Dance Beat + Sky Alteration ----------
 function fireShot(multiplier = 1) {
-  if (!gunLoaded) return;
+  if (!meowlLoaded) return;
   updateMuzzleTransform();
 
   shotCount++;
@@ -2618,7 +2673,7 @@ function fireShot(multiplier = 1) {
 
 // ---------- UI Events ----------
 startBtn.addEventListener('click', () => {
-  if (!(meowlLoaded && gunLoaded)) return;
+  if (!meowlLoaded) return;
   isFiring = !isFiring;
   startBtn.classList.toggle('active', isFiring);
   startLabel.textContent = isFiring ? 'STOP' : 'START';
@@ -2630,7 +2685,7 @@ startBtn.addEventListener('click', () => {
 });
 
 if (burstBtn) burstBtn.addEventListener('click', () => {
-  if (!(meowlLoaded && gunLoaded)) return;
+  if (!meowlLoaded) return;
   ensureAudio();
   fireShot(2.5);
 });
@@ -2768,22 +2823,51 @@ async function loadLeaderboard() {
 
 function setAuthTab(tab) {
   const isLogin = tab === 'login';
+  const isRegister = tab === 'register';
+  const isForgot = tab === 'forgot';
+  const isReset = tab === 'reset';
+  const showMainTabs = isLogin || isRegister;
+
+  if (authTabsEl) authTabsEl.classList.toggle('is-hidden', !showMainTabs);
+  if (authModalSub) authModalSub.classList.toggle('is-hidden', !showMainTabs);
+
   if (tabLoginBtn) {
     tabLoginBtn.classList.toggle('active', isLogin);
     tabLoginBtn.setAttribute('aria-selected', String(isLogin));
   }
   if (tabRegisterBtn) {
-    tabRegisterBtn.classList.toggle('active', !isLogin);
-    tabRegisterBtn.setAttribute('aria-selected', String(!isLogin));
+    tabRegisterBtn.classList.toggle('active', isRegister);
+    tabRegisterBtn.setAttribute('aria-selected', String(isRegister));
   }
   if (loginForm) loginForm.classList.toggle('is-hidden', !isLogin);
-  if (registerForm) registerForm.classList.toggle('is-hidden', isLogin);
+  if (registerForm) registerForm.classList.toggle('is-hidden', !isRegister);
+  if (forgotForm) forgotForm.classList.toggle('is-hidden', !isForgot);
+  if (resetForm) resetForm.classList.toggle('is-hidden', !isReset);
+
   setFeedback(loginFeedback, '');
   setFeedback(registerFeedback, '');
+  setFeedback(forgotFeedback, '');
+  setFeedback(resetFeedback, '');
 }
 
 if (tabLoginBtn) tabLoginBtn.addEventListener('click', () => setAuthTab('login'));
 if (tabRegisterBtn) tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+if (openForgotBtn) {
+  openForgotBtn.addEventListener('click', () => {
+    if (forgotIdentifierInput && loginIdentifierInput && loginIdentifierInput.value.trim()) {
+      forgotIdentifierInput.value = loginIdentifierInput.value.trim();
+    }
+    setAuthTab('forgot');
+    if (forgotIdentifierInput) forgotIdentifierInput.focus();
+  });
+}
+if (backToLoginBtn) backToLoginBtn.addEventListener('click', () => setAuthTab('login'));
+if (cancelResetBtn) {
+  cancelResetBtn.addEventListener('click', () => {
+    pendingResetToken = '';
+    setAuthTab('login');
+  });
+}
 
 function openViralModal(defaultTab = 'login') {
   if (!activeAccount) {
@@ -3077,6 +3161,90 @@ if (greetingForm) {
   });
 }
 
+if (emailForm) {
+  emailForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!activeAccount || !accountEmailInput) return;
+    const email = accountEmailInput.value.trim();
+    if (!email) {
+      showSkyToast('Escribí un email válido para recuperar tu contraseña.');
+      return;
+    }
+    const res = await window.RainbowAuth.updateProfile({ email });
+    if (res.ok && res.data.user) {
+      activeAccount.email = res.data.user.email;
+      updateMeowlHUD();
+      showSkyToast('✉️ Email de recuperación guardado correctamente ✨');
+    } else {
+      showSkyToast(res.data?.error || 'No se pudo guardar el email.');
+    }
+  });
+}
+
+if (forgotForm) {
+  forgotForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setFeedback(forgotFeedback, '');
+    const identifier = forgotIdentifierInput ? forgotIdentifierInput.value.trim() : '';
+    if (!identifier) {
+      setFeedback(forgotFeedback, 'Ingresá tu email o tu nombre de usuario.');
+      return;
+    }
+    if (forgotSubmitBtn) forgotSubmitBtn.disabled = true;
+    const res = await window.RainbowAuth.forgotPassword(identifier);
+    if (forgotSubmitBtn) forgotSubmitBtn.disabled = false;
+
+    if (!res.ok) {
+      setFeedback(forgotFeedback, res.data?.error || 'No se pudo procesar la solicitud.');
+      return;
+    }
+    const msg =
+      res.data?.message ||
+      'Si la cuenta existe y tiene un email registrado, te enviamos un enlace para restablecer tu contraseña.';
+    setFeedback(forgotFeedback, msg, 'success');
+    showSkyToast('✉️ Revisá tu bandeja de entrada (y Spam) para restablecer tu contraseña.');
+    forgotForm.reset();
+  });
+}
+
+if (resetForm) {
+  resetForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setFeedback(resetFeedback, '');
+    if (!pendingResetToken) {
+      setFeedback(resetFeedback, 'El enlace de recuperación no es válido. Pedí uno nuevo.');
+      return;
+    }
+    const p1 = resetPasswordInput ? resetPasswordInput.value : '';
+    const p2 = resetPassword2Input ? resetPassword2Input.value : '';
+    if (p1.length < 6) {
+      setFeedback(resetFeedback, 'La nueva contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (p1 !== p2) {
+      setFeedback(resetFeedback, 'Las contraseñas no coinciden.');
+      return;
+    }
+
+    if (resetSubmitBtn) resetSubmitBtn.disabled = true;
+    const res = await window.RainbowAuth.resetPassword(pendingResetToken, p1);
+    if (resetSubmitBtn) resetSubmitBtn.disabled = false;
+
+    if (!res.ok) {
+      setFeedback(resetFeedback, res.data?.error || 'El enlace es inválido o ha expirado.');
+      return;
+    }
+
+    pendingResetToken = '';
+    activeAccount = res.data.user;
+    if (resetPasswordInput) resetPasswordInput.value = '';
+    if (resetPassword2Input) resetPassword2Input.value = '';
+    await loadOwnSky({ updateUrl: true });
+    updateMeowlHUD();
+    showSkyToast(`🎉 ¡Contraseña actualizada! Bienvenido de vuelta @${activeAccount.username}.`);
+  });
+}
+
 logoutBtn.addEventListener('click', async () => {
   await flushAuraSync();
   await window.RainbowAuth.logout();
@@ -3174,11 +3342,20 @@ if (toggleGiftPanelBtn) {
   });
 }
 
-// ---------- Foto con Marco Dorado ----------
+// ---------- Foto con Marco Dorado (Lazy-Load: NO consume red al iniciar en el celular) ----------
 const frameOverlayImg = new Image();
-frameOverlayImg.src = './frame-gold.png';
-const meowlPhotoBadgeImg = new Image();
-meowlPhotoBadgeImg.src = './meowl-sprite.png';
+let frameOverlayStarted = false;
+function ensureFrameOverlayLoaded(onReady) {
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    onReady();
+    return;
+  }
+  frameOverlayImg.addEventListener('load', onReady, { once: true });
+  if (!frameOverlayStarted) {
+    frameOverlayStarted = true;
+    frameOverlayImg.src = './frame-gold.png';
+  }
+}
 
 const PINK_FRAME_URL = './frame-pink.jpg';
 const GAMER_FRAME_URLS = ['./frame-mc.jpg', './frame-xp.jpg'];
@@ -3317,11 +3494,7 @@ function refreshSharePreviewImage() {
     };
     img.src = frameUrl;
   };
-  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
-    renderNow();
-  } else {
-    frameOverlayImg.addEventListener('load', renderNow, { once: true });
-  }
+  ensureFrameOverlayLoaded(renderNow);
 }
 
 function drawFramedPhotoWithImg() {
@@ -3333,11 +3506,7 @@ function drawFramedPhotoWithImg() {
 
 function takeFramedPhoto() {
   if (!viewedSky && !activeAccount) return;
-  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
-    drawFramedPhotoWithImg();
-  } else {
-    frameOverlayImg.onload = () => drawFramedPhotoWithImg();
-  }
+  ensureFrameOverlayLoaded(drawFramedPhotoWithImg);
 }
 
 if (photoBtn) photoBtn.addEventListener('click', takeFramedPhoto);
@@ -3471,10 +3640,34 @@ createMineBtn.addEventListener('click', () => {
   openViralModal(activeAccount ? 'login' : 'register');
 });
 
-// ---------- Inicialización de Sesión + Cielo (con retry por orden de carga FSC) ----------
+// ---------- Inicialización de Sesión + Cielo + Enlace ?reset=TOKEN ----------
 async function initMeowlApp() {
   if (typeof window.RainbowAuth === 'undefined' || typeof window.CONFIG === 'undefined') {
     setTimeout(initMeowlApp, 80);
+    return;
+  }
+
+  // Si viene desde un correo de recuperación (?reset=TOKEN), abrir modal en vista Restablecer
+  if (pendingResetToken) {
+    window.RainbowAuth.clearSession();
+    activeAccount = null;
+    updateMeowlHUD();
+    setAuthTab('reset');
+    viralModal.classList.add('open');
+
+    const check = await window.RainbowAuth.validateResetToken(pendingResetToken);
+    if (check.ok && check.data?.valid) {
+      if (resetHelperCopy) {
+        resetHelperCopy.textContent = `Elegí una nueva contraseña para @${check.data.username}.`;
+      }
+      if (resetSubmitBtn) resetSubmitBtn.disabled = false;
+    } else {
+      setFeedback(
+        resetFeedback,
+        check.data?.error || 'El enlace de recuperación es inválido o ya expiró. Pedí uno nuevo.'
+      );
+      if (resetSubmitBtn) resetSubmitBtn.disabled = true;
+    }
     return;
   }
 
@@ -3500,7 +3693,7 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  const pr = Math.min(window.devicePixelRatio || 1, 1.15);
+  const pr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
   renderer.setPixelRatio(pr);
   particleMat.uniforms.uPixelRatio.value = pr;
   glowMat.uniforms.uPixelRatio.value = pr;
@@ -3516,7 +3709,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   // Firing loop synced to lively slightly-random rhythm
-  if (isFiring && gunLoaded) {
+  if (isFiring && meowlLoaded) {
     shotTimer -= dt;
     if (shotTimer <= 0) {
       fireShot(0.95 + Math.random() * 0.55);

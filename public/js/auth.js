@@ -275,6 +275,31 @@
     return apiFetch('/leaderboard', { method: 'GET' });
   }
 
+  async function forgotPassword(identifier) {
+    return apiFetch('/auth/forgot-password', {
+      method: 'POST',
+      body: { identifier: identifier, email: identifier },
+    });
+  }
+
+  async function validateResetToken(token) {
+    return apiFetch('/auth/reset-password/validate?token=' + encodeURIComponent(token), {
+      method: 'GET',
+    });
+  }
+
+  async function resetPassword(token, newPassword) {
+    var res = await apiFetch('/auth/reset-password', {
+      method: 'POST',
+      body: { token: token, newPassword: newPassword },
+    });
+    if (res.ok && res.data.token && res.data.user) {
+      setToken(res.data.token);
+      setUser(res.data.user);
+    }
+    return res;
+  }
+
   window.RainbowAuth = {
     getClientId: getClientId,
     getToken: getToken,
@@ -293,6 +318,9 @@
     sendGift: sendGift,
     deleteGift: deleteGift,
     getLeaderboard: getLeaderboard,
+    forgotPassword: forgotPassword,
+    validateResetToken: validateResetToken,
+    resetPassword: resetPassword,
   };
 
   // Compatibilidad con helpers FSC

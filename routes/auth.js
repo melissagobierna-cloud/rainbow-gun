@@ -1,6 +1,8 @@
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+const { sendResetPasswordEmail } = require('../utils/mailer');
 const {
   signUserToken,
   setAuthCookies,
@@ -332,6 +334,203 @@ router.get('/check-username/:username', async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: 'Error al verificar usuario.' });
+  }
+});
+
+// --- Recuperación de Contraseña por Email (estilo ArteDigitalData + FullscreenCode) ---
+const recoveryRateBuckets = new Map();
+function checkRecoveryRateLimit(key) {
+  if (process.env.DISABLE_RATE_LIMIT === '1') return true;
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxAttempts = 8;
+  const list = (recoveryRateBuckets.get(key) || []).filter((ts) => now - ts < windowMs);
+  if (list.length >= maxAttempts) {
+    recoveryRateBuckets.set(key, list);
+    return false;
+  }
+  list.push(now);
+  recoveryRateBuckets.set(key, list);
+  return true;
+}
+
+function hashResetToken(rawToken) {
+  return crypto.createHash('sha256').update(String(rawToken || '')).digest('hex');
+}
+
+const GENERIC_FORGOT_MSG =
+  'Si la cuenta existe y tiene un email registrado, te enviamos un enlace para restablecer tu contraseña (revisá también Correo no deseado / Spam).';
+
+// POST /api/auth/forgot-password
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const rawInput = String(req.body.email || req.body.identifier || req.body.username || '').trim();
+    if (!rawInput) {
+      return res.status(400).json({
+        ok: false,
+        code: 'MISSING_IDENTIFIER',
+        error: 'Ingresá tu email o tu nombre de usuario para recuperar la contraseña.',
+      });
+    }
+
+    const rateKey = (getClientDeviceHashes(req)[0] || req.ip || 'anon') + ':forgot';
+    if (!checkRecoveryRateLimit(rateKey)) {
+      return res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: 'Realizaste demasiados intentos seguidos. Esperá unos minutos e intentá de nuevo.',
+      });
+    }
+
+    const cleaned = rawInput.toLowerCase().replace(/^@/, '');
+    const query = cleaned.includes('@')
+      ? { email: cleaned }
+      : { usernameLower: cleaned };
+
+    const userDoc = await User.findOne(query).select('+resetPasswordTokenHash +resetPasswordExpires');
+    if (!userDoc || !userDoc.email) {
+      // No revelamos existencia de cuentas por seguridad (patrón ArteDigitalData / FSCAuth)
+      return res.json({
+        ok: true,
+        success: true,
+        message: GENERIC_FORGOT_MSG,
+      });
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    userDoc.resetPasswordTokenHash = hashResetToken(rawToken);
+    userDoc.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+    await userDoc.save();
+
+    await sendResetPasswordEmail({
+      email: userDoc.email,
+      username: userDoc.username,
+      token: rawToken,
+    });
+
+    return res.json({
+      ok: true,
+      success: true,
+      message: GENERIC_FORGOT_MSG,
+    });
+  } catch (err) {
+    console.error('[auth/forgot-password] error:', err.message);
+    return res.status(500).json({
+      ok: false,
+      error: 'No se pudo enviar el correo de recuperación en este momento. Intentá de nuevo en unos instantes.',
+    });
+  }
+});
+
+// GET /api/auth/reset-password/validate?token=...
+router.get('/reset-password/validate', async (req, res) => {
+  try {
+    const rawToken = String(req.query.token || '').trim();
+    if (!rawToken || rawToken.length < 20) {
+      return res.status(400).json({
+        ok: false,
+        valid: false,
+        code: 'INVALID_OR_EXPIRED_TOKEN',
+        error: 'El enlace de recuperación es inválido o ha expirado.',
+      });
+    }
+
+    const userDoc = await User.findOne({
+      resetPasswordTokenHash: hashResetToken(rawToken),
+      resetPasswordExpires: { $gt: new Date() },
+    })
+      .select('username displayName')
+      .lean();
+
+    if (!userDoc) {
+      return res.status(400).json({
+        ok: false,
+        valid: false,
+        code: 'INVALID_OR_EXPIRED_TOKEN',
+        error: 'El enlace de recuperación es inválido o ha expirado. Solicitá uno nuevo.',
+      });
+    }
+
+    return res.json({
+      ok: true,
+      valid: true,
+      username: userDoc.username,
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, valid: false, error: 'Error al validar el enlace.' });
+  }
+});
+
+// POST /api/auth/reset-password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const rawToken = String(req.body.token || '').trim();
+    const newPassword = String(req.body.newPassword || req.body.password || '');
+
+    if (!rawToken) {
+      return res.status(400).json({
+        ok: false,
+        code: 'MISSING_TOKEN',
+        error: 'Falta el token de recuperación.',
+      });
+    }
+
+    if (newPassword.length < 6 || newPassword.length > 72) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_PASSWORD',
+        error: 'La nueva contraseña debe tener entre 6 y 72 caracteres.',
+      });
+    }
+
+    const rateKey = (getClientDeviceHashes(req)[0] || req.ip || 'anon') + ':reset';
+    if (!checkRecoveryRateLimit(rateKey)) {
+      return res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: 'Demasiados intentos. Esperá unos minutos.',
+      });
+    }
+
+    const userDoc = await User.findOne({
+      resetPasswordTokenHash: hashResetToken(rawToken),
+      resetPasswordExpires: { $gt: new Date() },
+    }).select('+passwordHash +resetPasswordTokenHash +resetPasswordExpires +knownDeviceIds');
+
+    if (!userDoc) {
+      return res.status(400).json({
+        ok: false,
+        code: 'INVALID_OR_EXPIRED_TOKEN',
+        error: 'El enlace de recuperación es inválido o ha expirado. Solicitá uno nuevo.',
+      });
+    }
+
+    userDoc.passwordHash = await bcrypt.hash(newPassword, 10);
+    userDoc.resetPasswordTokenHash = undefined;
+    userDoc.resetPasswordExpires = undefined;
+
+    const deviceIds = getClientDeviceIds(req);
+    const deviceHashes = getClientDeviceHashes(req);
+    userDoc.knownDeviceIds = appendDeviceHashes(userDoc.knownDeviceIds, deviceHashes);
+    userDoc.meta = {
+      lastLogin: new Date(),
+      loginCount: ((userDoc.meta && userDoc.meta.loginCount) || 0) + 1,
+    };
+    await userDoc.save();
+
+    const jwtToken = signUserToken(userDoc);
+    setAuthCookies(res, jwtToken, deviceIds[0] || null);
+
+    return res.json({
+      ok: true,
+      success: true,
+      message: '¡Contraseña actualizada con éxito!',
+      token: jwtToken,
+      user: userDoc.toPrivateProfile(),
+    });
+  } catch (err) {
+    console.error('[auth/reset-password] error:', err.message);
+    return res.status(500).json({ ok: false, error: 'Error al restablecer la contraseña.' });
   }
 });
 

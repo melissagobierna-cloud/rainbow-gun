@@ -15,6 +15,7 @@ const TEST_MONGO_URI =
 const { app, connectMongo } = require('../server');
 const User = require('../models/User');
 const Gift = require('../models/Gift');
+const { getLastTestMail, clearLastTestMail } = require('../utils/mailer');
 
 let server;
 let baseUrl;
@@ -473,6 +474,92 @@ async function run() {
     });
     assert.strictEqual(rInternal.status, 200);
     assert.strictEqual(rInternal.json.total, 2);
+  });
+
+  // 8. Recuperación de Contraseña por Email (estilo ArteDigitalData + FullscreenCode)
+  await test('POST /auth/forgot-password no revela cuentas inexistentes ni cuentas sin email', async () => {
+    clearLastTestMail();
+    const rMissing = await req('POST', '/rainbowgun/api/auth/forgot-password', { body: {} });
+    assert.strictEqual(rMissing.status, 400);
+
+    const rUnknown = await req('POST', '/rainbowgun/api/auth/forgot-password', {
+      body: { identifier: 'nadie@noexiste.com' },
+    });
+    assert.strictEqual(rUnknown.status, 200);
+    assert.strictEqual(rUnknown.json.ok, true);
+    assert.strictEqual(getLastTestMail(), null);
+
+    // Bob no tiene email registrado -> devuelve 200 genérico sin enviar mail
+    const rNoEmail = await req('POST', '/rainbowgun/api/auth/forgot-password', {
+      body: { identifier: 'Bob2027' },
+    });
+    assert.strictEqual(rNoEmail.status, 200);
+    assert.strictEqual(getLastTestMail(), null);
+  });
+
+  await test('Recuperación completa: forgot-password -> link fullscreencode.com -> validate -> reset-password -> login', async () => {
+    clearLastTestMail();
+    // Funciona tanto ingresando @usuario como email
+    const rForgot = await req('POST', '/rainbowgun/api/auth/forgot-password', {
+      body: { identifier: '@Alice2027' },
+    });
+    assert.strictEqual(rForgot.status, 200);
+    assert.strictEqual(rForgot.json.ok, true);
+
+    const sentMail = getLastTestMail();
+    assert.ok(sentMail, 'Debe haberse generado el correo de recuperación');
+    assert.strictEqual(sentMail.to, 'alice@example.com');
+    assert.ok(
+      sentMail.resetUrl.startsWith('https://fullscreencode.com/rainbowgun/?reset='),
+      `El link debe apuntar siempre a fullscreencode.com, recibido: ${sentMail.resetUrl}`
+    );
+    assert.ok(!sentMail.resetUrl.includes('dattaweb'), 'El link humano JAMÁS debe exponer el VPS');
+
+    const rValBad = await req('GET', '/rainbowgun/api/auth/reset-password/validate?token=token_falso_12345678901234567890');
+    assert.strictEqual(rValBad.status, 400);
+
+    const rValOk = await req(
+      'GET',
+      `/rainbowgun/api/auth/reset-password/validate?token=${encodeURIComponent(sentMail.token)}`
+    );
+    assert.strictEqual(rValOk.status, 200);
+    assert.strictEqual(rValOk.json.valid, true);
+    assert.strictEqual(rValOk.json.username, 'Alice2027');
+
+    // Contraseña corta rechazada sin consumir el token
+    const rShort = await req('POST', '/rainbowgun/api/auth/reset-password', {
+      body: { token: sentMail.token, newPassword: '123' },
+    });
+    assert.strictEqual(rShort.status, 400);
+
+    // Reset válido actualiza clave y devuelve sesión lista
+    const rReset = await req('POST', '/rainbowgun/api/auth/reset-password', {
+      clientId: ALICE_DEVICE,
+      body: { token: sentMail.token, newPassword: 'aliceRecovered2027!' },
+    });
+    assert.strictEqual(rReset.status, 200);
+    assert.strictEqual(rReset.json.ok, true);
+    assert.ok(rReset.json.token, 'Debe devolver JWT renovado');
+    assert.strictEqual(rReset.json.user.username, 'Alice2027');
+
+    // El mismo token NO puede reutilizarse una segunda vez
+    const rReuse = await req('POST', '/rainbowgun/api/auth/reset-password', {
+      body: { token: sentMail.token, newPassword: 'otraPassword999' },
+    });
+    assert.strictEqual(rReuse.status, 400);
+
+    // La contraseña vieja ya no entra y la nueva sí
+    const rOld = await req('POST', '/rainbowgun/api/auth/login', {
+      body: { identifier: 'alice@example.com', password: 'secretPassword1' },
+    });
+    assert.strictEqual(rOld.status, 401);
+
+    const rNew = await req('POST', '/rainbowgun/api/auth/login', {
+      clientId: ALICE_DEVICE,
+      body: { identifier: 'alice@example.com', password: 'aliceRecovered2027!' },
+    });
+    assert.strictEqual(rNew.status, 200);
+    assert.strictEqual(rNew.json.user.username, 'Alice2027');
   });
 
   // Limpieza de DB de pruebas

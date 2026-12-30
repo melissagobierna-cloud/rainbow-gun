@@ -2179,6 +2179,31 @@ body.gamer-mode .tuto-backdrop {
   color: #ffffff;
 }
 
+.forgot-link-btn {
+  align-self: center;
+  margin-top: 2px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  color: #a62666;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.forgot-link-btn:hover {
+  color: #d849cf;
+}
+
+.auth-helper-copy {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #5c1946;
+  line-height: 1.38;
+}
+
 .greeting-edit-row {
   display: flex;
   gap: 6px;
@@ -2985,6 +3010,18 @@ body.gamer-mode .auth-tab-btn {
 body.gamer-mode .auth-tab-btn.active {
   background: linear-gradient(110deg, #00d2ff, #7b2cbf);
   color: #ffffff;
+}
+
+body.gamer-mode .forgot-link-btn {
+  color: #7ce8ff;
+}
+
+body.gamer-mode .forgot-link-btn:hover {
+  color: #00f5d4;
+}
+
+body.gamer-mode .auth-helper-copy {
+  color: #cbd5e1;
 }
 
 body.gamer-mode .leaderboard-box {
