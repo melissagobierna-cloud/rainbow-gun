@@ -1425,8 +1425,8 @@ const MEOWL_GIF_FILES = [
   '934026040_122163121010996451_3961747721044621762_n.jpg',
 ];
 
-const MAX_SPACE_PNG_MEOWLS = 80;
-const MAX_SPACE_GIF_MEOWLS = 30;
+const MAX_SPACE_PNG_MEOWLS = IS_MOBILE ? 28 : 80;
+const MAX_SPACE_GIF_MEOWLS = IS_MOBILE ? 12 : 30;
 let activeSpacePngCount = 0;
 let activeSpaceGifCount = 0;
 const spaceGifGroup = new THREE.Group();
@@ -3090,6 +3090,7 @@ if (loginForm) {
     }
 
     activeAccount = res.data.user;
+    trackUserLogin(activeAccount.username);
     if (loginPasswordInput) loginPasswordInput.value = '';
     if (visitedCode && visitedCode.toLowerCase() !== activeAccount.username.toLowerCase()) {
       await loadSkyByUsername(visitedCode);
@@ -3135,6 +3136,7 @@ if (registerForm) {
     }
 
     activeAccount = res.data.user;
+    trackUserLogin(activeAccount.username);
     if (regPasswordInput) regPasswordInput.value = '';
     if (regPassword2Input) regPassword2Input.value = '';
     await loadOwnSky({ updateUrl: true });
@@ -3259,9 +3261,395 @@ logoutBtn.addEventListener('click', async () => {
     syncOrbitingOfferings();
   }
   updateMeowlHUD();
+  if (debugGiftPanel) {
+    debugGiftPanel.classList.remove('open');
+    debugGiftPanel.setAttribute('aria-hidden', 'true');
+    debugPreviewRockets = null;
+  }
+  if (clownStatsModal) clownStatsModal.classList.remove('open');
   viralModal.classList.remove('open');
   showSkyToast('Sesión cerrada correctamente.');
 });
+
+// ---------- Permiso CLOWN / ADMIN + Analytics & Marketing Dashboard (v101+) ----------
+function canUseDebugGiftPanel() {
+  if (!activeAccount) return false;
+  return (
+    String(activeAccount.username || '').toUpperCase() === 'CLOWN' ||
+    activeAccount.role === 'ADMIN'
+  );
+}
+
+const ANALYTICS_KEY = 'meowl_analytics_v1';
+function detectDeviceInfo() {
+  const ua = navigator.userAgent || '';
+  const w = window.innerWidth || 0;
+  const device =
+    /iPad|Tablet/i.test(ua) || (w > 720 && w <= 1024 && 'ontouchstart' in window)
+      ? 'Tablet'
+      : /Mobi|Android|iPhone/i.test(ua) || w <= 720
+        ? 'Teléfono'
+        : 'PC';
+  let browser = 'Otro';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Desconocida';
+  const locale = navigator.language || 'es';
+  return { device, browser, screen: `${window.screen.width}x${window.screen.height}`, tz, locale };
+}
+
+function loadAnalytics() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      raw.visits = raw.visits || 0;
+      raw.hourly = Array.isArray(raw.hourly) && raw.hourly.length === 24 ? raw.hourly : new Array(24).fill(0);
+      raw.devices = raw.devices || {};
+      raw.browsers = raw.browsers || {};
+      raw.locations = raw.locations || {};
+      raw.users = raw.users || {};
+      raw.heat = Array.isArray(raw.heat) ? raw.heat : [];
+      return raw;
+    }
+  } catch (_) {}
+  return {
+    visits: 0,
+    giftsSent: 0,
+    hourly: new Array(24).fill(0),
+    devices: {},
+    browsers: {},
+    locations: {},
+    users: {},
+    heat: [],
+  };
+}
+
+function saveAnalytics(data) {
+  try {
+    localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data));
+  } catch (_) {}
+}
+
+function trackPageVisit() {
+  const info = detectDeviceInfo();
+  const data = loadAnalytics();
+  data.visits += 1;
+  data.hourly[new Date().getHours()] += 1;
+  data.devices[info.device] = (data.devices[info.device] || 0) + 1;
+  data.browsers[info.browser] = (data.browsers[info.browser] || 0) + 1;
+  const locKey = `${info.locale} · ${info.tz}`;
+  data.locations[locKey] = (data.locations[locKey] || 0) + 1;
+  saveAnalytics(data);
+}
+trackPageVisit();
+
+function trackUserLogin(user) {
+  if (!user) return;
+  const info = detectDeviceInfo();
+  const data = loadAnalytics();
+  const prev = data.users[user] || {};
+  data.users[user] = {
+    user,
+    gifts: prev.gifts || 0,
+    device: info.device,
+    browser: info.browser,
+    screen: info.screen,
+    location: `${info.locale} · ${info.tz}`,
+    lastSeen: new Date().toLocaleString('es-AR'),
+  };
+  saveAnalytics(data);
+}
+
+function trackGiftEvent(targetUser) {
+  const data = loadAnalytics();
+  data.giftsSent = (data.giftsSent || 0) + 1;
+  if (targetUser) {
+    const prev = data.users[targetUser] || {
+      user: targetUser,
+      gifts: 0,
+      device: '-',
+      browser: '-',
+      location: '-',
+      lastSeen: new Date().toLocaleString('es-AR'),
+    };
+    prev.gifts = (prev.gifts || 0) + 1;
+    prev.lastSeen = new Date().toLocaleString('es-AR');
+    data.users[targetUser] = prev;
+  }
+  saveAnalytics(data);
+}
+
+let lastHeatAt = 0;
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    const now = Date.now();
+    if (now - lastHeatAt < 250) return;
+    lastHeatAt = now;
+    const nx = Math.round((e.clientX / Math.max(1, window.innerWidth)) * 100) / 100;
+    const ny = Math.round((e.clientY / Math.max(1, window.innerHeight)) * 100) / 100;
+    const data = loadAnalytics();
+    data.heat.push([nx, ny]);
+    if (data.heat.length > 600) data.heat.splice(0, data.heat.length - 600);
+    saveAnalytics(data);
+  },
+  { passive: true }
+);
+
+function renderBarList(el, obj) {
+  if (!el) return;
+  el.textContent = '';
+  const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    const sm = document.createElement('small');
+    sm.textContent = 'Sin datos aún';
+    el.appendChild(sm);
+    return;
+  }
+  const max = entries[0][1] || 1;
+  for (const [label, val] of entries) {
+    const row = document.createElement('div');
+    row.className = 'clown-bar-row';
+    const lSpan = document.createElement('span');
+    lSpan.textContent = label;
+    const vSpan = document.createElement('span');
+    vSpan.textContent = String(val);
+    const track = document.createElement('div');
+    track.className = 'clown-bar-track';
+    const fill = document.createElement('div');
+    fill.className = 'clown-bar-fill';
+    fill.style.width = `${Math.round((val / max) * 100)}%`;
+    track.appendChild(fill);
+    row.appendChild(lSpan);
+    row.appendChild(vSpan);
+    row.appendChild(track);
+    el.appendChild(row);
+  }
+}
+
+async function renderClownStatsModal() {
+  const data = loadAnalytics();
+  const mergedUsers = Object.assign({}, data.users || {});
+
+  // Enriquecer con usuarios reales registrados en MongoDB
+  if (window.RainbowAuth) {
+    try {
+      const lb = await window.RainbowAuth.getLeaderboard();
+      if (lb.ok && Array.isArray(lb.data?.skies)) {
+        for (const s of lb.data.skies) {
+          const prev = mergedUsers[s.username] || {};
+          mergedUsers[s.username] = {
+            user: `@${s.username}`,
+            gifts: Math.max(s.offeringsTotal || 0, prev.gifts || 0),
+            device: prev.device || 'Servidor FSC',
+            browser: prev.browser || `Aura ${(s.aura || 0).toLocaleString('es-AR')}`,
+            location: prev.location || 'MongoDB',
+            lastSeen: prev.lastSeen || 'Activo',
+          };
+        }
+      }
+    } catch (_) {}
+  }
+
+  const usersArr = Object.values(mergedUsers);
+  const totalGifts = Math.max(
+    data.giftsSent || 0,
+    usersArr.reduce((sum, u) => sum + (u.gifts || 0), 0)
+  );
+  const topDevice = Object.entries(data.devices || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+  const topLoc = Object.entries(data.locations || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+
+  const kpiEl = document.getElementById('clown-kpi-grid');
+  if (kpiEl) {
+    kpiEl.textContent = '';
+    for (const [k, v] of [
+      ['Visitas', data.visits],
+      ['Usuarios', usersArr.length],
+      ['Regalos', totalGifts],
+      ['Toques calor', data.heat.length],
+      ['Dispositivo top', topDevice],
+      ['Localidad top', topLoc.split('·')[0].trim()],
+    ]) {
+      const box = document.createElement('div');
+      box.className = 'clown-kpi';
+      const sp = document.createElement('span');
+      sp.textContent = k;
+      const st = document.createElement('strong');
+      st.textContent = String(v);
+      box.appendChild(sp);
+      box.appendChild(st);
+      kpiEl.appendChild(box);
+    }
+  }
+
+  renderBarList(document.getElementById('clown-devices-chart'), data.devices);
+  renderBarList(document.getElementById('clown-locations-chart'), data.locations);
+
+  const hourlyEl = document.getElementById('clown-hourly-chart');
+  if (hourlyEl) {
+    hourlyEl.textContent = '';
+    const hMax = Math.max(1, ...data.hourly);
+    data.hourly.forEach((v, h) => {
+      const col = document.createElement('div');
+      col.className = 'clown-hour-col';
+      col.title = `${h}:00 — ${v} visitas`;
+      const bar = document.createElement('div');
+      bar.className = 'clown-hour-bar';
+      bar.style.height = `${Math.max(4, Math.round((v / hMax) * 52))}px`;
+      bar.style.opacity = v ? '1' : '0.25';
+      const lbl = document.createElement('span');
+      lbl.className = 'clown-hour-lbl';
+      lbl.textContent = h % 3 === 0 ? String(h) : '';
+      col.appendChild(bar);
+      col.appendChild(lbl);
+      hourlyEl.appendChild(col);
+    });
+  }
+
+  const heatCanvas = document.getElementById('clown-heatmap-canvas');
+  if (heatCanvas) {
+    const hctx = heatCanvas.getContext('2d');
+    const hw = heatCanvas.width;
+    const hh = heatCanvas.height;
+    hctx.fillStyle = '#14172b';
+    hctx.fillRect(0, 0, hw, hh);
+    hctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    for (let x = 0; x <= hw; x += 48) {
+      hctx.beginPath();
+      hctx.moveTo(x, 0);
+      hctx.lineTo(x, hh);
+      hctx.stroke();
+    }
+    for (let y = 0; y <= hh; y += 48) {
+      hctx.beginPath();
+      hctx.moveTo(0, y);
+      hctx.lineTo(hw, y);
+      hctx.stroke();
+    }
+    for (const [nx, ny] of data.heat) {
+      const px = nx * hw;
+      const py = ny * hh;
+      const grad = hctx.createRadialGradient(px, py, 2, px, py, 26);
+      grad.addColorStop(0, 'rgba(255, 42, 133, 0.55)');
+      grad.addColorStop(0.5, 'rgba(255, 200, 0, 0.28)');
+      grad.addColorStop(1, 'rgba(0, 210, 255, 0)');
+      hctx.fillStyle = grad;
+      hctx.beginPath();
+      hctx.arc(px, py, 26, 0, Math.PI * 2);
+      hctx.fill();
+    }
+  }
+
+  const tbody = document.getElementById('clown-users-tbody');
+  if (tbody) {
+    tbody.textContent = '';
+    if (!usersArr.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.textContent = 'Aún no hay usuarios registrados.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      for (const u of usersArr) {
+        const tr = document.createElement('tr');
+        for (const [idx, cellVal] of [
+          u.user,
+          String(u.gifts || 0),
+          u.device || '-',
+          u.browser || '-',
+          u.location || '-',
+          u.lastSeen || '-',
+        ].entries()) {
+          const td = document.createElement('td');
+          if (idx === 0) {
+            const st = document.createElement('strong');
+            st.textContent = cellVal;
+            td.appendChild(st);
+          } else {
+            td.textContent = cellVal;
+          }
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+  }
+}
+
+const clownStatsModal = document.getElementById('clown-stats-modal');
+const openClownStatsBtn = document.getElementById('open-clown-stats-btn');
+const closeClownStatsBtn = document.getElementById('close-clown-stats-btn');
+const clownExportBtn = document.getElementById('clown-export-btn');
+const clownResetStatsBtn = document.getElementById('clown-reset-stats-btn');
+
+if (openClownStatsBtn && clownStatsModal) {
+  openClownStatsBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    renderClownStatsModal();
+    clownStatsModal.classList.add('open');
+  });
+}
+if (closeClownStatsBtn && clownStatsModal) {
+  closeClownStatsBtn.addEventListener('click', () => clownStatsModal.classList.remove('open'));
+}
+if (clownStatsModal) {
+  clownStatsModal.addEventListener('click', (e) => {
+    if (e.target === clownStatsModal) clownStatsModal.classList.remove('open');
+  });
+}
+if (clownExportBtn) {
+  clownExportBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    const blob = new Blob([JSON.stringify(loadAnalytics(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meowl-aura-stats-${Date.now()}.json`;
+    a.click();
+  });
+}
+if (clownResetStatsBtn) {
+  clownResetStatsBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    localStorage.removeItem(ANALYTICS_KEY);
+    renderClownStatsModal();
+  });
+}
+
+// ---------- Notificación en vivo de nuevos regalos en MongoDB ----------
+setInterval(async () => {
+  if (document.hidden || !activeAccount || !viewedSky || !viewedSky.isOwner || !window.RainbowAuth) return;
+  try {
+    const res = await window.RainbowAuth.getMyGifts();
+    if (!res.ok || !Array.isArray(res.data?.gifts)) return;
+    const incoming = res.data.gifts;
+    const knownIds = new Set((viewedSky.gifts || []).map((g) => g.id));
+    const newlyArrived = incoming.filter((g) => g.id && !knownIds.has(g.id));
+    if (newlyArrived.length > 0) {
+      viewedSky.gifts = incoming;
+      viewedSky.offeringsTotal = res.data.owner?.offeringsTotal ?? incoming.length;
+      activeAccount.offeringsTotal = viewedSky.offeringsTotal;
+      activeAccount._ownGifts = incoming;
+      if (typeof res.data.owner?.aura === 'number') {
+        activeAccount.aura = Math.max(activeAccount.aura || 0, res.data.owner.aura);
+        viewedSky.aura = activeAccount.aura;
+      }
+      syncOrbitingOfferings();
+      updateMeowlHUD();
+      ensureAudio();
+      playGiftSendSound();
+      const newest = newlyArrived[0];
+      spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), newest.hue ?? Math.random());
+      showSkyToast(
+        newlyArrived.length === 1
+          ? `🎁 ¡Te llegó un regalo nuevo: "${newest.giftName || 'Meowl'}" de ${newest.senderName || 'Anónimo'}!`
+          : `🎁 ¡Te llegaron ${newlyArrived.length} regalos nuevos en tu cielo!`
+      );
+    }
+  } catch (_) {}
+}, 12000);
 
 document.querySelectorAll('.acc-opt-btn[data-acc]').forEach((btn) => {
   btn.addEventListener('click', async () => {
@@ -3538,7 +3926,7 @@ window.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (e.key === 'p' || e.key === 'P') {
-    if (!debugGiftPanel) return;
+    if (!canUseDebugGiftPanel() || !debugGiftPanel) return;
     const isOpen = debugGiftPanel.classList.toggle('open');
     debugGiftPanel.setAttribute('aria-hidden', String(!isOpen));
     if (isOpen) {
@@ -3554,6 +3942,7 @@ window.addEventListener('keydown', (e) => {
 
 if (debugGiftSlider) {
   debugGiftSlider.addEventListener('input', (e) => {
+    if (!canUseDebugGiftPanel()) return;
     setGiftCountTo(e.target.value);
   });
 }
@@ -3611,6 +4000,7 @@ if (giftForm) {
 
     const createdGift = res.data.gift;
     const recipientInfo = res.data.recipient;
+    trackGiftEvent(recipientInfo.username);
 
     ensureAudio();
     playGiftSendSound();

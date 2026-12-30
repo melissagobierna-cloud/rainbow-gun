@@ -9,20 +9,20 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="MEOWL AURA" />
   <meta property="og:url" content="https://fullscreencode.com/rainbowgun/" />
-  <meta property="og:title" content="MEOWL AURA · Dejame un regalo para el 2027" />
-  <meta property="og:description" content="Entrá a mi cielo de Meowl, farmeá Aura y dejame un regalo con dedicatoria. ¡Sin necesidad de crear cuenta!" />
-  <meta property="og:image" content="https://fullscreencode.com/rainbowgun/og-preview-pink.jpg" />
-  <meta property="og:image:secure_url" content="https://fullscreencode.com/rainbowgun/og-preview-pink.jpg" />
+  <meta property="og:title" content="MEOWL AURA 2027" />
+  <meta property="og:description" content="Visitá mi cielo de Meowl y dejame un regalo con dedicatoria. ¡Sin cuenta!" />
+  <meta property="og:image" content="https://fullscreencode.com/rainbowgun/og-card-pink.jpg" />
+  <meta property="og:image:secure_url" content="https://fullscreencode.com/rainbowgun/og-card-pink.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
-  <meta property="og:image:width" content="1920" />
-  <meta property="og:image:height" content="1080" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MEOWL AURA · Dejame un regalo para el 2027" />
-  <meta name="twitter:description" content="Entrá a mi cielo de Meowl, farmeá Aura y dejame un regalo con dedicatoria. ¡Sin cuenta!" />
-  <meta name="twitter:image" content="https://fullscreencode.com/rainbowgun/og-preview-pink.jpg" />
+  <meta name="twitter:title" content="MEOWL AURA 2027" />
+  <meta name="twitter:description" content="Visitá mi cielo de Meowl y dejame un regalo con dedicatoria. ¡Sin cuenta!" />
+  <meta name="twitter:image" content="https://fullscreencode.com/rainbowgun/og-card-pink.jpg" />
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="css/style.css?v=99" />
+  <link rel="stylesheet" href="css/style.css?v=102" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -127,14 +127,17 @@
     </div>
   </section>
 
-  <!-- Slider Secreto de Vista Previa (tecla P) -->
+  <!-- Slider Secreto de Vista Previa (solo CLOWN, tecla P) -->
   <div id="debug-gift-panel" class="debug-gift-panel" aria-hidden="true">
     <div class="debug-gift-head">
       <span>🎁 Vista previa Regalos</span>
       <strong id="debug-gift-val">0</strong>
     </div>
     <input id="debug-gift-slider" type="range" min="0" max="1000" step="1" value="0" />
-    <small>Solo vista previa local · Tecla P para cerrar</small>
+    <div class="debug-actions-row">
+      <small>Tecla P para cerrar</small>
+      <button id="open-clown-stats-btn" class="clown-stats-mini-btn" type="button">📊 Marketing &amp; Stats</button>
+    </div>
   </div>
 
   <!-- Toast de Regalos de Fin de Año y Eventos -->
@@ -463,10 +466,64 @@
     </div>
   </div>
 
+  <!-- Panel Marketing & Estadísticas (solo CLOWN) -->
+  <div id="clown-stats-modal" class="modal-backdrop">
+    <div class="modal-card clown-stats-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>📊 CLOWN ANALYTICS · MARKETING &amp; TRÁFICO</span>
+        <button id="close-clown-stats-btn" class="tuto-x-btn" aria-label="Cerrar" type="button">×</button>
+      </div>
+      <div class="clown-stats-body">
+        <div class="clown-kpi-grid" id="clown-kpi-grid"></div>
+        <div class="clown-charts-grid">
+          <div class="clown-panel">
+            <h4>📱 Dispositivos</h4>
+            <div id="clown-devices-chart" class="clown-bar-list"></div>
+          </div>
+          <div class="clown-panel">
+            <h4>🌍 Localidades / Zonas horarias</h4>
+            <div id="clown-locations-chart" class="clown-bar-list"></div>
+          </div>
+        </div>
+        <div class="clown-panel">
+          <h4>📈 Tráfico por hora (24h)</h4>
+          <div id="clown-hourly-chart" class="clown-hourly-chart"></div>
+        </div>
+        <div class="clown-panel">
+          <h4>🔥 Mapa de calor (áreas calientes de toques/clics)</h4>
+          <canvas id="clown-heatmap-canvas" width="480" height="240" class="clown-heatmap-canvas"></canvas>
+        </div>
+        <div class="clown-panel">
+          <h4>👥 Usuarios registrados y regalos</h4>
+          <div class="clown-table-wrap">
+            <table class="clown-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Regalos</th>
+                  <th>Dispositivo</th>
+                  <th>Navegador</th>
+                  <th>Localidad/TZ</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="clown-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="clown-footer-actions">
+          <button id="clown-export-btn" class="site-link-btn" type="button">⬇ Exportar JSON</button>
+          <button id="clown-reset-stats-btn" class="site-link-btn" type="button">🗑 Limpiar</button>
+          <small class="clown-note">Combina telemetría local del dispositivo con cielos registrados en MongoDB.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Orden FSC obligatorio: config.js -> auth.js -> app.js -> fsc-button.js -->
-  <script src="js/config.js?v=99"></script>
-  <script src="js/auth.js?v=99"></script>
-  <script type="module" src="js/app.js?v=99"></script>
+  <script src="js/config.js?v=102"></script>
+  <script src="js/auth.js?v=102"></script>
+  <script type="module" src="js/app.js?v=102"></script>
   <script src="https://vps-4455523-x.dattaweb.com/fscauth/js/fsc-button.js" data-fsc-pos="top-left" data-fsc-size="34" data-fsc-footer="0" data-fsc-perfil="0"></script>
 </body>
 

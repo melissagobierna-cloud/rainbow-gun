@@ -2533,7 +2533,7 @@ body {
   }
 
   .hud-controls {
-    bottom: max(14px, env(safe-area-inset-bottom));
+    bottom: max(48px, calc(env(safe-area-inset-bottom) + 42px));
     left: 0;
     right: 0;
     width: 100%;
@@ -3037,4 +3037,238 @@ body.gamer-mode .leaderboard-chip {
 body.gamer-mode .leaderboard-chip:hover {
   background: #00d2ff;
   color: #090d24;
+}
+
+/* ---------- Optimización GPU Móvil & Panel CLOWN Analytics (v101+) ---------- */
+@media (max-width: 820px) {
+  .site-link-btn,
+  .radio-panel,
+  .visitor-bar,
+  .modal-card,
+  body.gamer-mode .hud-chip {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .gift-fab {
+    filter: none !important;
+  }
+}
+
+.debug-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clown-stats-mini-btn {
+  border: 1.5px solid #F274E9;
+  background: #F274E9;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.clown-stats-card {
+  width: min(820px, 96vw);
+  max-height: 90vh;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 2.5px solid #F274E9;
+}
+
+.clown-stats-body {
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff9fe;
+  color: #2b152a;
+}
+
+body.gamer-mode .clown-stats-body {
+  background: #0c1028;
+  color: #f8fafc;
+}
+
+.clown-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.clown-kpi {
+  background: #ffffff;
+  border: 1.5px solid rgba(242, 116, 233, 0.45);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.gamer-mode .clown-kpi {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(124, 232, 255, 0.35);
+}
+
+.clown-kpi span {
+  font-size: 0.68rem;
+  opacity: 0.72;
+  font-weight: 700;
+}
+
+.clown-kpi strong {
+  font-size: 1.05rem;
+  color: #E04FD5;
+}
+
+body.gamer-mode .clown-kpi strong {
+  color: #7ce8ff;
+}
+
+.clown-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .clown-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.clown-panel {
+  background: #ffffff;
+  border: 1.5px solid rgba(242, 116, 233, 0.35);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+body.gamer-mode .clown-panel {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(124, 232, 255, 0.25);
+}
+
+.clown-panel h4 {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  color: #E04FD5;
+}
+
+body.gamer-mode .clown-panel h4 {
+  color: #7ce8ff;
+}
+
+.clown-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.clown-bar-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.clown-bar-track {
+  grid-column: 1 / -1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(242, 116, 233, 0.16);
+  overflow: hidden;
+}
+
+.clown-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F274E9, #a855f7);
+  border-radius: 999px;
+}
+
+body.gamer-mode .clown-bar-fill {
+  background: linear-gradient(90deg, #00d2ff, #ff2a85);
+}
+
+.clown-hourly-chart {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  align-items: end;
+  gap: 2px;
+  height: 74px;
+  padding-top: 6px;
+}
+
+.clown-hour-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.clown-hour-bar {
+  width: 100%;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #F274E9;
+}
+
+body.gamer-mode .clown-hour-bar {
+  background: #00d2ff;
+}
+
+.clown-hour-lbl {
+  font-size: 0.52rem;
+  opacity: 0.68;
+}
+
+.clown-heatmap-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #14172b;
+  display: block;
+}
+
+.clown-table-wrap {
+  overflow-x: auto;
+}
+
+.clown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+}
+
+.clown-table th,
+.clown-table td {
+  text-align: left;
+  padding: 5px 7px;
+  border-bottom: 1px solid rgba(242, 116, 233, 0.22);
+  white-space: nowrap;
+}
+
+.clown-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.clown-note {
+  font-size: 0.68rem;
+  opacity: 0.72;
 }
