@@ -1137,7 +1137,7 @@ scene.add(spaceGifGroup);
 const spaceGifSprites = [];
 const spaceGifTexLoader = new THREE.TextureLoader();
 let meowlPngAspect = 0.72;
-const meowlPngTex = spaceGifTexLoader.load('./meowl-sprite.png', (loadedTex) => {
+const meowlPngTex = spaceGifTexLoader.load('./public/meowl-sprite.png', (loadedTex) => {
   if ('colorSpace' in loadedTex) loadedTex.colorSpace = THREE.SRGBColorSpace;
   if (loadedTex.image?.width && loadedTex.image?.height) {
     meowlPngAspect = loadedTex.image.width / loadedTex.image.height;
@@ -1185,7 +1185,7 @@ function syncFlyingMeowlGifs(totalGifts) {
   const desiredGif = Math.min(MAX_SPACE_GIF_MEOWLS, overflowGif);
   if (desiredGif > activeSpaceGifCount) {
     for (let i = activeSpaceGifCount; i < desiredGif; i++) {
-      const fileUrl = `./meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
+      const fileUrl = `./public/meowls-gif/${MEOWL_GIF_FILES[i % MEOWL_GIF_FILES.length]}`;
       const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false });
       const sprite = new THREE.Sprite(mat);
       const tex = spaceGifTexLoader.load(fileUrl, (loadedTex) => {
@@ -1274,7 +1274,7 @@ function createHeartSpriteTexture() {
   drawHeart(null);
   const meowlImg = new Image();
   meowlImg.onload = () => drawHeart(meowlImg);
-  meowlImg.src = './meowl-sprite.png';
+  meowlImg.src = './public/meowl-sprite.png';
   return tex;
 }
 
@@ -1768,7 +1768,7 @@ function applyGamerMode() {
   document.body.classList.toggle('gamer-mode', isGamerMode);
   if (gamerIcon) {
     gamerIcon.innerHTML = isGamerMode
-      ? '<img src="./heart-mode.png" alt="Modo Rosa" class="gamer-heart-img" />'
+      ? '<img src="./public/heart-mode.png" alt="Modo Rosa" class="gamer-heart-img" />'
       : '🎮';
   }
   const previewImg = document.getElementById('wa-preview-img');
@@ -1901,7 +1901,7 @@ const loader = new GLTFLoader();
 
 // Load Meowl (center hero)
 loader.load(
-  './meowl.glb',
+  './public/meowl.glb',
   (gltf) => {
     const model = gltf.scene;
     const box = new THREE.Box3().setFromObject(model);
@@ -1962,7 +1962,7 @@ loader.load(
 
 // Load Walther P88 (companion rainbow shooter)
 loader.load(
-  './walther_p88_gun.glb',
+  './public/walther_p88_gun.glb',
   (gltf) => {
     const model = gltf.scene;
     const box = new THREE.Box3().setFromObject(model);
@@ -2039,12 +2039,12 @@ function loadOwnerAccessory(url, targetGroup, targetSize, rotZ = 0) {
     (err) => console.warn(`No se pudo cargar ${url}:`, err)
   );
 }
-loadOwnerAccessory('./violin.glb', violinRig, 2.7, -0.35);
-loadOwnerAccessory('./beer_mug.glb', beerRig, 1.9, -0.15);
+loadOwnerAccessory('./public/violin.glb', violinRig, 2.7, -0.35);
+loadOwnerAccessory('./public/beer_mug.glb', beerRig, 1.9, -0.15);
 
 // Load 3D Rocket Accessory Model (firework_red_rocket.glb)
 loader.load(
-  './firework_red_rocket.glb',
+  './public/firework_red_rocket.glb',
   (gltf) => {
     const m = gltf.scene;
     const box = new THREE.Box3().setFromObject(m);
@@ -2464,9 +2464,9 @@ if (supportModal) supportModal.addEventListener('click', (e) => { if (e.target =
 
 // ---------- Radio Meowl ----------
 const RADIO_TRACKS = [
-  { title: 'Meowl Mix', src: './track-1.mp4' },
-  { title: 'New Soul [MEOWL]', src: './track-2.mp4' },
-  { title: 'Minero (Orquesta del Rubius)', src: './track-4.mp4' },
+  { title: 'Meowl Mix', src: './public/track-1.mp4' },
+  { title: 'New Soul [MEOWL]', src: './public/track-2.mp4' },
+  { title: 'Minero (Orquesta del Rubius)', src: './public/track-4.mp4' },
 ];
 const radioPanel = document.getElementById('radio-panel');
 const openRadioBtn = document.getElementById('open-radio-btn');
@@ -2682,12 +2682,12 @@ if (toggleGiftPanelBtn) {
 
 // ---------- Foto con Marco Dorado (Solo Usuario Logueado) ----------
 const frameOverlayImg = new Image();
-frameOverlayImg.src = './frame-gold.png';
+frameOverlayImg.src = './public/frame-gold.png';
 const meowlPhotoBadgeImg = new Image();
-meowlPhotoBadgeImg.src = './meowl-sprite.png';
+meowlPhotoBadgeImg.src = './public/meowl-sprite.png';
 
-const PINK_FRAME_URL = './frame-pink.jpg';
-const GAMER_FRAME_URLS = ['./frame-mc.jpg', './frame-xp.jpg'];
+const PINK_FRAME_URL = './public/frame-pink.jpg';
+const GAMER_FRAME_URLS = ['./public/frame-mc.jpg', './public/frame-xp.jpg'];
 let nextGamerFrameIdx = 0;
 
 function pickCollageFrameUrl() {
