@@ -45,7 +45,7 @@ const userSchema = new mongoose.Schema(
     accessory: {
       type: String,
       enum: ['gun', 'violin', 'beer', 'none'],
-      default: 'gun',
+      default: 'violin',
     },
     aura: {
       type: Number,

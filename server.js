@@ -79,6 +79,7 @@ app.use((_req, res, next) => {
       "script-src 'self' https://vps-4455523-x.dattaweb.com https://fullscreencode.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
+      "media-src 'self' blob: data:",
       "img-src 'self' data: blob: https://fullscreencode.com https://vps-4455523-x.dattaweb.com https://pub-6289669d41aa4adc9b90385dbd269b1f.r2.dev",
       "connect-src 'self' blob: data: https://fullscreencode.com https://www.fullscreencode.com https://vps-4455523-x.dattaweb.com https://*.r2.cloudflarestorage.com",
       "worker-src 'self' blob:",

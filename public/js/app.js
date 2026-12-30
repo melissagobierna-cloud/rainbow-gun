@@ -235,6 +235,98 @@ window.addEventListener('pagehide', () => {
   }
 });
 
+// ---------- Cielos Infinitos Desbloqueables cada 20 niveles de Aura ----------
+let lastUnlockedSkyTier = 0;
+const unlockedSkies = [
+  {
+    level: 1,
+    name: 'Cielo',
+    top: new THREE.Color('#8bd4ff'),
+    mid: new THREE.Color('#c8ecff'),
+    bot: new THREE.Color('#f7e8ff'),
+  },
+];
+let activeSkyIdx = 0;
+
+function updateSkyChipLabel() {
+  const skyEl = document.getElementById('hud-sky-name');
+  if (!skyEl) return;
+  const current = unlockedSkies[activeSkyIdx] || unlockedSkies[0];
+  skyEl.textContent = `${current.name} (${activeSkyIdx + 1}/${unlockedSkies.length})`;
+}
+
+function applyUnlockedSky(sky) {
+  if (!sky) return;
+  baseSkyTop.copy(sky.top);
+  baseSkyMid.copy(sky.mid);
+  baseSkyBot.copy(sky.bot);
+  if (scene.fog) scene.fog.color.copy(baseSkyMid);
+  updateSkyChipLabel();
+}
+
+function createRandomSkyObject(skyLv) {
+  const baseHue = Math.random();
+  const midHue = (baseHue + 0.14 + Math.random() * 0.18) % 1;
+  const botHue = (midHue + 0.14 + Math.random() * 0.22) % 1;
+  const sat = isNightMode ? 0.58 : 0.48;
+  const lTop = isNightMode ? 0.14 : 0.72;
+  const lMid = isNightMode ? 0.24 : 0.84;
+  const lBot = isNightMode ? 0.34 : 0.9;
+
+  return {
+    level: skyLv,
+    name: 'Cielo',
+    top: new THREE.Color().setHSL(baseHue, sat, lTop),
+    mid: new THREE.Color().setHSL(midHue, sat, lMid),
+    bot: new THREE.Color().setHSL(botHue, sat * 0.9, lBot),
+  };
+}
+
+function unlockRandomInfiniteSky(skyLv) {
+  const skyObj = createRandomSkyObject(skyLv);
+  unlockedSkies.push(skyObj);
+  activeSkyIdx = unlockedSkies.length - 1;
+  applyUnlockedSky(skyObj);
+  showSkyToast(`Nuevo Cielo Nv.${skyLv} desbloqueado (tocá el corazón de cielo para cambiar)`);
+}
+
+function syncUnlockedSkiesForAura(auraValue) {
+  const lv = getAuraLevel(auraValue);
+  const targetTier = Math.min(25, Math.floor(lv / 20));
+  unlockedSkies.length = 1;
+  activeSkyIdx = 0;
+  for (let t = 1; t <= targetTier; t++) {
+    unlockedSkies.push(createRandomSkyObject(t * 20));
+  }
+  lastUnlockedSkyTier = targetTier;
+  updateSkyChipLabel();
+}
+
+function cycleUnlockedSky() {
+  if (unlockedSkies.length <= 1) {
+    showSkyToast('Farmeá Aura con START: desbloqueás un cielo cada 20 niveles.');
+    return;
+  }
+  activeSkyIdx = (activeSkyIdx + 1) % unlockedSkies.length;
+  const sky = unlockedSkies[activeSkyIdx];
+  applyUnlockedSky(sky);
+  showSkyToast(`Cielo: ${sky.name} (${activeSkyIdx + 1}/${unlockedSkies.length})`);
+}
+
+if (hudAuraChip) {
+  hudAuraChip.addEventListener('click', cycleUnlockedSky);
+}
+
+function checkSkyLevelUnlock(auraValue) {
+  if (!isFiring) return;
+  const lv = getAuraLevel(auraValue);
+  const skyTier = Math.floor(lv / 20);
+  if (skyTier > lastUnlockedSkyTier) {
+    lastUnlockedSkyTier = skyTier;
+    unlockRandomInfiniteSky(skyTier * 20);
+  }
+}
+
 function renderGiftsInbox() {
   if (!giftsInboxList || !giftsInboxCount) return;
   giftsInboxList.textContent = '';
@@ -325,16 +417,46 @@ function renderGiftsInbox() {
   }
 }
 
+function renderOwnerQuickReadList(gifts) {
+  const readList = document.getElementById('gift-read-list');
+  if (!readList) return;
+  readList.textContent = '';
+  const items = Array.isArray(gifts) ? gifts.slice(0, 30) : [];
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'gift-read-empty';
+    empty.textContent = 'Aún no recibiste regalos. ¡Compartí tu link para que te dejen dedicatorias!';
+    readList.appendChild(empty);
+  } else {
+    for (const g of items) {
+      const card = document.createElement('div');
+      card.className = 'gift-read-item';
+      const title = document.createElement('strong');
+      const who = g.senderName ? ` · de ${g.senderName}` : '';
+      title.textContent = `${g.giftName || g.label || 'Regalo Meowl'}${who}`;
+      const body = document.createElement('span');
+      body.textContent = g.message || g.msg || '';
+      card.appendChild(title);
+      card.appendChild(body);
+      readList.appendChild(card);
+    }
+  }
+  readList.classList.remove('is-hidden');
+}
+
 function updateGiftPanelUI() {
   if (!visitorBar) return;
   setFeedback(giftFormFeedback, '');
+  const readList = document.getElementById('gift-read-list');
 
   const isViewingSky = Boolean(viewedSky);
   const blockedSelf = Boolean(isViewingSky && !viewedSky.canSendGift && !forceGiftAnotherFriend);
 
   if (blockedSelf) {
-    visitorTitleEl.textContent = `Tu Cielo (@${viewedSky.username})`;
-    if (visitorSubtitleEl) visitorSubtitleEl.textContent = 'Regla MEOWL AURA: no valen autoregalos';
+    visitorTitleEl.textContent = viewedSky.isOwner
+      ? `Mis Regalos (@${viewedSky.username} · ${viewedSky.gifts.length})`
+      : `Tu Cielo (@${viewedSky.username})`;
+    if (visitorSubtitleEl) visitorSubtitleEl.textContent = 'Solo lectura · No valen autoregalos';
     if (visitorBannerCopy) visitorBannerCopy.textContent = 'Compartí tu link para que otros te dejen regalos, o regalale a un amigo.';
     if (selfGiftNotice) selfGiftNotice.classList.remove('is-hidden');
     if (giftForm) giftForm.classList.add('is-hidden');
@@ -346,9 +468,11 @@ function updateGiftPanelUI() {
     if (selfCopyLinkBtn) {
       selfCopyLinkBtn.classList.toggle('is-hidden', !activeAccount);
     }
+    renderOwnerQuickReadList(viewedSky.gifts);
     return;
   }
 
+  if (readList) readList.classList.add('is-hidden');
   if (selfGiftNotice) selfGiftNotice.classList.add('is-hidden');
   if (giftForm) giftForm.classList.remove('is-hidden');
 
@@ -400,6 +524,10 @@ function updateMeowlHUD() {
     if (greetingInput && document.activeElement !== greetingInput) {
       greetingInput.value = activeAccount.greeting || '';
     }
+    const waTitle = document.getElementById('wa-preview-title');
+    if (waTitle) {
+      waTitle.textContent = `MEOWL AURA @${activeAccount.username} · Dejame un regalo 2027`;
+    }
     shareUrlPreview.textContent = getMyShareUrl();
     if (visitOwnSkyBtn) {
       const viewingOther = Boolean(visitedCode && visitedCode.toLowerCase() !== activeAccount.username.toLowerCase());
@@ -416,11 +544,15 @@ function updateMeowlHUD() {
 
   // 2. Chips de cielo (visibles tanto en tu propio cielo como al visitar el cielo de un amigo)
   if (viewedSky) {
+    if (isFiring && viewedSky.isOwner) {
+      checkSkyLevelUnlock(viewedSky.aura);
+    }
     hudAuraChip.classList.remove('is-hidden');
     hudOfferingsChip.classList.remove('is-hidden');
     if (photoBtn) photoBtn.classList.remove('is-hidden');
     const skyAuraLv = getAuraLevel(viewedSky.aura);
     hudAuraEl.textContent = `Nv.${skyAuraLv} · ${(viewedSky.aura || 0).toLocaleString('es-AR')}`;
+    updateSkyChipLabel();
     const shownCount = getIslandRockets().length;
     hudOfferingsEl.textContent = `${shownCount} en cielo (${viewedSky.offeringsTotal || 0} total)`;
     if (ownerAccBar) {
@@ -731,11 +863,25 @@ function createStars() {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const dotTex = new THREE.CanvasTexture(c);
+
   const mat = new THREE.PointsMaterial({
-    size: 0.52,
+    size: 0.72,
+    map: dotTex,
     vertexColors: true,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.9,
+    alphaTest: 0.02,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     sizeAttenuation: true,
@@ -1357,28 +1503,62 @@ function itemIndexSafe(list, i) {
   return (list[i]?.varIdx ?? i) % 20;
 }
 
-// ---------- Capa de hasta 2.000 Corazones (rosas/fucsias) y Estrellas (negro/blanco/celeste agua) sin bordes ----------
+// ---------- Capa de hasta 2.000 Corazones (con PNG de Meowl adentro) y Estrellas en colores pasteles ----------
 function createHeartSpriteTexture() {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 128;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 128, 128);
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = 'rgba(255,255,255,0.6)';
-  ctx.shadowBlur = 4;
-  ctx.beginPath();
-  ctx.moveTo(64, 104);
-  ctx.bezierCurveTo(24, 78, 14, 50, 28, 30);
-  ctx.bezierCurveTo(42, 14, 60, 24, 64, 38);
-  ctx.bezierCurveTo(68, 24, 86, 14, 100, 30);
-  ctx.bezierCurveTo(114, 50, 104, 78, 64, 104);
-  ctx.closePath();
-  ctx.fill();
   const tex = new THREE.CanvasTexture(c);
   if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+
+  const traceHeart = () => {
+    ctx.beginPath();
+    ctx.moveTo(64, 108);
+    ctx.bezierCurveTo(20, 80, 10, 48, 26, 26);
+    ctx.bezierCurveTo(40, 10, 60, 20, 64, 36);
+    ctx.bezierCurveTo(68, 20, 88, 10, 102, 26);
+    ctx.bezierCurveTo(118, 48, 108, 80, 64, 108);
+    ctx.closePath();
+  };
+
+  const drawHeart = (img) => {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.save();
+    traceHeart();
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    if (img) {
+      ctx.clip();
+      const aspect = (img.naturalWidth || img.width || 1) / (img.naturalHeight || img.height || 1);
+      const drawH = 92;
+      const drawW = drawH * aspect;
+      ctx.globalAlpha = 1.0;
+      ctx.drawImage(img, 64 - drawW / 2, 14, drawW, drawH);
+    }
+    ctx.restore();
+    tex.needsUpdate = true;
+  };
+
+  drawHeart(null);
+  const meowlImg = new Image();
+  meowlImg.onload = () => drawHeart(meowlImg);
+  meowlImg.src = './meowl-sprite.png';
   return tex;
 }
+
+const PASTEL_PALETTE = [
+  '#ff85c0', // rosa chicle pastel
+  '#ff99d6', // rosa algodón
+  '#e091ff', // lila pastel
+  '#b388ff', // lavanda suave
+  '#64b5f6', // celeste pastel
+  '#4dd0e1', // turquesa agua
+  '#69f0ae', // menta pastel
+  '#ffd54f', // amarillo manteca
+  '#ffab91', // durazno pastel
+  '#f48fb1', // frambuesa suave
+];
 
 function createStarSpriteTexture() {
   const c = document.createElement('canvas');
@@ -1419,12 +1599,13 @@ skyMeowlGeo.setDrawRange(0, 0);
 const skyMeowlPoints = new THREE.Points(
   skyMeowlGeo,
   new THREE.PointsMaterial({
-    size: 1.75,
+    size: 2.25,
     map: createHeartSpriteTexture(),
     vertexColors: true,
-    transparent: true,
-    depthWrite: false,
-    alphaTest: 0.02,
+    transparent: false,
+    depthWrite: true,
+    alphaTest: 0.45,
+    toneMapped: false,
     sizeAttenuation: true,
   })
 );
@@ -1447,6 +1628,7 @@ const skyStarPoints = new THREE.Points(
     transparent: true,
     depthWrite: false,
     alphaTest: 0.02,
+    toneMapped: false,
     sizeAttenuation: true,
   })
 );
@@ -1461,7 +1643,6 @@ function syncSkyMeowlPoints(islandList) {
   let starCount = 0;
   for (let i = 0; i < totalExtra; i++) {
     const item = islandList[threshold + i];
-    const seed = item?.seed ?? i;
     const ring = Math.floor(i / 24);
     const ang = ((i % 24) / 24) * Math.PI * 2 + ring * 0.28;
     const rad = 13.5 + ring * 2.1;
@@ -1470,7 +1651,8 @@ function syncSkyMeowlPoints(islandList) {
     const pz = Math.sin(ang) * rad - 2.0;
 
     if (i % 2 === 0 && heartCount < MAX_SKY_MEOWLS) {
-      cTmp.set(HEART_PALETTE[Math.abs(seed + i) % HEART_PALETTE.length]);
+      const hIdx = (item?.varIdx != null ? item.varIdx : i * 3) % PASTEL_PALETTE.length;
+      cTmp.set(PASTEL_PALETTE[Math.abs(hIdx)]);
       skyMeowlPos[heartCount * 3] = px;
       skyMeowlPos[heartCount * 3 + 1] = py;
       skyMeowlPos[heartCount * 3 + 2] = pz;
@@ -1479,7 +1661,8 @@ function syncSkyMeowlPoints(islandList) {
       skyMeowlCol[heartCount * 3 + 2] = cTmp.b;
       heartCount++;
     } else if (starCount < MAX_SKY_MEOWLS) {
-      cTmp.set(STAR_PALETTE[Math.abs(seed + i) % STAR_PALETTE.length]);
+      const sIdx = ((item?.varIdx != null ? item.varIdx : i * 3) + starCount * 3) % PASTEL_PALETTE.length;
+      cTmp.set(PASTEL_PALETTE[Math.abs(sIdx)]);
       skyStarPos[starCount * 3] = px;
       skyStarPos[starCount * 3 + 1] = py;
       skyStarPos[starCount * 3 + 2] = pz;
@@ -1846,6 +2029,31 @@ function triggerRandomSkyAlteration(hue, intensity = 1) {
   spawnShockRing(hue);
 }
 
+const gamerBtn = document.getElementById('gamer-btn');
+const gamerIcon = document.getElementById('gamer-icon');
+let isGamerMode = false;
+
+function applyGamerMode() {
+  document.body.classList.toggle('gamer-mode', isGamerMode);
+  if (gamerIcon) {
+    gamerIcon.innerHTML = isGamerMode
+      ? '<img src="./heart-mode.png" alt="Modo Rosa" class="gamer-heart-img" />'
+      : '🎮';
+  }
+  const previewImg = document.getElementById('wa-preview-img');
+  if (previewImg) previewImg.src = '';
+  if (activeAccount || viewedSky) {
+    refreshSharePreviewImage();
+  }
+}
+
+if (gamerBtn) {
+  gamerBtn.addEventListener('click', () => {
+    isGamerMode = !isGamerMode;
+    applyGamerMode();
+  });
+}
+
 function applySkyMode() {
   if (isNightMode) {
     baseSkyTop.copy(nightBaseTop);
@@ -1895,10 +2103,10 @@ meowlSpinGroup.add(gunRig);
 const gunRecoilGroup = new THREE.Group();
 gunRig.add(gunRecoilGroup);
 
-// Accesorios alternativos del dueño (solo 1 activo a la vez: pistola, violín, cerveza o ninguno)
+// Accesorios alternativos del dueño (solo 1 activo a la vez: violín por defecto, pistola, cerveza o ninguno)
 const violinRig = new THREE.Group();
 violinRig.position.set(1.75, 0.25, 0.85);
-violinRig.visible = false;
+violinRig.visible = true;
 meowlSpinGroup.add(violinRig);
 
 const beerRig = new THREE.Group();
@@ -1906,7 +2114,8 @@ beerRig.position.set(1.75, 0.1, 0.85);
 beerRig.visible = false;
 meowlSpinGroup.add(beerRig);
 
-let activeAccessory = 'gun';
+let activeAccessory = 'violin';
+gunRig.visible = false;
 function setActiveAccessory(accId) {
   activeAccessory = accId;
   gunRig.visible = accId === 'gun';
@@ -1949,6 +2158,10 @@ function updateLoadingUI() {
     loadingPercent.textContent = '100%';
     setTimeout(() => {
       loadingOverlay.classList.add('hidden');
+      const tutoModal = document.getElementById('tuto-modal');
+      if (tutoModal && !isGamerMode) {
+        tutoModal.classList.add('open');
+      }
     }, 280);
   }
 }
@@ -2176,6 +2389,91 @@ function playPrizeFanfare() {
   });
 }
 
+// Sonido suave de click para botones de la interfaz
+function playUiClick(pitch = 1) {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  const f = (isGamerMode ? 520 : 660) * pitch;
+  osc.frequency.setValueAtTime(f, now);
+  osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.065);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.065, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.1);
+}
+
+// Sonido tierno tipo mascota (chirp/miau cortito) al tocar la pantalla o regalos
+function playPetChirp() {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  const jitter = 0.88 + Math.random() * 0.32;
+  const startF = 580 * jitter;
+  osc.frequency.setValueAtTime(startF, now);
+  osc.frequency.exponentialRampToValueAtTime(startF * 1.55, now + 0.075);
+  osc.frequency.exponentialRampToValueAtTime(startF * 1.08, now + 0.19);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.085, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.22);
+}
+
+// Sonido alegre extra al enviar un regalo
+function playGiftSendSound() {
+  if (!soundEnabled || !audioCtx) return;
+  playPrizeFanfare();
+  const now = audioCtx.currentTime;
+  [1046.5, 1318.5, 1568.0, 2093.0].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    const t = now + 0.12 + i * 0.055;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.055, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.3);
+  });
+}
+
+// Click suave en botones de la interfaz
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button, .site-link-btn, .contact-mail-btn, .tuto-nav-btn');
+  if (!btn || btn.id === 'start-btn' || btn.id === 'sound-btn' || btn.id === 'send-offering-btn') return;
+  ensureAudio();
+  const p = btn.id === 'gift-fab' ? 1.2 : btn.classList.contains('acc-btn') ? 1.12 : 0.96 + Math.random() * 0.14;
+  playUiClick(p);
+});
+
+// Tocar la pantalla 3D / Meowl / regalos suena como mascota (solo tap, no al arrastrar cámara)
+let petTapDownPos = null;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  petTapDownPos = { x: e.clientX, y: e.clientY };
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!petTapDownPos) return;
+  const dist = Math.hypot(e.clientX - petTapDownPos.x, e.clientY - petTapDownPos.y);
+  petTapDownPos = null;
+  if (dist < 10) {
+    ensureAudio();
+    playPetChirp();
+  }
+});
+
 // ---------- Fire Rainbow Volley + Dance Beat + Sky Alteration ----------
 function fireShot(multiplier = 1) {
   if (!gunLoaded) return;
@@ -2183,8 +2481,8 @@ function fireShot(multiplier = 1) {
 
   shotCount++;
   if (activeAccount && viewedSky && viewedSky.isOwner) {
-    // Los cohetes en tu isla y tu popularidad ayudan a farmear mucha más Aura al disparar!
-    const popularityBonus = 1 + (viewedSky.offeringsTotal || 0) * 0.25 + viewedSky.gifts.length * 0.5;
+    // Cada regalo recibido suma +0.20x al multiplicador de Aura (sincronizado con MongoDB)
+    const popularityBonus = 1 + (viewedSky.offeringsTotal || 0) * 0.2;
     const gained = Math.round(25 * popularityBonus * (multiplier > 1 ? 2 : 1));
     activeAccount.aura = (activeAccount.aura || 0) + gained;
     viewedSky.aura = activeAccount.aura;
@@ -2376,7 +2674,7 @@ async function loadSkyByUsername(username, { updateUrl = false, silentNotFound =
     username: owner.username,
     displayName: owner.displayName || owner.username,
     greeting: owner.greeting || '',
-    accessory: owner.accessory || 'gun',
+    accessory: owner.accessory || 'violin',
     aura: owner.aura || 0,
     offeringsTotal: owner.offeringsTotal || 0,
     gifts,
@@ -2388,10 +2686,11 @@ async function loadSkyByUsername(username, { updateUrl = false, silentNotFound =
   if (viewedSky.isOwner && activeAccount) {
     activeAccount.aura = owner.aura || 0;
     activeAccount.offeringsTotal = owner.offeringsTotal || 0;
-    activeAccount.accessory = owner.accessory || 'gun';
+    activeAccount.accessory = owner.accessory || 'violin';
     activeAccount._ownGifts = gifts;
   }
-  setActiveAccessory(viewedSky.accessory || 'gun');
+  setActiveAccessory(viewedSky.accessory || 'violin');
+  syncUnlockedSkiesForAura(viewedSky.aura);
 
   if (updateUrl) {
     const nextUrl = `${window.location.pathname}?code=${encodeURIComponent(owner.username)}`;
@@ -2417,7 +2716,7 @@ async function loadOwnSky({ updateUrl = false } = {}) {
     username: owner.username,
     displayName: owner.displayName || owner.username,
     greeting: owner.greeting || '',
-    accessory: owner.accessory || 'gun',
+    accessory: owner.accessory || 'violin',
     aura: owner.aura || 0,
     offeringsTotal: owner.offeringsTotal || 0,
     gifts,
@@ -2426,7 +2725,8 @@ async function loadOwnSky({ updateUrl = false } = {}) {
     cannotSendReason: 'SELF_GIFT_FORBIDDEN',
   };
   visitedCode = '';
-  setActiveAccessory(viewedSky.accessory || 'gun');
+  setActiveAccessory(viewedSky.accessory || 'violin');
+  syncUnlockedSkiesForAura(viewedSky.aura);
 
   if (updateUrl) {
     window.history.replaceState({}, document.title, window.location.pathname);
@@ -2491,6 +2791,7 @@ function openViralModal(defaultTab = 'login') {
     loadLeaderboard();
   } else {
     shareUrlPreview.textContent = getMyShareUrl();
+    refreshSharePreviewImage();
     if (!Array.isArray(activeAccount._ownGifts)) {
       window.RainbowAuth.getMyGifts().then((res) => {
         if (res.ok && activeAccount) {
@@ -2498,6 +2799,7 @@ function openViralModal(defaultTab = 'login') {
           activeAccount.offeringsTotal = res.data.owner?.offeringsTotal ?? activeAccount.offeringsTotal;
           activeAccount.aura = res.data.owner?.aura ?? activeAccount.aura;
           updateMeowlHUD();
+          refreshSharePreviewImage();
         }
       });
     }
@@ -2522,6 +2824,157 @@ if (goMySkyBtn) {
       openViralModal('register');
     }
   });
+}
+
+// ---------- Tutorial / Cómo Jugar ----------
+const tutoModalEl = document.getElementById('tuto-modal');
+const closeTutoBtn = document.getElementById('close-tuto-btn');
+const closeTutoX = document.getElementById('close-tuto-x');
+const hideTutoModal = () => { if (tutoModalEl) tutoModalEl.classList.remove('open'); };
+if (closeTutoBtn) closeTutoBtn.addEventListener('click', hideTutoModal);
+if (closeTutoX) closeTutoX.addEventListener('click', hideTutoModal);
+if (tutoModalEl) {
+  tutoModalEl.addEventListener('click', (e) => {
+    if (e.target === tutoModalEl) hideTutoModal();
+  });
+}
+
+const tutoSlides = Array.from(document.querySelectorAll('.tuto-slide'));
+const tutoPrevBtn = document.getElementById('tuto-prev');
+const tutoNextBtn = document.getElementById('tuto-next');
+let tutoSlideIdx = 0;
+
+function showTutoSlide(idx) {
+  if (tutoSlides.length === 0) return;
+  tutoSlideIdx = (idx + tutoSlides.length) % tutoSlides.length;
+  tutoSlides.forEach((s, i) => s.classList.toggle('active', i === tutoSlideIdx));
+}
+if (tutoPrevBtn) tutoPrevBtn.addEventListener('click', () => showTutoSlide(tutoSlideIdx - 1));
+if (tutoNextBtn) tutoNextBtn.addEventListener('click', () => showTutoSlide(tutoSlideIdx + 1));
+
+// ---------- Lightbox para agrandar imágenes de la galería y sección MEOWL AURA ----------
+const imgLightbox = document.getElementById('img-lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxClose = document.getElementById('lightbox-close');
+const openLightbox = (src) => {
+  if (!imgLightbox || !lightboxImg) return;
+  lightboxImg.src = src;
+  imgLightbox.classList.add('open');
+  imgLightbox.setAttribute('aria-hidden', 'false');
+};
+const closeLightbox = () => {
+  if (!imgLightbox) return;
+  imgLightbox.classList.remove('open');
+  imgLightbox.setAttribute('aria-hidden', 'true');
+};
+document.querySelectorAll('.tuto-slide img, .zoomable-img').forEach((el) => {
+  el.addEventListener('click', () => openLightbox(el.src));
+});
+if (imgLightbox) imgLightbox.addEventListener('click', closeLightbox);
+if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+
+// ---------- Modales MEOWL AURA (Info), Contacto y Soporte ----------
+const aboutModal = document.getElementById('about-modal');
+const openAboutBtn = document.getElementById('open-about-btn');
+const closeAboutBtn = document.getElementById('close-about-btn');
+if (openAboutBtn && aboutModal) openAboutBtn.addEventListener('click', () => aboutModal.classList.add('open'));
+if (closeAboutBtn && aboutModal) closeAboutBtn.addEventListener('click', () => aboutModal.classList.remove('open'));
+if (aboutModal) aboutModal.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.classList.remove('open'); });
+
+const contactModal = document.getElementById('contact-modal');
+const openContactBtn = document.getElementById('open-contact-btn');
+const closeContactBtn = document.getElementById('close-contact-btn');
+if (openContactBtn && contactModal) openContactBtn.addEventListener('click', () => contactModal.classList.add('open'));
+if (closeContactBtn && contactModal) closeContactBtn.addEventListener('click', () => contactModal.classList.remove('open'));
+if (contactModal) contactModal.addEventListener('click', (e) => { if (e.target === contactModal) contactModal.classList.remove('open'); });
+
+const supportModal = document.getElementById('support-modal');
+const openSupportBtn = document.getElementById('open-support-btn');
+const closeSupportBtn = document.getElementById('close-support-btn');
+if (openSupportBtn && supportModal) openSupportBtn.addEventListener('click', () => supportModal.classList.add('open'));
+if (closeSupportBtn && supportModal) closeSupportBtn.addEventListener('click', () => supportModal.classList.remove('open'));
+if (supportModal) supportModal.addEventListener('click', (e) => { if (e.target === supportModal) supportModal.classList.remove('open'); });
+
+// ---------- Radio Meowl ----------
+const RADIO_TRACKS = [
+  { title: 'Meowl Mix', src: './track-1.mp4' },
+  { title: 'New Soul [MEOWL]', src: './track-2.mp4' },
+  { title: 'Minero (Orquesta del Rubius)', src: './track-4.mp4' },
+];
+const radioPanel = document.getElementById('radio-panel');
+const openRadioBtn = document.getElementById('open-radio-btn');
+const closeRadioBtn = document.getElementById('close-radio-btn');
+const radioAudio = document.getElementById('radio-audio');
+const radioNowPlaying = document.getElementById('radio-now-playing');
+const radioPlayBtn = document.getElementById('radio-play-btn');
+const radioPrevBtn = document.getElementById('radio-prev-btn');
+const radioNextBtn = document.getElementById('radio-next-btn');
+const radioVol = document.getElementById('radio-vol');
+const radioTrackBtns = Array.from(document.querySelectorAll('.radio-track-btn'));
+let radioIdx = 0;
+let radioLoaded = false;
+
+function updateRadioUI() {
+  if (radioNowPlaying && radioLoaded) {
+    radioNowPlaying.textContent = RADIO_TRACKS[radioIdx].title;
+  }
+  if (radioPlayBtn && radioAudio) {
+    radioPlayBtn.textContent = radioAudio.paused ? '▶' : '⏸';
+  }
+  radioTrackBtns.forEach((b, i) => {
+    b.classList.toggle('active', radioLoaded && i === radioIdx);
+  });
+}
+
+function playRadioTrack(idx) {
+  if (!radioAudio) return;
+  radioIdx = (idx + RADIO_TRACKS.length) % RADIO_TRACKS.length;
+  radioAudio.src = RADIO_TRACKS[radioIdx].src;
+  radioAudio.volume = radioVol ? parseFloat(radioVol.value) : 0.6;
+  radioLoaded = true;
+  radioAudio.play().catch(() => {});
+  updateRadioUI();
+}
+
+if (openRadioBtn && radioPanel) {
+  openRadioBtn.addEventListener('click', () => {
+    const isOpen = radioPanel.classList.toggle('open');
+    radioPanel.setAttribute('aria-hidden', String(!isOpen));
+  });
+}
+if (closeRadioBtn && radioPanel) {
+  closeRadioBtn.addEventListener('click', () => {
+    radioPanel.classList.remove('open');
+    radioPanel.setAttribute('aria-hidden', 'true');
+  });
+}
+if (radioPlayBtn && radioAudio) {
+  radioPlayBtn.addEventListener('click', () => {
+    if (!radioLoaded) {
+      playRadioTrack(radioIdx);
+    } else if (radioAudio.paused) {
+      radioAudio.play().catch(() => {});
+      updateRadioUI();
+    } else {
+      radioAudio.pause();
+      updateRadioUI();
+    }
+  });
+}
+if (radioPrevBtn) radioPrevBtn.addEventListener('click', () => playRadioTrack(radioIdx - 1));
+if (radioNextBtn) radioNextBtn.addEventListener('click', () => playRadioTrack(radioIdx + 1));
+if (radioVol && radioAudio) {
+  radioVol.addEventListener('input', () => {
+    radioAudio.volume = parseFloat(radioVol.value);
+  });
+}
+radioTrackBtns.forEach((b) => {
+  b.addEventListener('click', () => playRadioTrack(parseInt(b.dataset.idx, 10) || 0));
+});
+if (radioAudio) {
+  radioAudio.addEventListener('ended', () => playRadioTrack(radioIdx + 1));
+  radioAudio.addEventListener('play', updateRadioUI);
+  radioAudio.addEventListener('pause', updateRadioUI);
 }
 
 if (visitOwnSkyBtn) {
@@ -2633,7 +3086,8 @@ logoutBtn.addEventListener('click', async () => {
     await loadSkyByUsername(visitedCode);
   } else {
     viewedSky = null;
-    setActiveAccessory('gun');
+    setActiveAccessory('violin');
+    syncUnlockedSkiesForAura(0);
     syncOrbitingOfferings();
   }
   updateMeowlHUD();
@@ -2658,15 +3112,31 @@ async function copyShareLinkToClipboard(buttonEl) {
     return;
   }
   const url = getMyShareUrl();
-  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWL AURA (@${activeAccount.username}) ✨ -> ${url}`;
+  const viralText = `🎆 ¡Feliz Año Nuevo 2027! Dejame un regalo de fin de año con dedicatoria en mi cielo de MEOWL AURA (@${activeAccount.username}) 🎁✨ -> ${url}`;
   try {
     await navigator.clipboard.writeText(viralText);
     if (buttonEl) {
-      const orig = buttonEl.textContent;
-      buttonEl.textContent = '¡Link copiado!';
-      setTimeout(() => {
-        buttonEl.textContent = orig;
-      }, 2200);
+      const pinkSpan = buttonEl.querySelector('.share-label-pink');
+      const gamerSpan = buttonEl.querySelector('.share-label-gamer');
+      if (pinkSpan && gamerSpan) {
+        const origPink = pinkSpan.dataset.orig || pinkSpan.textContent;
+        const origGamer = gamerSpan.dataset.orig || gamerSpan.textContent;
+        pinkSpan.dataset.orig = origPink;
+        gamerSpan.dataset.orig = origGamer;
+        pinkSpan.textContent = '🎉 ¡Link copiado para Año Nuevo 2027! ✨';
+        gamerSpan.textContent = '🎉 ¡Link copiado para Año Nuevo 2027! ⚡';
+        setTimeout(() => {
+          pinkSpan.textContent = origPink;
+          gamerSpan.textContent = origGamer;
+        }, 2200);
+      } else {
+        const orig = buttonEl.dataset.orig || buttonEl.textContent;
+        buttonEl.dataset.orig = orig;
+        buttonEl.textContent = '¡Link copiado!';
+        setTimeout(() => {
+          buttonEl.textContent = orig;
+        }, 2200);
+      }
     }
     showSkyToast('Link copiado. Compartilo para recibir regalos 2027 🎁');
   } catch {
@@ -2710,136 +3180,155 @@ frameOverlayImg.src = './frame-gold.png';
 const meowlPhotoBadgeImg = new Image();
 meowlPhotoBadgeImg.src = './meowl-sprite.png';
 
-function drawFramedPhotoWithImg() {
-  const skyTarget = viewedSky || activeAccount;
-  if (!skyTarget) return;
+const PINK_FRAME_URL = './frame-pink.jpg';
+const GAMER_FRAME_URLS = ['./frame-mc.jpg', './frame-xp.jpg'];
+let nextGamerFrameIdx = 0;
+
+function pickCollageFrameUrl() {
+  if (!isGamerMode) return PINK_FRAME_URL;
+  const url = GAMER_FRAME_URLS[nextGamerFrameIdx % GAMER_FRAME_URLS.length];
+  nextGamerFrameIdx++;
+  return url;
+}
+
+function getCollageTargetInfo() {
+  const skyTarget = (viewedSky && viewedSky.isOwner ? viewedSky : activeAccount) || viewedSky;
+  return {
+    userName: skyTarget && skyTarget.username ? skyTarget.username.toUpperCase() : 'MEOWL',
+    auraLv: skyTarget ? getAuraLevel(skyTarget.aura) : 1,
+    totalGifts: skyTarget ? (skyTarget.offeringsTotal ?? getIslandRockets().length) : getIslandRockets().length,
+  };
+}
+
+function buildCollageCanvas(bgImg) {
   renderer.render(scene, camera);
 
-  const srcW = canvas.width || window.innerWidth;
-  const srcH = canvas.height || window.innerHeight;
-  const isLandscape = srcW >= srcH;
-
-  // Horizontal (1500x1099) o vertical (1099x1500) según la orientación de la escena
-  const outW = isLandscape ? 1500 : 1099;
-  const outH = isLandscape ? 1099 : 1500;
+  const outW = 1920;
+  const outH = 1080;
   const out = document.createElement('canvas');
   out.width = outW;
   out.height = outH;
   const ctx = out.getContext('2d');
 
-  // Fondo blanco marfil limpio detrás de la apertura del marco dorado
-  ctx.fillStyle = '#fffdf7';
-  ctx.fillRect(0, 0, outW, outH);
+  // 1) Fondo collage base (rosa en Modo Corazón; Minecraft o XP en Modo Gamer)
+  ctx.drawImage(bgImg, 0, 0, outW, outH);
 
-  // Recorte centrado dentro de la apertura transparente del marco dorado
-  const innerX = Math.round(outW * (isLandscape ? 0.105 : 0.12));
-  const innerY = Math.round(outH * (isLandscape ? 0.12 : 0.105));
-  const innerW = Math.round(outW * (isLandscape ? 0.79 : 0.76));
-  const innerH = Math.round(outH * (isLandscape ? 0.76 : 0.79));
+  // 2) Posición del marco dorado centrada entre los stickers
+  const frameW = 1220;
+  const frameH = Math.round(frameW * (1466 / 2000)); // 894px
+  const frameX = Math.round((outW - frameW) / 2); // 350
+  const frameY = 38;
 
-  const scale = Math.max(innerW / srcW, innerH / srcH);
+  // Coordenadas exactas de la apertura transparente de frame-gold.png rotado 90° horario
+  const holeX = frameX + Math.round(frameW * 0.108);
+  const holeY = frameY + Math.round(frameH * 0.151);
+  const holeW = Math.round(frameW * 0.768);
+  const holeH = Math.round(frameH * 0.694);
+  const footerH = 108;
+  const sceneH = holeH - footerH;
+
+  // 3) Escena 3D de Meowl (extendida 6px bajo el borde para cero costuras)
+  const pad = 6;
+  const srcW = canvas.width || window.innerWidth;
+  const srcH = canvas.height || window.innerHeight;
+  const scale = Math.max((holeW + pad * 2) / srcW, (sceneH + pad * 2) / srcH);
   const drawW = srcW * scale;
   const drawH = srcH * scale;
-  const drawX = innerX + (innerW - drawW) / 2;
-  const drawY = innerY + (innerH - drawH) / 2;
+  const drawX = holeX - pad + (holeW + pad * 2 - drawW) / 2;
+  const drawY = holeY - pad + (sceneH + pad * 2 - drawH) / 2;
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(innerX, innerY, innerW, innerH);
+  ctx.rect(holeX - pad, holeY - pad, holeW + pad * 2, sceneH + pad * 2);
   ctx.clip();
   ctx.drawImage(canvas, drawX, drawY, drawW, drawH);
   ctx.restore();
 
-  // Dibujar el marco dorado por encima (rotado 90° en modo horizontal)
-  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
-    if (isLandscape) {
-      ctx.save();
-      ctx.translate(outW / 2, outH / 2);
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(frameOverlayImg, -outH / 2, -outW / 2, outH, outW);
-      ctx.restore();
-    } else {
-      ctx.drawImage(frameOverlayImg, 0, 0, outW, outH);
-    }
-  }
-
-  const auraLv = getAuraLevel(skyTarget.aura);
-  const pillW = Math.min(920, innerW - 36);
-  const pillH = 84;
-  const pillX = (outW - pillW) / 2;
-  const pillY = innerY + innerH - pillH - 44;
+  // 4) Franja blanca inferior 100% dentro del área visible (textos negros con emojis)
   ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = '#E04FD5';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(pillX, pillY, pillW, pillH, 18);
-  ctx.fill();
-  ctx.stroke();
+  ctx.fillRect(holeX - pad, holeY + sceneH, holeW + pad * 2, footerH + pad);
+
+  const { userName, auraLv, totalGifts } = getCollageTargetInfo();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.save();
-  ctx.shadowColor = '#F274E9';
-  ctx.shadowBlur = 12;
-  ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 31px Outfit, sans-serif';
-  ctx.fillText(
-    `✦ ¡MIS MEOWL REGALOS ${skyTarget.username.toUpperCase()}! ✦`,
-    outW / 2,
-    pillY + 30
-  );
-  ctx.restore();
+  ctx.fillStyle = '#111111';
+  ctx.font = '800 34px Outfit, sans-serif';
+  ctx.fillText(`MEOWL DE ${userName}`, holeX + holeW / 2, holeY + sceneH + 34);
 
-  ctx.fillStyle = '#3d0a38';
-  ctx.font = '700 19px Outfit, sans-serif';
+  ctx.fillStyle = '#111111';
+  ctx.font = '700 22px Outfit, sans-serif';
   ctx.fillText(
-    `Aura Nv.${auraLv} · ${skyTarget.offeringsTotal || 0} regalos`,
-    outW / 2,
-    pillY + 61
+    `✨ Aura Nv.${auraLv}  •  💗 ${totalGifts} regalos  •  2026 → 2027`,
+    holeX + holeW / 2,
+    holeY + sceneH + 76
   );
 
-  ctx.save();
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = '#3d0a38';
-  ctx.font = '800 20px Outfit, sans-serif';
-  ctx.fillText(
-    '¡Feliz 2027! Que se cumplan todos tus sueños ✨',
-    outW / 2,
-    pillY + pillH + 22
-  );
-  ctx.restore();
-
-  const bx = innerX + 22;
-  const by = innerY + 18;
-  if (meowlPhotoBadgeImg.complete && meowlPhotoBadgeImg.naturalWidth > 0) {
-    ctx.drawImage(meowlPhotoBadgeImg, bx, by, 44, 60);
+  // 5) Marco dorado PNG transparente superpuesto
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 6;
+    ctx.translate(frameX + frameW / 2, frameY + frameH / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(frameOverlayImg, -frameH / 2, -frameW / 2, frameH, frameW);
+    ctx.restore();
   }
-  const gx = bx + 48;
-  const gy = by + 28;
-  ctx.fillStyle = '#ffb8f4';
-  ctx.fillRect(gx, gy + 6, 22, 18);
-  ctx.fillStyle = '#ff9ef0';
-  ctx.fillRect(gx - 2, gy + 2, 26, 6);
-  ctx.fillStyle = '#ffe6fb';
-  ctx.fillRect(gx + 9, gy + 2, 4, 22);
-  ctx.fillRect(gx, gy + 13, 22, 3);
 
+  // 6) Texto "FELIZ 2027" debajo del marco dorado
   ctx.save();
-  ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
-  ctx.shadowBlur = 10;
-  ctx.textAlign = 'left';
+  ctx.font = '800 92px Outfit, sans-serif';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#E04FD5';
-  ctx.font = '800 30px Outfit, sans-serif';
-  ctx.fillText('MEOWL AURA', bx + 80, by + 34);
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 5;
+  ctx.fillText('FELIZ 2027', outW / 2, frameY + frameH + 62);
   ctx.restore();
 
+  return out;
+}
+
+function drawCollagePhoto(bgImg) {
+  const { userName } = getCollageTargetInfo();
+  const out = buildCollageCanvas(bgImg);
   const link = document.createElement('a');
-  link.download = `meowl-aura-2027-${skyTarget.username.toLowerCase()}.png`;
+  link.download = `meowl-aura-2027-${userName.toLowerCase()}.png`;
   link.href = out.toDataURL('image/png');
   link.click();
-  showSkyToast('📷✨ ¡Foto con marco dorado descargada! 💖');
+  showSkyToast('📷✨ Foto collage 2027 descargada.');
+}
+
+let previewReqId = 0;
+function refreshSharePreviewImage() {
+  const previewImg = document.getElementById('wa-preview-img');
+  if (!previewImg) return;
+  const reqId = ++previewReqId;
+  const modeAtStart = isGamerMode;
+  const frameUrl = pickCollageFrameUrl();
+  const renderNow = () => {
+    const img = new Image();
+    img.onload = () => {
+      if (reqId !== previewReqId || modeAtStart !== isGamerMode) return;
+      const out = buildCollageCanvas(img);
+      previewImg.src = out.toDataURL('image/jpeg', 0.85);
+    };
+    img.src = frameUrl;
+  };
+  if (frameOverlayImg.complete && frameOverlayImg.naturalWidth > 0) {
+    renderNow();
+  } else {
+    frameOverlayImg.addEventListener('load', renderNow, { once: true });
+  }
+}
+
+function drawFramedPhotoWithImg() {
+  const frameUrl = pickCollageFrameUrl();
+  const img = new Image();
+  img.onload = () => drawCollagePhoto(img);
+  img.src = frameUrl;
 }
 
 function takeFramedPhoto() {
@@ -2955,7 +3444,7 @@ if (giftForm) {
     const recipientInfo = res.data.recipient;
 
     ensureAudio();
-    playPrizeFanfare();
+    playGiftSendSound();
     spawnSkyFirework(new THREE.Vector3((Math.random() - 0.5) * 6, 4.5, -1), createdGift.hue);
     spawnShockRing(createdGift.hue);
 
@@ -3234,13 +3723,6 @@ function animate() {
     if (slot.fireTimer <= 0) {
       slot.fireTimer = 1.4 + Math.random() * 1.8;
       launchInfiniteRocketFrom(slot);
-      if (activeAccount && viewedSky && viewedSky.isOwner) {
-        const bonus = Math.round(MEOWL_VARIATIONS[slot.varIdx].aura * 0.15);
-        activeAccount.aura = (activeAccount.aura || 0) + bonus;
-        viewedSky.aura = activeAccount.aura;
-        pendingAuraDelta += bonus;
-        scheduleAuraSync();
-      }
     }
   }
 
@@ -3252,6 +3734,12 @@ function animate() {
     sg.sprite.position.z = Math.sin(a) * sg.radius;
     sg.sprite.position.y = sg.baseY + Math.sin(elapsed * 1.4 + sg.phase) * sg.bobAmp;
   }
+
+  // Animar corazones de Meowl y estrellas pasteles orbitando y flotando
+  skyMeowlPoints.rotation.y = elapsed * 0.14;
+  skyMeowlPoints.position.y = Math.sin(elapsed * 0.9) * 0.65;
+  skyStarPoints.rotation.y = elapsed * 0.22;
+  skyStarPoints.position.y = Math.sin(elapsed * 1.3 + 2.6) * 0.7;
 
   // Animar los 35 cuetes infinitos volando hacia el cielo y explotando con efectos distintos!
   for (let i = 0; i < MAX_FLYING_ROCKETS; i++) {
@@ -3273,8 +3761,8 @@ function animate() {
   // Embellecer mundo, estrellas, capa de hasta 1.000 Meowls y aura según popularidad
   const totalOff = viewedSky ? (viewedSky.offeringsTotal || 0) : 0;
   const tier = getMagicTier(totalOff);
-  skyMeowlPoints.rotation.y = elapsed * (isFiring ? 0.35 : 0.12);
-  starField.material.size = 0.52 + (tier.level - 1) * 0.16;
+  skyMeowlPoints.rotation.y = elapsed * (isFiring ? 0.35 : 0.14);
+  starField.material.size = 0.72 + (tier.level - 1) * 0.16;
   meowlAuraLight.intensity = 0.4 + tier.level * 0.55 + Math.sin(elapsed * 2.5) * 0.18;
   meowlAuraLight.color.setHSL((elapsed * 0.14) % 1, 0.95, 0.65);
 
