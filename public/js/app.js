@@ -575,7 +575,7 @@ function updateMeowlHUD() {
     hudAuraEl.textContent = `Nv.${skyAuraLv} · ${(viewedSky.aura || 0).toLocaleString('es-AR')}`;
     updateSkyChipLabel();
     const shownCount = getIslandRockets().length;
-    hudOfferingsEl.textContent = `${shownCount} en cielo (${viewedSky.offeringsTotal || 0} total)`;
+    hudOfferingsEl.innerHTML = `${shownCount} en cielo<br>(${viewedSky.offeringsTotal || 0} total)`;
     if (ownerAccBar) {
       ownerAccBar.classList.toggle('is-hidden', !viewedSky.isOwner);
     }
@@ -3300,15 +3300,50 @@ function detectDeviceInfo() {
   return { device, browser, screen: `${window.screen.width}x${window.screen.height}`, tz, locale };
 }
 
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getTrafficSource() {
+  const ref = document.referrer || '';
+  if (!ref) return 'Directo / App';
+  try {
+    const host = new URL(ref).hostname.replace(/^www\./, '');
+    if (/whatsapp/i.test(host)) return 'WhatsApp';
+    if (/instagram/i.test(host)) return 'Instagram';
+    if (/tiktok/i.test(host)) return 'TikTok';
+    if (/twitter|x\.com/i.test(host)) return 'X / Twitter';
+    if (/facebook|fb\./i.test(host)) return 'Facebook';
+    return host;
+  } catch (_) {
+    return 'Otro';
+  }
+}
+
+function ensureDailyEntry(data, dayKey = getTodayKey()) {
+  if (!data.daily || typeof data.daily !== 'object') data.daily = {};
+  if (!data.daily[dayKey]) {
+    data.daily[dayKey] = { visits: 0, sessions: 0, logins: 0, gifts: 0, durationSec: 0 };
+  }
+  return data.daily[dayKey];
+}
+
 function loadAnalytics() {
   try {
     const raw = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || 'null');
     if (raw && typeof raw === 'object') {
       raw.visits = raw.visits || 0;
+      raw.sessions = raw.sessions || 0;
+      raw.returningVisits = raw.returningVisits || 0;
+      raw.giftsSent = raw.giftsSent || 0;
+      raw.totalDurationSec = raw.totalDurationSec || 0;
       raw.hourly = Array.isArray(raw.hourly) && raw.hourly.length === 24 ? raw.hourly : new Array(24).fill(0);
       raw.devices = raw.devices || {};
       raw.browsers = raw.browsers || {};
       raw.locations = raw.locations || {};
+      raw.referrers = raw.referrers || {};
+      raw.daily = raw.daily && typeof raw.daily === 'object' ? raw.daily : {};
       raw.users = raw.users || {};
       raw.heat = Array.isArray(raw.heat) ? raw.heat : [];
       return raw;
@@ -3316,11 +3351,16 @@ function loadAnalytics() {
   } catch (_) {}
   return {
     visits: 0,
+    sessions: 0,
+    returningVisits: 0,
     giftsSent: 0,
+    totalDurationSec: 0,
     hourly: new Array(24).fill(0),
     devices: {},
     browsers: {},
     locations: {},
+    referrers: {},
+    daily: {},
     users: {},
     heat: [],
   };
@@ -3335,20 +3375,42 @@ function saveAnalytics(data) {
 function trackPageVisit() {
   const info = detectDeviceInfo();
   const data = loadAnalytics();
+  const day = ensureDailyEntry(data);
+  const isReturning = data.visits > 0;
   data.visits += 1;
+  if (isReturning) data.returningVisits += 1;
+  day.visits += 1;
+  if (!sessionStorage.getItem('meowl_session_counted')) {
+    sessionStorage.setItem('meowl_session_counted', '1');
+    data.sessions += 1;
+    day.sessions += 1;
+  }
   data.hourly[new Date().getHours()] += 1;
   data.devices[info.device] = (data.devices[info.device] || 0) + 1;
   data.browsers[info.browser] = (data.browsers[info.browser] || 0) + 1;
   const locKey = `${info.locale} · ${info.tz}`;
   data.locations[locKey] = (data.locations[locKey] || 0) + 1;
+  const src = getTrafficSource();
+  data.referrers[src] = (data.referrers[src] || 0) + 1;
   saveAnalytics(data);
 }
 trackPageVisit();
+
+setInterval(() => {
+  if (document.hidden) return;
+  const data = loadAnalytics();
+  const day = ensureDailyEntry(data);
+  data.totalDurationSec = (data.totalDurationSec || 0) + 15;
+  day.durationSec = (day.durationSec || 0) + 15;
+  saveAnalytics(data);
+}, 15000);
 
 function trackUserLogin(user) {
   if (!user) return;
   const info = detectDeviceInfo();
   const data = loadAnalytics();
+  const day = ensureDailyEntry(data);
+  day.logins += 1;
   const prev = data.users[user] || {};
   data.users[user] = {
     user,
@@ -3462,13 +3524,17 @@ async function renderClownStatsModal() {
   const topLoc = Object.entries(data.locations || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
 
   const kpiEl = document.getElementById('clown-kpi-grid');
+  const avgSec = data.sessions > 0 ? Math.round((data.totalDurationSec || 0) / data.sessions) : 0;
+  const returnRate = data.visits > 0 ? Math.round(((data.returningVisits || 0) / data.visits) * 100) : 0;
   if (kpiEl) {
     kpiEl.textContent = '';
     for (const [k, v] of [
       ['Visitas', data.visits],
+      ['Sesiones', data.sessions || 0],
+      ['Retorno', `${returnRate}%`],
+      ['Tiempo prom.', `${avgSec}s`],
       ['Usuarios', usersArr.length],
       ['Regalos', totalGifts],
-      ['Toques calor', data.heat.length],
       ['Dispositivo top', topDevice],
       ['Localidad top', topLoc.split('·')[0].trim()],
     ]) {
@@ -3486,6 +3552,38 @@ async function renderClownStatsModal() {
 
   renderBarList(document.getElementById('clown-devices-chart'), data.devices);
   renderBarList(document.getElementById('clown-locations-chart'), data.locations);
+  renderBarList(document.getElementById('clown-referrers-chart'), data.referrers);
+
+  const dailyEntries = Object.entries(data.daily || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  const dailyChartObj = {};
+  dailyEntries.forEach(([d, v]) => { dailyChartObj[d] = v.visits || 0; });
+  renderBarList(document.getElementById('clown-daily-chart'), dailyChartObj);
+
+  const dailyTbody = document.getElementById('clown-daily-tbody');
+  if (dailyTbody) {
+    dailyTbody.textContent = '';
+    if (!dailyEntries.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.style.opacity = '.65';
+      td.style.textAlign = 'center';
+      td.textContent = 'Sin datos diarios aún';
+      tr.appendChild(td);
+      dailyTbody.appendChild(tr);
+    } else {
+      for (const [d, v] of dailyEntries) {
+        const dAvg = v.sessions > 0 ? Math.round((v.durationSec || 0) / v.sessions) : 0;
+        const tr = document.createElement('tr');
+        for (const val of [d, v.visits || 0, v.sessions || 0, v.logins || 0, v.gifts || 0, `${dAvg}s`]) {
+          const td = document.createElement('td');
+          td.textContent = String(val);
+          tr.appendChild(td);
+        }
+        dailyTbody.appendChild(tr);
+      }
+    }
+  }
 
   const hourlyEl = document.getElementById('clown-hourly-chart');
   if (hourlyEl) {
@@ -3579,11 +3677,69 @@ async function renderClownStatsModal() {
   }
 }
 
+function downloadClownDocReport() {
+  const data = loadAnalytics();
+  const usersArr = Object.values(data.users || {});
+  const totalGifts = usersArr.reduce((s, u) => s + (u.gifts || 0), data.giftsSent || 0);
+  const avgSec = data.sessions > 0 ? Math.round((data.totalDurationSec || 0) / data.sessions) : 0;
+  const returnRate = data.visits > 0 ? Math.round(((data.returningVisits || 0) / data.visits) * 100) : 0;
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rowsFromObj = (obj) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin datos</td></tr>';
+  const dailyRows = Object.entries(data.daily || {}).sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([d, v]) => `<tr><td>${esc(d)}</td><td>${v.visits || 0}</td><td>${v.sessions || 0}</td><td>${v.logins || 0}</td><td>${v.gifts || 0}</td><td>${v.sessions > 0 ? Math.round((v.durationSec || 0) / v.sessions) : 0}s</td></tr>`)
+    .join('') || '<tr><td colspan="6">Sin datos diarios</td></tr>';
+  const userRows = usersArr
+    .map((u) => `<tr><td>${esc(u.user)}</td><td>${u.gifts || 0}</td><td>${esc(u.device)}</td><td>${esc(u.browser)}</td><td>${esc(u.location)}</td><td>${esc(u.lastSeen)}</td></tr>`)
+    .join('') || '<tr><td colspan="6">Sin usuarios registrados</td></tr>';
+  const hourlyRows = data.hourly.map((v, h) => `<tr><td>${String(h).padStart(2, '0')}:00</td><td>${v}</td></tr>`).join('');
+  const hc = document.getElementById('clown-heatmap-canvas');
+  const heatImg = hc ? hc.toDataURL('image/png') : '';
+
+  const docHtml = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8" /><title>Informe de Mercado - MEOWL AURA</title>
+  <style>body{font-family:Arial,sans-serif;color:#222;margin:28px;}h1{color:#c026d3;}h2{color:#333;border-bottom:2px solid #F274E9;padding-bottom:4px;margin-top:24px;}table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #ccc;padding:6px 8px;font-size:12px;text-align:left;}th{background:#f8e8f7;}.kpi td{font-size:14px;font-weight:bold;}</style></head><body>
+  <h1>Informe de Analíticas y Estudio de Mercado — MEOWL AURA</h1>
+  <p><strong>Fecha de generación:</strong> ${esc(new Date().toLocaleString('es-AR'))}<br/><strong>Fuente:</strong> Registro local del navegador (<code>meowl_analytics_v1</code>). Para consolidación global multi-dispositivo, sincronizar con MongoDB (<code>server.js</code>).</p>
+  <h2>1. Resumen Ejecutivo (KPIs Totales)</h2>
+  <table class="kpi"><tr><th>Visitas</th><th>Sesiones Únicas</th><th>Tasa de Retorno</th><th>Tiempo Prom./Sesión</th><th>Usuarios</th><th>Regalos</th><th>Toques (Mapa Calor)</th></tr>
+  <tr><td>${data.visits}</td><td>${data.sessions || 0}</td><td>${returnRate}%</td><td>${avgSec}s</td><td>${usersArr.length}</td><td>${totalGifts}</td><td>${data.heat.length}</td></tr></table>
+  <h2>2. Serie Diaria (Histórico por Día)</h2>
+  <table><tr><th>Fecha</th><th>Visitas</th><th>Sesiones</th><th>Logins</th><th>Regalos</th><th>Tiempo Prom.</th></tr>${dailyRows}</table>
+  <h2>3. Distribución por Dispositivo</h2>
+  <table><tr><th>Dispositivo</th><th>Visitas</th></tr>${rowsFromObj(data.devices)}</table>
+  <h2>4. Distribución por Navegador</h2>
+  <table><tr><th>Navegador</th><th>Visitas</th></tr>${rowsFromObj(data.browsers)}</table>
+  <h2>5. Localidades / Zonas Horarias</h2>
+  <table><tr><th>Idioma · Zona Horaria</th><th>Visitas</th></tr>${rowsFromObj(data.locations)}</table>
+  <h2>6. Fuentes de Tráfico (Referrer)</h2>
+  <table><tr><th>Fuente</th><th>Visitas</th></tr>${rowsFromObj(data.referrers)}</table>
+  <h2>7. Actividad por Hora (00h–23h)</h2>
+  <table><tr><th>Hora</th><th>Visitas</th></tr>${hourlyRows}</table>
+  <h2>8. Usuarios Registrados y Regalos</h2>
+  <table><tr><th>Usuario</th><th>Regalos</th><th>Dispositivo</th><th>Navegador</th><th>Localidad/TZ</th><th>Última Actividad</th></tr>${userRows}</table>
+  ${heatImg ? `<h2>9. Mapa de Calor (Áreas Calientes)</h2><img src="${heatImg}" style="width:100%;max-width:600px;border:1px solid #ccc;" />` : ''}
+  </body></html>`;
+
+  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `informe-mercado-meowl-aura-${getTodayKey()}.doc`;
+  a.click();
+}
+
 const clownStatsModal = document.getElementById('clown-stats-modal');
 const openClownStatsBtn = document.getElementById('open-clown-stats-btn');
 const closeClownStatsBtn = document.getElementById('close-clown-stats-btn');
+const clownDocBtn = document.getElementById('clown-doc-btn');
 const clownExportBtn = document.getElementById('clown-export-btn');
 const clownResetStatsBtn = document.getElementById('clown-reset-stats-btn');
+if (clownDocBtn) {
+  clownDocBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    renderClownStatsModal();
+    downloadClownDocReport();
+  });
+}
 
 if (openClownStatsBtn && clownStatsModal) {
   openClownStatsBtn.addEventListener('click', () => {
