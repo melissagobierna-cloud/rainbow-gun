@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://fullscreencode.com/rainbowgun/og-card-pink.jpg" />
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="css/style.css?v=102" />
+  <link rel="stylesheet" href="css/style.css?v=103" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -486,6 +486,29 @@
           </div>
         </div>
         <div class="clown-panel">
+          <h4>📅 Serie diaria (todos los días registrados)</h4>
+          <div id="clown-daily-chart" class="clown-bar-list"></div>
+          <div class="clown-table-wrap" style="margin-top:8px">
+            <table class="clown-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Visitas</th>
+                  <th>Sesiones</th>
+                  <th>Logins</th>
+                  <th>Regalos</th>
+                  <th>Tiempo prom.</th>
+                </tr>
+              </thead>
+              <tbody id="clown-daily-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="clown-panel">
+          <h4>🔗 Fuentes de tráfico (Referrer)</h4>
+          <div id="clown-referrers-chart" class="clown-bar-list"></div>
+        </div>
+        <div class="clown-panel">
           <h4>📈 Tráfico por hora (24h)</h4>
           <div id="clown-hourly-chart" class="clown-hourly-chart"></div>
         </div>
@@ -512,6 +535,7 @@
           </div>
         </div>
         <div class="clown-footer-actions">
+          <button id="clown-doc-btn" class="clown-stats-mini-btn" type="button">📄 Descargar Informe (.doc)</button>
           <button id="clown-export-btn" class="site-link-btn" type="button">⬇ Exportar JSON</button>
           <button id="clown-reset-stats-btn" class="site-link-btn" type="button">🗑 Limpiar</button>
           <small class="clown-note">Combina telemetría local del dispositivo con cielos registrados en MongoDB.</small>
@@ -523,7 +547,7 @@
   <!-- Orden FSC obligatorio: config.js -> auth.js -> app.js -> fsc-button.js -->
   <script src="js/config.js?v=102"></script>
   <script src="js/auth.js?v=102"></script>
-  <script type="module" src="js/app.js?v=102"></script>
+  <script type="module" src="js/app.js?v=103"></script>
   <script src="https://vps-4455523-x.dattaweb.com/fscauth/js/fsc-button.js" data-fsc-pos="top-left" data-fsc-size="34" data-fsc-footer="0" data-fsc-perfil="0"></script>
 </body>
 
