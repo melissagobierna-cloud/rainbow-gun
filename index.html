@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MEOWL AURA ¡FELIZ AÑO NUEVO! 2027</title>
+  <meta name="description" content="¡Feliz Año Nuevo 2027! Recibe regalos de tus amigos, eleva tu Aura y desbloquea cielos infinitos con Meowl." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MEOWL AURA" />
+  <meta property="og:url" content="https://melissagobierna-cloud.github.io/rainbow-gun/" />
+  <meta property="og:title" content="MEOWL AURA 2027" />
+  <meta property="og:description" content="Visitá mi cielo de Meowl y dejame un regalo con dedicatoria. ¡Sin cuenta!" />
+  <meta property="og:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-card-pink.jpg" />
+  <meta property="og:image:secure_url" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-card-pink.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MEOWL AURA 2027" />
+  <meta name="twitter:description" content="Visitá mi cielo de Meowl y dejame un regalo con dedicatoria. ¡Sin cuenta!" />
+  <meta name="twitter:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-card-pink.jpg" />
+  <link rel="icon" type="image/png" href="./meowl-sprite.png" />
+  <link rel="apple-touch-icon" href="./meowl-sprite.png" />
+  <link rel="stylesheet" href="style.css?v=98" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-glitter" aria-hidden="true"></div>
+    <div class="loading-clouds" aria-hidden="true">
+      <div class="l-cloud lc-1"></div>
+      <div class="l-cloud lc-2"></div>
+      <div class="l-cloud lc-3"></div>
+      <div class="l-cloud lc-4"></div>
+    </div>
+    <div class="loading-sparkles" aria-hidden="true">
+      <span class="l-spark ls-1">✦</span>
+      <span class="l-spark ls-2">✧</span>
+      <span class="l-spark ls-3">✦</span>
+      <span class="l-spark ls-4">✦</span>
+      <span class="l-spark ls-5">✧</span>
+      <span class="l-spark ls-6">✦</span>
+      <span class="l-spark ls-7">✦</span>
+      <span class="l-spark ls-8">✧</span>
+    </div>
+    <p class="loading-tagline">MEOWL ELEVA TU <span class="aura-rainbow">AURA</span></p>
+    <div class="loading-card y2k-window">
+      <div class="y2k-titlebar">
+        <span>MEOWL AURA 2027</span>
+        <span class="y2k-dots">_ □ ×</span>
+      </div>
+      <div class="loading-inner">
+        <img src="./meowl-sprite.png" alt="Meowl" class="loading-meowl-img" />
+        <p class="loading-title">Cargando cielo...</p>
+        <div class="loading-bar-track">
+          <div id="loading-bar" class="loading-bar-fill"></div>
+        </div>
+        <span id="loading-percent" class="loading-percent">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="hud-header">
+    <div class="brand">
+      <img src="./meowl-sprite.png" alt="Meowl" class="brand-meowl-logo" />
+      <div>
+        <h1 class="gold-title">MEOWL AURA ¡FELIZ AÑO NUEVO!</h1>
+        <p class="brand-sub">Recibe regalos y eleva tu <span class="aura-rainbow">Aura</span> 2027</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="photo-btn" class="icon-btn capture-btn" title="📷 Descargar foto con marco dorado" aria-label="Descargar foto" style="display: none;">
+        <span>📷</span>
+      </button>
+      <button id="share-btn" class="icon-btn" title="🔑 Mi Cuenta MEOWL AURA" aria-label="Mi Cuenta">
+        <span>🔑</span>
+      </button>
+      <button id="gamer-btn" class="icon-btn" title="Cambiar a Modo Gamer / Modo Rosa"
+        aria-label="Cambiar Modo Gamer">
+        <span id="gamer-icon">🎮</span>
+      </button>
+      <button id="theme-btn" class="icon-btn" title="Cambiar cielo (Día / Noche)"
+        aria-label="Cambiar cielo Día o Noche">
+        <span id="theme-icon">🌙</span>
+      </button>
+      <button id="sound-btn" class="icon-btn" title="🔊 Sonido" aria-label="Alternar sonido">
+        <span id="sound-icon">🔇</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- HUD de Sesión (Invitado por defecto; sin guardar cuenta en navegador) -->
+  <section class="meowl-hud" aria-live="polite">
+    <div class="hud-chip code-chip" id="copy-code-chip" title="Entrar o Crear tu Meowl">
+      <span class="chip-kicker">MI CUENTA</span>
+      <strong id="hud-code">Invitado (Sin Meowl)</strong>
+    </div>
+    <div class="hud-chip" id="hud-aura-chip" title="Tocá para cambiar entre tus cielos desbloqueados" style="display: none; cursor: pointer;">
+      <span class="chip-kicker">CIELO AURA DE MEOWL</span>
+      <strong id="hud-aura">Nv.1 · 0</strong>
+      <small id="hud-sky-name" class="chip-sky-sub">Cielo (1/1)</small>
+    </div>
+    <div class="hud-chip" id="hud-offerings-chip" style="display: none;">
+      <span class="chip-kicker">REGALOS DE FIN DE AÑO</span>
+      <strong id="hud-offerings">0</strong>
+    </div>
+    <div class="hud-chip acc-owner-chip" id="owner-acc-bar" style="display: none;">
+      <span class="chip-kicker">ACCESORIO</span>
+      <div class="acc-switch-row">
+        <button class="acc-opt-btn" data-acc="gun">🔫</button>
+        <button class="acc-opt-btn active" data-acc="violin">🎻</button>
+        <button class="acc-opt-btn" data-acc="beer">🍺</button>
+        <button class="acc-opt-btn" data-acc="none">🚫</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Slider Secreto de Regalos (tecla P) -->
+  <div id="debug-gift-panel" class="debug-gift-panel" aria-hidden="true">
+    <div class="debug-gift-head">
+      <span>🎁 Cantidad de Regalos</span>
+      <strong id="debug-gift-val">0</strong>
+    </div>
+    <input id="debug-gift-slider" type="range" min="0" max="1000" step="1" value="0" />
+    <small>Tecla P para ocultar</small>
+  </div>
+
+  <!-- Toast de Regalos de Fin de Año y Eventos -->
+  <div id="sky-toast" class="sky-toast"></div>
+
+  <!-- Botón Corazón Flotante x2.5 con Regalo Rosa claro sin bordes blancos ni dorado -->
+  <button id="gift-fab" class="gift-fab" title="Abrir ventana de regalos" aria-label="Abrir regalos">
+    <svg class="pink-gift-icon" viewBox="0 0 48 48" width="84" height="84" aria-hidden="true">
+      <rect x="8" y="20" width="32" height="22" rx="4" fill="#ffb8f4"/>
+      <rect x="6" y="14" width="36" height="8" rx="3" fill="#ff9ef0"/>
+      <rect x="21" y="14" width="6" height="28" fill="#ffe6fb"/>
+      <rect x="8" y="28" width="32" height="4" fill="#ffe6fb"/>
+      <path d="M24 14 C17 5 9 8 14 14 Z" fill="#ffd1f8"/>
+      <path d="M24 14 C31 5 39 8 34 14 Z" fill="#ffd1f8"/>
+      <circle cx="24" cy="14" r="3.2" fill="#ffe6fb"/>
+    </svg>
+  </button>
+
+  <!-- Panel de Regalos (oculto por defecto; se abre desde el corazón flotante) -->
+  <div id="visitor-bar" class="visitor-bar">
+    <div class="visitor-header">
+      <div class="visitor-info">
+        <strong id="visitor-title">Regalo de Fin de Año 2027</strong>
+        <span>Suma regalos y eleva tu Aura</span>
+      </div>
+      <button id="toggle-gift-panel" class="minimize-btn" title="Cerrar">×</button>
+    </div>
+    <div id="visitor-body" class="visitor-body">
+      <div id="gift-send-form" class="gift-send-form">
+        <div class="visitor-meowl-banner">
+          <img src="./meowl-sprite.png" alt="Meowl" class="visitor-meowl-img" />
+          <span>Dejá algo especial para esta persona en Año Nuevo 2027</span>
+        </div>
+        <input id="gift-name-input" class="gift-msg-input" type="text" maxlength="24" placeholder="Nombre del Meowl regalo (obligatorio)..." required />
+        <input id="gift-msg-input" class="gift-msg-input" type="text" maxlength="60" placeholder="Dedicatoria de Año Nuevo 2027..." required />
+        <div class="visitor-actions">
+          <button id="send-offering-btn" class="offering-btn">Enviar Regalo</button>
+          <button id="create-mine-btn" class="mine-btn">Mi Cuenta</button>
+        </div>
+      </div>
+      <div id="gift-read-list" class="gift-read-list" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Controls -->
+  <main class="hud-controls">
+    <div id="visited-user-pill" class="visited-user-pill" style="display: none;">
+      <span id="visited-user-text"></span>
+      <button id="visited-create-btn" class="visited-create-btn" type="button">Crear mi cuenta</button>
+    </div>
+    <div class="control-row">
+      <button id="start-btn" class="start-btn" disabled>
+        <span class="btn-label">START</span>
+      </button>
+    </div>
+    <p class="hud-hint">🐾 Arrastra para rotar • Rueda para acercar ✨</p>
+  </main>
+
+  <!-- Enlaces discretos inferiores: MEOWL AURA y Contacto -->
+  <nav class="site-links" aria-label="Información, contacto y soporte">
+    <button id="open-about-btn" class="site-link-btn meowl-about-btn" type="button">
+      <img src="./meowl-sprite.png" alt="" class="meowl-btn-bg" aria-hidden="true" />
+      <span class="meowl-btn-text">MEOWL AURA</span>
+    </button>
+    <button id="open-contact-btn" class="site-link-btn" type="button">CONTACTO</button>
+    <button id="open-support-btn" class="site-link-btn" type="button">SOPORTE</button>
+    <button id="open-radio-btn" class="site-link-btn radio-toggle-btn" type="button">📻 RADIO</button>
+  </nav>
+
+  <!-- Radio Meowl (opcional, inicia apagada) -->
+  <div id="radio-panel" class="radio-panel" aria-hidden="true">
+    <div class="radio-header">
+      <span>📻 RADIO MEOWL</span>
+      <button id="close-radio-btn" class="radio-close-btn" type="button" aria-label="Cerrar radio">×</button>
+    </div>
+    <div id="radio-now-playing" class="radio-now-playing">Elige una canción</div>
+    <div class="radio-controls">
+      <button id="radio-prev-btn" class="radio-ctrl-btn" type="button" aria-label="Anterior">⏮</button>
+      <button id="radio-play-btn" class="radio-ctrl-btn radio-play-main" type="button" aria-label="Reproducir / Pausar">▶</button>
+      <button id="radio-next-btn" class="radio-ctrl-btn" type="button" aria-label="Siguiente">⏭</button>
+    </div>
+    <div class="radio-vol-row">
+      <span>🔊</span>
+      <input id="radio-vol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Volumen" />
+    </div>
+    <div id="radio-tracklist" class="radio-tracklist">
+      <button class="radio-track-btn" type="button" data-idx="0">1. Meowl Mix</button>
+      <button class="radio-track-btn" type="button" data-idx="1">2. New Soul [MEOWL]</button>
+      <button class="radio-track-btn" type="button" data-idx="2">3. Minero (Orquesta del Rubius)</button>
+    </div>
+    <audio id="radio-audio" preload="none"></audio>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.145.0/examples/jsm/"
+      }
+    }
+  </script>
+  <!-- Modal Auth (Usuario + Contraseña Secreta, sin guardar en navegador) & Compartir -->
+  <div id="viral-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <button id="close-viral-modal" class="modal-close" aria-label="Cerrar">✕</button>
+      <div class="viral-badge">ACCESO PRIVADO</div>
+
+      <div class="modal-meowl-banner">
+        <span class="sparkle-star">✦</span>
+        <img src="./meowl-sprite.png" alt="Meowl" class="modal-meowl-img" />
+        <div class="modal-ny-copy">
+          <strong>¡Feliz Año Nuevo 2027!</strong>
+          <span>Meowl con regalos para elevar tu Aura</span>
+        </div>
+        <span class="sparkle-star">✦</span>
+      </div>
+
+      <!-- Vista Login / Crear Cuenta -->
+      <div id="auth-view" class="auth-view">
+        <h2>Entrar o Crear Cuenta</h2>
+        <p class="modal-sub">Celebra el Año Nuevo 2027. Consigue regalos de fin de año de tus amigos para elevar tu Aura y tu Cielo de Meowl.</p>
+        <div class="auth-fields">
+          <input id="auth-user" type="text" maxlength="18" placeholder="Usuario (ej. meowl2027)" autocomplete="off" />
+          <input id="auth-pass" type="password" maxlength="40" placeholder="Contraseña secreta" autocomplete="new-password" />
+        </div>
+        <button id="auth-submit-btn" class="modal-primary-btn">Entrar / Crear Cuenta</button>
+      </div>
+
+      <!-- Vista Cuenta Activa (en memoria) -->
+      <div id="account-view" class="account-view" style="display: none;">
+        <h2>MEOWL AURA · <span id="card-code">USUARIO</span></h2>
+        <div class="social-card" id="social-card">
+          <div class="social-stats">
+            <div><span>Aura</span><strong id="card-aura">Nv.1</strong></div>
+            <div><span>Regalos</span><strong id="card-offerings">0</strong></div>
+          </div>
+          <div class="social-greet" id="card-greet">Feliz Año Nuevo 2027. Dejame un regalo de fin de año con dedicatoria.</div>
+        </div>
+        <div class="wa-preview-card">
+          <img id="wa-preview-img" src="./og-preview-pink.jpg" alt="Vista previa MEOWL AURA 2027" />
+          <div class="wa-preview-body">
+            <strong id="wa-preview-title">MEOWL AURA · Dejame un regalo 2027</strong>
+            <p>Visitá mi cielo de Meowl, mirá mis regalos y dejame una dedicatoria para el 2027. ¡Sin cuenta!</p>
+            <span class="wa-preview-url">🔗 melissagobierna-cloud.github.io/rainbow-gun</span>
+          </div>
+        </div>
+        <div id="share-url-preview" class="share-url-preview"></div>
+        <button id="copy-viral-btn" class="modal-primary-btn share-cta-btn">
+          <span class="share-label-pink">💖 ✨ ¡COMPARTIR LINK PARA RECIBIR REGALOS 2027! ✨ 💖</span>
+          <span class="share-label-gamer">🎮 👾 ¡COMPARTIR LINK PARA RECIBIR REGALOS 2027! ⚡ 🏆</span>
+        </button>
+        <button id="logout-btn" class="logout-btn">Cerrar sesión (limpiar memoria)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ventana Tutorial / Cómo Jugar (Solo en Modo Rosa antes de comenzar) -->
+  <div id="tuto-modal" class="modal-backdrop tuto-backdrop">
+    <div class="modal-card tuto-card">
+      <div class="y2k-titlebar tuto-titlebar">
+        <span>¿CÓMO JUGAR? · MEOWL AURA 2027</span>
+        <button id="close-tuto-x" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="tuto-content">
+        <div class="tuto-gallery">
+          <button id="tuto-prev" class="tuto-nav-btn" aria-label="Imagen anterior">‹</button>
+          <div class="tuto-slides">
+            <figure class="tuto-slide active">
+              <img src="./tuto-1.jpg" alt="Farmear Aura" />
+              <figcaption>1 / 2 · Farmear Aura</figcaption>
+            </figure>
+            <figure class="tuto-slide">
+              <img src="./tuto-2.jpg" alt="Recibir hasta 1.000 regalos" />
+              <figcaption>2 / 2 · Llená tu cielo con hasta 1.000 regalos</figcaption>
+            </figure>
+          </div>
+          <button id="tuto-next" class="tuto-nav-btn" aria-label="Siguiente imagen">›</button>
+        </div>
+        <div class="tuto-steps">
+          <p><strong>1. Cómo farmear Aura:</strong> Tocá <b>START</b> para disparar y subir tu nivel de Aura. Cada <b>20 niveles</b> desbloqueás un nuevo cielo aleatorio (tocá el corazón de cielo para cambiar entre ellos).</p>
+          <p><strong>2. Cómo ayudan los regalos:</strong> Compartí tu link privado. Cualquier amigo puede dejarte un regalo con dedicatoria sin cuenta, y <b>cada regalo suma +0.20×</b> a tu multiplicador de Aura.</p>
+          <p><strong>3. Hasta 1.000 regalos:</strong> Tu cielo puede recibir hasta <b>1.000 regalos</b> que llenan el espacio de Mini Meowls 3D, imágenes, corazones de Meowl y estrellas pasteles.</p>
+        </div>
+        <button id="close-tuto-btn" class="modal-primary-btn tuto-play-btn">¡Entendido, a jugar! ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox para agrandar imágenes de la galería -->
+  <div id="img-lightbox" class="img-lightbox" aria-hidden="true">
+    <button id="lightbox-close" class="lightbox-close" aria-label="Cerrar imagen">×</button>
+    <img id="lightbox-img" src="" alt="Vista ampliada" />
+  </div>
+
+  <!-- Sección / Modal: MEOWL AURA (¿Qué es el juego?) -->
+  <div id="about-modal" class="modal-backdrop">
+    <div class="modal-card info-modal-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>MEOWL AURA · ¿QUÉ ES?</span>
+        <button id="close-about-btn" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="info-modal-body">
+        <div class="about-hero">
+          <img src="./meowl-sprite.png" alt="Meowl" class="about-meowl-png" />
+          <div>
+            <h3>MEOWL AURA</h3>
+            <p>Un cielo interactivo 3D de Año Nuevo para compartir con tus amigos. Tocás <strong>START</strong> para farmear Aura, desbloquear cielos aleatorios infinitos y recibir hasta <strong>1.000 regalos</strong> con dedicatoria secreta (sin que nadie tenga que crearse cuenta).</p>
+          </div>
+        </div>
+        <div class="about-photos about-photos-pink">
+          <img src="./tuto-1.jpg" alt="Meowl Aura en juego" class="zoomable-img" />
+          <img src="./tuto-2.jpg" alt="Cielo lleno de regalos" class="zoomable-img" />
+          <img src="./og-preview-pink.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" />
+        </div>
+        <div class="about-photos about-photos-gamer">
+          <img src="./about-1.jpg" alt="Cielo Meowl Aura lleno de regalos" class="zoomable-img" />
+          <img src="./about-2.jpg" alt="Meowl Aura con violín" class="zoomable-img" />
+          <img src="./about-3.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección / Modal: Contacto (Juegos personalizados para eventos) -->
+  <div id="contact-modal" class="modal-backdrop">
+    <div class="modal-card info-modal-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>CONTACTO · JUEGOS PERSONALIZADOS</span>
+        <button id="close-contact-btn" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="info-modal-body contact-body">
+        <img src="./meowl-sprite.png" alt="Meowl" class="about-meowl-png" />
+        <h3>¿Querés un juego para tu evento?</h3>
+        <p>Se pueden personalizar juegos interactivos para eventos (cumpleaños, fiestas, lanzamientos, marcas o fechas especiales) de forma <strong>accesible y 100% personalizada</strong>.</p>
+        <a class="contact-mail-btn" href="mailto:fisuraskids@gmail.com">fisuraskids@gmail.com</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección / Modal: SOPORTE -->
+  <div id="support-modal" class="modal-backdrop">
+    <div class="modal-card info-modal-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>SOPORTE · FISURAS KIDS</span>
+        <button id="close-support-btn" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="info-modal-body contact-body">
+        <img src="./meowl-sprite.png" alt="Meowl" class="about-meowl-png" />
+        <h3>¿Necesitás ayuda?</h3>
+        <p>Si tenés algún problema o duda con el juego, o querés reportar algún bug o usuario, hablale a <strong>Fisuras Kids</strong>:</p>
+        <a class="contact-mail-btn" href="mailto:fisuraskids@gmail.com">fisuraskids@gmail.com</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=98"></script>
+</body>
+
+</html>
