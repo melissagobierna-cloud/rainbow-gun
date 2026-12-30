@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-preview-pink.jpg" />
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="style.css?v=90" />
+  <link rel="stylesheet" href="style.css?v=91" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -185,6 +185,12 @@
     <p class="hud-hint">🐾 Arrastra para rotar • Rueda para acercar ✨</p>
   </main>
 
+  <!-- Enlaces discretos inferiores: MEOWL AURA y Contacto -->
+  <nav class="site-links" aria-label="Información y contacto">
+    <button id="open-about-btn" class="site-link-btn" type="button">MEOWL AURA</button>
+    <button id="open-contact-btn" class="site-link-btn" type="button">Contacto</button>
+  </nav>
+
   <script type="importmap">
     {
       "imports": {
@@ -272,12 +278,58 @@
           <p><strong>2. Cómo ayudan los regalos:</strong> Compartí tu link privado. Cualquier amigo puede dejarte un regalo con dedicatoria sin cuenta, y <b>cada regalo suma +0.20×</b> a tu multiplicador de Aura.</p>
           <p><strong>3. Hasta 1.000 regalos:</strong> Tu cielo puede recibir hasta <b>1.000 regalos</b> que llenan el espacio de Mini Meowls 3D, imágenes, corazones de Meowl y estrellas pasteles.</p>
         </div>
-        <button id="close-tuto-btn" class="modal-primary-btn tuto-play-btn">¡Entendido, a jugar! 🩷</button>
+        <button id="close-tuto-btn" class="modal-primary-btn tuto-play-btn">¡Entendido, a jugar! ✨</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=90"></script>
+  <!-- Lightbox para agrandar imágenes de la galería -->
+  <div id="img-lightbox" class="img-lightbox" aria-hidden="true">
+    <button id="lightbox-close" class="lightbox-close" aria-label="Cerrar imagen">×</button>
+    <img id="lightbox-img" src="" alt="Vista ampliada" />
+  </div>
+
+  <!-- Sección / Modal: MEOWL AURA (¿Qué es el juego?) -->
+  <div id="about-modal" class="modal-backdrop">
+    <div class="modal-card info-modal-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>MEOWL AURA · ¿QUÉ ES?</span>
+        <button id="close-about-btn" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="info-modal-body">
+        <div class="about-hero">
+          <img src="./meowl-sprite.png" alt="Meowl" class="about-meowl-png" />
+          <div>
+            <h3>MEOWL AURA</h3>
+            <p>Un cielo interactivo 3D de Año Nuevo para compartir con tus amigos. Tocás <strong>START</strong> para farmear Aura, desbloquear cielos aleatorios infinitos y recibir hasta <strong>1.000 regalos</strong> con dedicatoria secreta (sin que nadie tenga que crearse cuenta).</p>
+          </div>
+        </div>
+        <div class="about-photos">
+          <img src="./tuto-1.jpg" alt="Meowl Aura en juego" class="zoomable-img" />
+          <img src="./tuto-2.jpg" alt="Cielo lleno de regalos" class="zoomable-img" />
+          <img src="./og-preview-pink.jpg" alt="Foto collage Feliz 2027" class="zoomable-img" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sección / Modal: Contacto (Juegos personalizados para eventos) -->
+  <div id="contact-modal" class="modal-backdrop">
+    <div class="modal-card info-modal-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>CONTACTO · JUEGOS PERSONALIZADOS</span>
+        <button id="close-contact-btn" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="info-modal-body contact-body">
+        <img src="./meowl-sprite.png" alt="Meowl" class="about-meowl-png" />
+        <h3>¿Querés un juego para tu evento?</h3>
+        <p>Se pueden personalizar juegos interactivos para eventos (cumpleaños, fiestas, lanzamientos, marcas o fechas especiales) de forma <strong>accesible y 100% personalizada</strong>.</p>
+        <a class="contact-mail-btn" href="mailto:fisuraskids@gmail.com">fisuraskids@gmail.com</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=91"></script>
 </body>
 
 </html>
