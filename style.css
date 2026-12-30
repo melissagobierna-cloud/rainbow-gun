@@ -2345,11 +2345,24 @@ body.gamer-mode .brand p.brand-sub {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
 }
 
+body.gamer-mode .icon-btn,
+body.gamer-mode .icon-btn:hover {
+  filter: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
 body.gamer-mode .hud-chip {
   width: auto;
-  min-width: 112px;
-  min-height: auto;
-  padding: 10px 18px;
+  min-width: 118px;
+  height: 62px;
+  min-height: 62px;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 18px;
   border-radius: 999px;
   background: rgba(12, 16, 40, 0.78);
   border: 2px solid transparent;
@@ -2365,10 +2378,21 @@ body.gamer-mode .hud-chip {
   backdrop-filter: blur(12px);
 }
 
+body.gamer-mode .hud-chip.code-chip,
 body.gamer-mode .hud-chip.code-chip.logged-in {
-  background-image:
-    linear-gradient(rgba(28, 12, 52, 0.88), rgba(12, 22, 48, 0.88)),
-    linear-gradient(110deg, #00f5d4, #ff2a85, #ffe600, #00d2ff, #00f5d4);
+  border: 2px solid #000000 !important;
+  background-image: linear-gradient(110deg, #ff2a85, #ff9f1c, #ffe600, #00f5a0, #00d2ff, #9b5de5, #ff2a85) !important;
+  background-size: 300% 300% !important;
+  background-origin: border-box !important;
+  background-clip: border-box !important;
+  animation: gamerAuraFlow 4.5s ease infinite !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+}
+
+body.gamer-mode .hud-chip.code-chip .chip-kicker,
+body.gamer-mode .hud-chip.code-chip strong {
+  color: #ffffff !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 body.gamer-mode .chip-kicker {
