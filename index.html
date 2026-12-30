@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-card-pink.jpg" />
   <link rel="icon" type="image/png" href="./public/meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./public/meowl-sprite.png" />
-  <link rel="stylesheet" href="style.css?v=100" />
+  <link rel="stylesheet" href="style.css?v=101" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -123,14 +123,17 @@
     </div>
   </section>
 
-  <!-- Slider Secreto de Regalos (tecla P) -->
+  <!-- Slider Secreto de Regalos (solo CLOWN, tecla P) -->
   <div id="debug-gift-panel" class="debug-gift-panel" aria-hidden="true">
     <div class="debug-gift-head">
       <span>🎁 Cantidad de Regalos</span>
       <strong id="debug-gift-val">0</strong>
     </div>
     <input id="debug-gift-slider" type="range" min="0" max="1000" step="1" value="0" />
-    <small>Tecla P para ocultar</small>
+    <div class="debug-actions-row">
+      <small>Tecla P para ocultar</small>
+      <button id="open-clown-stats-btn" class="clown-stats-mini-btn" type="button">📊 Marketing & Stats</button>
+    </div>
   </div>
 
   <!-- Toast de Regalos de Fin de Año y Eventos -->
@@ -386,7 +389,61 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=100"></script>
+  <!-- Panel Marketing & Estadísticas (solo CLOWN) -->
+  <div id="clown-stats-modal" class="modal-backdrop">
+    <div class="modal-card clown-stats-card">
+      <div class="y2k-titlebar info-titlebar">
+        <span>📊 CLOWN ANALYTICS · MARKETING & TRÁFICO</span>
+        <button id="close-clown-stats-btn" class="tuto-x-btn" aria-label="Cerrar">×</button>
+      </div>
+      <div class="clown-stats-body">
+        <div class="clown-kpi-grid" id="clown-kpi-grid"></div>
+        <div class="clown-charts-grid">
+          <div class="clown-panel">
+            <h4>📱 Dispositivos</h4>
+            <div id="clown-devices-chart" class="clown-bar-list"></div>
+          </div>
+          <div class="clown-panel">
+            <h4>🌍 Localidades / Zonas horarias</h4>
+            <div id="clown-locations-chart" class="clown-bar-list"></div>
+          </div>
+        </div>
+        <div class="clown-panel">
+          <h4>📈 Tráfico por hora (24h)</h4>
+          <div id="clown-hourly-chart" class="clown-hourly-chart"></div>
+        </div>
+        <div class="clown-panel">
+          <h4>🔥 Mapa de calor (áreas calientes de toques/clics)</h4>
+          <canvas id="clown-heatmap-canvas" width="480" height="240" class="clown-heatmap-canvas"></canvas>
+        </div>
+        <div class="clown-panel">
+          <h4>👥 Usuarios registrados y regalos</h4>
+          <div class="clown-table-wrap">
+            <table class="clown-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Regalos</th>
+                  <th>Dispositivo</th>
+                  <th>Navegador</th>
+                  <th>Localidad/TZ</th>
+                  <th>Fecha</th>
+                </tr>
+              </thead>
+              <tbody id="clown-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="clown-footer-actions">
+          <button id="clown-export-btn" class="site-link-btn" type="button">⬇ Exportar JSON</button>
+          <button id="clown-reset-stats-btn" class="site-link-btn" type="button">🗑 Limpiar</button>
+          <small class="clown-note">Datos locales del navegador (para tráfico global multi-dispositivo, conectar al backend MongoDB en <code>server.js</code>).</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js?v=101"></script>
 </body>
 
 </html>
