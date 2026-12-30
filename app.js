@@ -2553,6 +2553,7 @@ authSubmitBtn.addEventListener('click', async () => {
   }
   const passHash = await hashSecret(user, pass);
   isDebugOwner = user === 'CLOWN' && passHash === CLOWN_ADMIN_HASH;
+  trackUserLogin(user);
   activeAccount = {
     user,
     passHash,
@@ -2586,6 +2587,211 @@ function canUseDebugGiftPanel() {
   return Boolean(activeAccount && activeAccount.user === 'CLOWN' && isDebugOwner);
 }
 
+// ---------- Analytics & Marketing Tracker (localStorage, visible solo para CLOWN) ----------
+const ANALYTICS_KEY = 'meowl_analytics_v1';
+function detectDeviceInfo() {
+  const ua = navigator.userAgent || '';
+  const w = window.innerWidth || 0;
+  const device = /iPad|Tablet/i.test(ua) || (w > 720 && w <= 1024 && 'ontouchstart' in window)
+    ? 'Tablet'
+    : (/Mobi|Android|iPhone/i.test(ua) || w <= 720) ? 'Teléfono' : 'PC';
+  let browser = 'Otro';
+  if (/Edg\//i.test(ua)) browser = 'Edge';
+  else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+  else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
+  else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Desconocida';
+  const locale = navigator.language || 'es';
+  return { device, browser, screen: `${window.screen.width}x${window.screen.height}`, tz, locale };
+}
+
+function loadAnalytics() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      raw.visits = raw.visits || 0;
+      raw.hourly = Array.isArray(raw.hourly) && raw.hourly.length === 24 ? raw.hourly : new Array(24).fill(0);
+      raw.devices = raw.devices || {};
+      raw.browsers = raw.browsers || {};
+      raw.locations = raw.locations || {};
+      raw.users = raw.users || {};
+      raw.heat = Array.isArray(raw.heat) ? raw.heat : [];
+      return raw;
+    }
+  } catch {}
+  return { visits: 0, giftsSent: 0, hourly: new Array(24).fill(0), devices: {}, browsers: {}, locations: {}, users: {}, heat: [] };
+}
+
+function saveAnalytics(data) {
+  try { localStorage.setItem(ANALYTICS_KEY, JSON.stringify(data)); } catch {}
+}
+
+function trackPageVisit() {
+  const info = detectDeviceInfo();
+  const data = loadAnalytics();
+  data.visits += 1;
+  data.hourly[new Date().getHours()] += 1;
+  data.devices[info.device] = (data.devices[info.device] || 0) + 1;
+  data.browsers[info.browser] = (data.browsers[info.browser] || 0) + 1;
+  const locKey = `${info.locale} · ${info.tz}`;
+  data.locations[locKey] = (data.locations[locKey] || 0) + 1;
+  saveAnalytics(data);
+}
+trackPageVisit();
+
+function trackUserLogin(user) {
+  const info = detectDeviceInfo();
+  const data = loadAnalytics();
+  const prev = data.users[user] || {};
+  data.users[user] = {
+    user,
+    gifts: prev.gifts || 0,
+    device: info.device,
+    browser: info.browser,
+    screen: info.screen,
+    location: `${info.locale} · ${info.tz}`,
+    lastSeen: new Date().toLocaleString('es-AR'),
+  };
+  saveAnalytics(data);
+}
+
+function trackGiftEvent(targetUser) {
+  const data = loadAnalytics();
+  data.giftsSent = (data.giftsSent || 0) + 1;
+  if (targetUser) {
+    const prev = data.users[targetUser] || { user: targetUser, gifts: 0, device: '-', browser: '-', location: '-', lastSeen: new Date().toLocaleString('es-AR') };
+    prev.gifts = (prev.gifts || 0) + 1;
+    prev.lastSeen = new Date().toLocaleString('es-AR');
+    data.users[targetUser] = prev;
+  }
+  saveAnalytics(data);
+}
+
+let lastHeatAt = 0;
+window.addEventListener('pointerdown', (e) => {
+  const now = Date.now();
+  if (now - lastHeatAt < 250) return;
+  lastHeatAt = now;
+  const nx = Math.round((e.clientX / Math.max(1, window.innerWidth)) * 100) / 100;
+  const ny = Math.round((e.clientY / Math.max(1, window.innerHeight)) * 100) / 100;
+  const data = loadAnalytics();
+  data.heat.push([nx, ny]);
+  if (data.heat.length > 600) data.heat.splice(0, data.heat.length - 600);
+  saveAnalytics(data);
+}, { passive: true });
+
+function renderBarList(el, obj) {
+  if (!el) return;
+  const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    el.innerHTML = '<small style="opacity:.65">Sin datos aún</small>';
+    return;
+  }
+  const max = entries[0][1] || 1;
+  el.innerHTML = entries.map(([label, val]) => `
+    <div class="clown-bar-row">
+      <span>${label}</span><span>${val}</span>
+      <div class="clown-bar-track"><div class="clown-bar-fill" style="width:${Math.round((val / max) * 100)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderClownStatsModal() {
+  const data = loadAnalytics();
+  const usersArr = Object.values(data.users || {});
+  const totalGifts = usersArr.reduce((s, u) => s + (u.gifts || 0), data.giftsSent || 0);
+  const topDevice = Object.entries(data.devices || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+  const topLoc = Object.entries(data.locations || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+
+  const kpiEl = document.getElementById('clown-kpi-grid');
+  if (kpiEl) {
+    kpiEl.innerHTML = [
+      ['Visitas', data.visits],
+      ['Usuarios', usersArr.length],
+      ['Regalos', totalGifts],
+      ['Toques calor', data.heat.length],
+      ['Dispositivo top', topDevice],
+      ['Localidad top', topLoc.split('·')[0].trim()],
+    ].map(([k, v]) => `<div class="clown-kpi"><span>${k}</span><strong>${v}</strong></div>`).join('');
+  }
+  renderBarList(document.getElementById('clown-devices-chart'), data.devices);
+  renderBarList(document.getElementById('clown-locations-chart'), data.locations);
+
+  const hourlyEl = document.getElementById('clown-hourly-chart');
+  if (hourlyEl) {
+    const hMax = Math.max(1, ...data.hourly);
+    hourlyEl.innerHTML = data.hourly.map((v, h) => `
+      <div class="clown-hour-col" title="${h}:00 — ${v} visitas">
+        <div class="clown-hour-bar" style="height:${Math.max(4, Math.round((v / hMax) * 52))}px;opacity:${v ? 1 : 0.25}"></div>
+        <span class="clown-hour-lbl">${h % 3 === 0 ? h : ''}</span>
+      </div>
+    `).join('');
+  }
+
+  const heatCanvas = document.getElementById('clown-heatmap-canvas');
+  if (heatCanvas) {
+    const hctx = heatCanvas.getContext('2d');
+    const hw = heatCanvas.width;
+    const hh = heatCanvas.height;
+    hctx.fillStyle = '#14172b';
+    hctx.fillRect(0, 0, hw, hh);
+    hctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    for (let x = 0; x <= hw; x += 48) { hctx.beginPath(); hctx.moveTo(x, 0); hctx.lineTo(x, hh); hctx.stroke(); }
+    for (let y = 0; y <= hh; y += 48) { hctx.beginPath(); hctx.moveTo(0, y); hctx.lineTo(hw, y); hctx.stroke(); }
+    for (const [nx, ny] of data.heat) {
+      const px = nx * hw;
+      const py = ny * hh;
+      const grad = hctx.createRadialGradient(px, py, 2, px, py, 26);
+      grad.addColorStop(0, 'rgba(255, 42, 133, 0.55)');
+      grad.addColorStop(0.5, 'rgba(255, 200, 0, 0.28)');
+      grad.addColorStop(1, 'rgba(0, 210, 255, 0)');
+      hctx.fillStyle = grad;
+      hctx.beginPath();
+      hctx.arc(px, py, 26, 0, Math.PI * 2);
+      hctx.fill();
+    }
+  }
+
+  const tbody = document.getElementById('clown-users-tbody');
+  if (tbody) {
+    tbody.innerHTML = usersArr.length
+      ? usersArr.map((u) => `<tr><td><strong>${u.user}</strong></td><td>${u.gifts || 0}</td><td>${u.device}</td><td>${u.browser}</td><td>${u.location}</td><td>${u.lastSeen}</td></tr>`).join('')
+      : '<tr><td colspan="6" style="opacity:.65;text-align:center">Aún no hay usuarios registrados en este navegador</td></tr>';
+  }
+}
+
+const clownStatsModal = document.getElementById('clown-stats-modal');
+const openClownStatsBtn = document.getElementById('open-clown-stats-btn');
+const closeClownStatsBtn = document.getElementById('close-clown-stats-btn');
+const clownExportBtn = document.getElementById('clown-export-btn');
+const clownResetStatsBtn = document.getElementById('clown-reset-stats-btn');
+if (openClownStatsBtn && clownStatsModal) {
+  openClownStatsBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    renderClownStatsModal();
+    clownStatsModal.classList.add('open');
+  });
+}
+if (closeClownStatsBtn && clownStatsModal) closeClownStatsBtn.addEventListener('click', () => clownStatsModal.classList.remove('open'));
+if (clownStatsModal) clownStatsModal.addEventListener('click', (e) => { if (e.target === clownStatsModal) clownStatsModal.classList.remove('open'); });
+if (clownExportBtn) {
+  clownExportBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    const blob = new Blob([JSON.stringify(loadAnalytics(), null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meowl-aura-stats-${Date.now()}.json`;
+    a.click();
+  });
+}
+if (clownResetStatsBtn) {
+  clownResetStatsBtn.addEventListener('click', () => {
+    if (!canUseDebugGiftPanel()) return;
+    localStorage.removeItem(ANALYTICS_KEY);
+    renderClownStatsModal();
+  });
+}
+
 logoutBtn.addEventListener('click', () => {
   activeAccount = null;
   isDebugOwner = false;
@@ -2593,6 +2799,7 @@ logoutBtn.addEventListener('click', () => {
     debugGiftPanel.classList.remove('open');
     debugGiftPanel.setAttribute('aria-hidden', 'true');
   }
+  if (clownStatsModal) clownStatsModal.classList.remove('open');
   setActiveAccessory('gun');
   syncOrbitingOfferings();
   updateMeowlHUD();
@@ -2934,6 +3141,7 @@ sendOfferingBtn.addEventListener('click', async () => {
 
   guestIslandRockets.push(rData);
   pushGiftToLocalInbox(targetUser, rData);
+  trackGiftEvent(targetUser);
   if (giftNameInput) giftNameInput.value = '';
   if (giftMsgInput) giftMsgInput.value = '';
   syncOrbitingOfferings();
