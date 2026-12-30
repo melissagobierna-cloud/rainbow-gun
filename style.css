@@ -157,20 +157,25 @@ body {
   50% { opacity: 1; transform: scale(1.3) rotate(22deg); }
 }
 
-/* Botón compartir con efecto arcoíris completo en movimiento */
+@keyframes fullRainbowCycle {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+/* Botón compartir con todo el arcoíris visible al mismo tiempo en ambos modos */
 .share-cta-btn,
 body.gamer-mode .share-cta-btn {
   padding: 15px 16px !important;
   font-size: 0.98rem !important;
   letter-spacing: 0.03em;
   border-radius: 12px !important;
-  background: linear-gradient(90deg, #ff2a85, #ff9f1c, #ffe600, #00f5a0, #00d2ff, #9b5de5, #ff2a85) !important;
-  background-size: 300% 100% !important;
+  background: linear-gradient(90deg, #ff2a85 0%, #ff9f1c 18%, #ffe600 34%, #00f5a0 52%, #00d2ff 70%, #9b5de5 86%, #ff2a85 100%) !important;
+  background-size: 100% 100% !important;
   color: #ffffff !important;
   border: 2px solid #ffffff !important;
   box-shadow: 0 8px 24px rgba(242, 116, 233, 0.48), 0 0 20px rgba(0, 210, 255, 0.38);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  animation: rainbowShift 2.8s linear infinite, softPulse 2s ease-in-out infinite !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  animation: fullRainbowCycle 4s linear infinite, softPulse 2s ease-in-out infinite !important;
 }
 
 .wa-preview-card {
