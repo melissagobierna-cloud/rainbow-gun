@@ -1750,7 +1750,9 @@ function applyGamerMode() {
       ? '<img src="./heart-mode.png" alt="Modo Rosa" class="gamer-heart-img" />'
       : '🎮';
   }
-  if (viralModal && viralModal.classList.contains('open') && activeAccount) {
+  const previewImg = document.getElementById('wa-preview-img');
+  if (previewImg) previewImg.src = '';
+  if (activeAccount) {
     refreshSharePreviewImage();
   }
 }
@@ -2443,7 +2445,6 @@ if (supportModal) supportModal.addEventListener('click', (e) => { if (e.target =
 const RADIO_TRACKS = [
   { title: 'Meowl Mix', src: './track-1.mp4' },
   { title: 'New Soul [MEOWL]', src: './track-2.mp4' },
-  { title: 'Your Month Your Meowl', src: './track-3.mp4' },
   { title: 'Minero (Orquesta del Rubius)', src: './track-4.mp4' },
 ];
 const radioPanel = document.getElementById('radio-panel');
@@ -2727,13 +2728,17 @@ function drawCollagePhoto(bgImg) {
   showSkyToast('Foto collage 2027 descargada.');
 }
 
+let previewReqId = 0;
 function refreshSharePreviewImage() {
   const previewImg = document.getElementById('wa-preview-img');
   if (!previewImg) return;
+  const reqId = ++previewReqId;
+  const modeAtStart = isGamerMode;
   const frameUrl = pickCollageFrameUrl();
   const renderNow = () => {
     const img = new Image();
     img.onload = () => {
+      if (reqId !== previewReqId || modeAtStart !== isGamerMode) return;
       const out = buildCollageCanvas(img);
       previewImg.src = out.toDataURL('image/jpeg', 0.85);
     };
