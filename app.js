@@ -2347,6 +2347,13 @@ if (openContactBtn && contactModal) openContactBtn.addEventListener('click', () 
 if (closeContactBtn && contactModal) closeContactBtn.addEventListener('click', () => contactModal.classList.remove('open'));
 if (contactModal) contactModal.addEventListener('click', (e) => { if (e.target === contactModal) contactModal.classList.remove('open'); });
 
+const supportModal = document.getElementById('support-modal');
+const openSupportBtn = document.getElementById('open-support-btn');
+const closeSupportBtn = document.getElementById('close-support-btn');
+if (openSupportBtn && supportModal) openSupportBtn.addEventListener('click', () => supportModal.classList.add('open'));
+if (closeSupportBtn && supportModal) closeSupportBtn.addEventListener('click', () => supportModal.classList.remove('open'));
+if (supportModal) supportModal.addEventListener('click', (e) => { if (e.target === supportModal) supportModal.classList.remove('open'); });
+
 authSubmitBtn.addEventListener('click', async () => {
   const user = authUserInput.value.trim().toUpperCase().replace(/[^A-Z0-9-_]/g, '').slice(0, 18);
   const pass = authPassInput.value;
