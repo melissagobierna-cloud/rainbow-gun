@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://melissagobierna-cloud.github.io/rainbow-gun/og-preview-pink.jpg" />
   <link rel="icon" type="image/png" href="./meowl-sprite.png" />
   <link rel="apple-touch-icon" href="./meowl-sprite.png" />
-  <link rel="stylesheet" href="style.css?v=95" />
+  <link rel="stylesheet" href="style.css?v=96" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet" />
@@ -193,7 +193,33 @@
     </button>
     <button id="open-contact-btn" class="site-link-btn" type="button">CONTACTO</button>
     <button id="open-support-btn" class="site-link-btn" type="button">SOPORTE</button>
+    <button id="open-radio-btn" class="site-link-btn radio-toggle-btn" type="button">📻 RADIO</button>
   </nav>
+
+  <!-- Radio Meowl (opcional, inicia apagada) -->
+  <div id="radio-panel" class="radio-panel" aria-hidden="true">
+    <div class="radio-header">
+      <span>📻 RADIO MEOWL</span>
+      <button id="close-radio-btn" class="radio-close-btn" type="button" aria-label="Cerrar radio">×</button>
+    </div>
+    <div id="radio-now-playing" class="radio-now-playing">Elige una canción</div>
+    <div class="radio-controls">
+      <button id="radio-prev-btn" class="radio-ctrl-btn" type="button" aria-label="Anterior">⏮</button>
+      <button id="radio-play-btn" class="radio-ctrl-btn radio-play-main" type="button" aria-label="Reproducir / Pausar">▶</button>
+      <button id="radio-next-btn" class="radio-ctrl-btn" type="button" aria-label="Siguiente">⏭</button>
+    </div>
+    <div class="radio-vol-row">
+      <span>🔊</span>
+      <input id="radio-vol" type="range" min="0" max="1" step="0.05" value="0.6" aria-label="Volumen" />
+    </div>
+    <div id="radio-tracklist" class="radio-tracklist">
+      <button class="radio-track-btn" type="button" data-idx="0">1. Meowl Mix</button>
+      <button class="radio-track-btn" type="button" data-idx="1">2. New Soul [MEOWL]</button>
+      <button class="radio-track-btn" type="button" data-idx="2">3. Your Month Your Meowl</button>
+      <button class="radio-track-btn" type="button" data-idx="3">4. Minero (Orquesta del Rubius)</button>
+    </div>
+    <audio id="radio-audio" preload="none"></audio>
+  </div>
 
   <script type="importmap">
     {
@@ -357,7 +383,7 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=95"></script>
+  <script type="module" src="app.js?v=96"></script>
 </body>
 
 </html>
