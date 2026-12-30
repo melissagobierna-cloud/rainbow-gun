@@ -441,15 +441,15 @@ body.gamer-mode .contact-body h3 {
 body.gamer-mode .share-label-pink { display: none; }
 body.gamer-mode .share-label-gamer { display: inline; }
 
-.about-photos-gamer { display: none; }
-body.gamer-mode .about-photos-pink { display: none; }
-body.gamer-mode .about-photos-gamer { display: grid; }
-
 .about-photos {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
+
+.about-photos.about-photos-gamer { display: none; }
+body.gamer-mode .about-photos.about-photos-pink { display: none; }
+body.gamer-mode .about-photos.about-photos-gamer { display: grid; }
 
 .about-photos img {
   width: 100%;
@@ -457,6 +457,187 @@ body.gamer-mode .about-photos-gamer { display: grid; }
   object-fit: cover;
   border-radius: 8px;
   border: 2px solid #F274E9;
+}
+
+body.gamer-mode .about-photos img {
+  border: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* Radio Meowl */
+.radio-panel {
+  position: fixed;
+  bottom: 48px;
+  left: 16px;
+  z-index: 24;
+  width: min(268px, calc(100vw - 32px));
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #F274E9;
+  border-radius: 14px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 12px 30px rgba(242, 116, 233, 0.28);
+  color: #3a1a38;
+  backdrop-filter: blur(10px);
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.radio-panel.open {
+  display: flex;
+}
+
+.radio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #E04FD5;
+  letter-spacing: 0.04em;
+}
+
+.radio-close-btn {
+  border: none;
+  background: #F274E9;
+  color: #ffffff;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.radio-now-playing {
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(242, 116, 233, 0.12);
+}
+
+.radio-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.radio-ctrl-btn {
+  border: 1.5px solid #F274E9;
+  background: #ffffff;
+  color: #E04FD5;
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.radio-play-main {
+  width: 40px;
+  height: 40px;
+  background: #F274E9;
+  color: #ffffff;
+  font-size: 1rem;
+}
+
+.radio-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.radio-vol-row input[type="range"] {
+  flex: 1;
+  accent-color: #F274E9;
+}
+
+.radio-tracklist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.radio-track-btn {
+  text-align: left;
+  border: 1px solid rgba(242, 116, 233, 0.45);
+  background: rgba(255, 255, 255, 0.85);
+  color: #3a1a38;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radio-track-btn.active {
+  background: #F274E9;
+  color: #ffffff;
+  border-color: #E04FD5;
+}
+
+body.gamer-mode .radio-panel {
+  background: rgba(12, 16, 40, 0.94);
+  border-color: rgba(124, 232, 255, 0.55);
+  color: #f8fafc;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+}
+
+body.gamer-mode .radio-header {
+  color: #7ce8ff;
+}
+
+body.gamer-mode .radio-close-btn,
+body.gamer-mode .radio-play-main {
+  background: #00d2ff;
+  color: #0b0e1e;
+}
+
+body.gamer-mode .radio-now-playing {
+  background: rgba(124, 232, 255, 0.12);
+  color: #e0f7ff;
+}
+
+body.gamer-mode .radio-ctrl-btn {
+  background: #0c1028;
+  border-color: rgba(124, 232, 255, 0.55);
+  color: #7ce8ff;
+}
+
+body.gamer-mode .radio-ctrl-btn.radio-play-main {
+  background: #00d2ff;
+  color: #0b0e1e;
+}
+
+body.gamer-mode .radio-vol-row input[type="range"] {
+  accent-color: #00d2ff;
+}
+
+body.gamer-mode .radio-track-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(124, 232, 255, 0.3);
+  color: #e2e8f0;
+}
+
+body.gamer-mode .radio-track-btn.active {
+  background: #00d2ff;
+  color: #0b0e1e;
+  border-color: #7ce8ff;
 }
 
 .contact-body {
